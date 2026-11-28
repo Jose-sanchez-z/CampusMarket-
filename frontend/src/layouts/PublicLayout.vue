@@ -48,6 +48,7 @@ async function salir() {
 
       <div class="acciones">
         <span class="insignia">Red Universitaria Activa</span>
+        <RouterLink v-if="estaAutenticado" :to="{ name: 'perfil' }" class="enlace-perfil" active-class="activo">Mi Perfil</RouterLink>
         <BaseButton v-if="estaAutenticado" size="sm" @click="salir">Cerrar sesión</BaseButton>
         <BaseButton v-else size="sm" :to="{ name: 'login' }">Iniciar sesión</BaseButton>
       </div>
@@ -75,6 +76,12 @@ async function salir() {
 .navegacion { display: flex; gap: 1.25rem; font-size: var(--cm-body-md); }
 .navegacion a { color: var(--cm-primario); text-decoration: none; }
 .acciones { display: flex; align-items: center; gap: 0.75rem; }
+/* S2-T04: acceso a "Mi Perfil" (resaltado cuando se está en la pantalla, como en el mockup HU-05) */
+.enlace-perfil {
+  padding: 0.45rem 0.9rem; border-radius: var(--cm-radio-lg); font-size: var(--cm-label-lg); font-weight: 600;
+  color: var(--cm-primario); text-decoration: none;
+}
+.enlace-perfil.activo { background: var(--cm-primario); color: var(--cm-sobre-primario); }
 .insignia { font-size: 0.75rem; padding: 0.3rem 0.6rem; border-radius: 6px; background: var(--suave); color: var(--texto-suave); }
 .boton {
   padding: 0.55rem 1rem; border: 0; border-radius: 8px; background: var(--primario); color: #fff;
