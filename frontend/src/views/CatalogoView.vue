@@ -68,11 +68,13 @@ onBeforeUnmount(() => clearTimeout(temporizador))
         <h1>Catálogo de Productos</h1>
         <p class="intro">Encuentra libros, tecnología y accesorios verificados dentro del campus.</p>
       </div>
-      <RouterLink :to="{ name: 'nuevo-producto' }" class="boton">Publicar producto</RouterLink>
-      <span v-if="pastilla" class="pastilla">{{ pastilla }}</span>
+      <div class="acciones">
+        <span v-if="pastilla" class="pastilla">{{ pastilla }}</span>
+        <RouterLink :to="{ name: 'nuevo-producto' }" class="boton">Publicar producto</RouterLink>
+      </div>
     </div>
 
-    <p v-if="route.query.publicado === '1'" role="status">Producto publicado.</p>
+    <p v-if="route.query.publicado === '1'" class="confirmacion" role="status">Producto publicado.</p>
 
     <div class="barra">
       <label class="buscador">
@@ -101,7 +103,7 @@ onBeforeUnmount(() => clearTimeout(temporizador))
     </div>
 
     <div v-else-if="estado === 'error'" class="aviso" role="alert">
-      <div class="icono-aviso icono-error">
+      <div class="icono-aviso icono-error" aria-hidden="true">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m2 2 20 20" /><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193" /><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07" />
         </svg>
@@ -126,44 +128,57 @@ onBeforeUnmount(() => clearTimeout(temporizador))
 
 <style scoped>
 .encabezado { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
-.sobretitulo { margin: 0 0 0.25rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; color: var(--primario); }
+.sobretitulo { margin: 0 0 0.25rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; color: var(--cm-primario); }
 h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2rem); }
-.intro { margin: 0.35rem 0 0; color: var(--texto-suave); }
-.pastilla { padding: 0.5rem 0.9rem; border-radius: 10px; background: var(--suave); color: var(--texto); font-weight: 600; font-size: 0.9rem; }
+.intro { margin: 0.35rem 0 0; color: var(--cm-texto-suave); }
+.pastilla { padding: 0.5rem 0.9rem; border-radius: 10px; background: var(--cm-campo); color: var(--cm-texto); font-weight: 600; font-size: 0.9rem; }
 
 .barra {
   display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-bottom: 1.5rem; padding: 1rem;
-  background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px;
+  background: var(--cm-superficie); border: 1px solid var(--cm-borde); border-radius: 12px;
 }
 .buscador {
-  flex: 1; min-width: 240px; display: flex; align-items: center; gap: 0.6rem; padding: 0 0.9rem;
-  min-height: 44px; border-radius: 10px; background: var(--suave); color: var(--texto-suave);
+  flex: 1; min-width: min(100%, 240px); display: flex; align-items: center; gap: 0.6rem; padding: 0 0.9rem;
+  min-height: 44px; border-radius: 10px; background: var(--cm-campo); color: var(--cm-texto-suave);
 }
-.buscador input { flex: 1; border: 0; outline: 0; background: transparent; font: inherit; color: var(--texto); }
+.buscador input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; color: var(--cm-texto); }
 .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .chip {
-  min-height: 40px; padding: 0 0.9rem; border: 0; border-radius: 8px; background: var(--suave);
-  color: var(--texto-suave); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+  min-height: 40px; padding: 0 0.9rem; border: 0; border-radius: 8px; background: var(--cm-campo);
+  color: var(--cm-texto-suave); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
 }
-.chip.activo { background: var(--primario); color: #fff; }
+.chip.activo { background: var(--cm-primario); color: var(--cm-sobre-primario); }
 
-.cuadricula { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.25rem; }
-.esqueleto { height: 380px; border-radius: 12px; background: var(--suave); animation: pulso 1.2s ease-in-out infinite; }
+.cuadricula { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 1.25rem; }
+.esqueleto { height: 380px; border-radius: 12px; background: var(--cm-campo); animation: pulso 1.2s ease-in-out infinite; }
 @keyframes pulso { 50% { opacity: 0.5; } }
 
 .aviso {
   max-width: 450px; margin: 3rem auto; padding: 2rem; text-align: center;
-  background: var(--superficie); border-radius: 12px; box-shadow: 0 4px 16px rgba(27, 27, 58, 0.12);
+  background: var(--cm-superficie); border-radius: 12px; box-shadow: var(--cm-sombra);
 }
 .icono-aviso {
   width: 64px; height: 64px; margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center;
-  border-radius: 14px; background: var(--suave); font-size: 1.75rem;
+  border-radius: 14px; background: var(--cm-campo); font-size: 1.75rem;
 }
 .icono-error { background: #fddcd9; color: #8e1b1b; }
 .aviso h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
-.aviso p { margin: 0 0 1.25rem; color: var(--texto-suave); }
+.aviso p { margin: 0 0 1.25rem; color: var(--cm-texto-suave); }
 .boton {
-  min-height: 44px; padding: 0 1.5rem; border: 0; border-radius: 8px; background: var(--primario);
-  color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 0 var(--cm-esp-lg); border: 0; border-radius: 8px; background: var(--cm-primario);
+  color: var(--cm-sobre-primario); font: inherit; font-weight: 600; cursor: pointer;
+}
+.acciones { display: flex; align-items: center; gap: var(--cm-esp-sm); flex-wrap: wrap; }
+.boton { text-decoration: none; }
+.boton:hover { background: var(--cm-primario-hover); }
+.boton:focus-visible, .chip:focus-visible {
+  outline: 2px solid var(--cm-foco); outline-offset: 2px;
+}
+.buscador:focus-within { outline: 2px solid var(--cm-foco); }
+.buscador input { outline: none; }
+.confirmacion {
+  margin: 0 0 var(--cm-esp-md); padding: var(--cm-esp-sm) var(--cm-esp-md);
+  border-radius: var(--cm-radio-lg); background: var(--cm-exito-fondo); color: var(--cm-exito);
 }
 </style>

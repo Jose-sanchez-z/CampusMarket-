@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { computed, ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { listarCategorias, crearProducto } from '@/services/productosApi'
 
@@ -7,6 +7,11 @@ const router = useRouter()
 
 const form = reactive({ titulo: '', descripcion: '', categoriaId: '', precio: '' })
 const imagen = ref(null)
+const vistaImagen = ref('')
+const selectorImagen = ref(null)
+const arrastrando = ref(false)
+const tiposImagen = ['image/jpeg', 'image/png', 'image/webp']
+const maxBytes = 5 * 1024 * 1024
 const errores = reactive({})
 const errorGeneral = ref('')
 const enviando = ref(false)
@@ -14,6 +19,9 @@ const enviando = ref(false)
 const categorias = ref([])
 const cargandoCategorias = ref(true)
 const errorCategorias = ref(false)
+const categoriaPrevia = computed(() => categorias.value.find(c => c.id === form.categoriaId)?.nombre)
+const moneda = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 })
+const precioPrevio = computed(() => moneda.format(Number(form.precio) || 0))
 
 async function cargarCategorias() {
   cargandoCategorias.value = true
@@ -28,12 +36,40 @@ async function cargarCategorias() {
 }
 onMounted(cargarCategorias)
 
-function alElegirImagen(e) {
-  imagen.value = e.target.files?.[0] ?? null
+function liberarVista() {
+  if (vistaImagen.value) URL.revokeObjectURL(vistaImagen.value)
+  vistaImagen.value = ''
+}
+onBeforeUnmount(liberarVista)
+
+function seleccionarImagen(archivo) {
+  if (enviando.value || !archivo) return
+  liberarVista()
+  imagen.value = null
+  delete errores.imagen
+
+  if (archivo.size > maxBytes) {
+    errores.imagen = 'La imagen no puede superar los 5 MB.'
+  } else if (archivo.size === 0 || !tiposImagen.includes(archivo.type)) {
+    errores.imagen = 'Selecciona una imagen válida en formato JPG, PNG o WEBP.'
+  } else {
+    imagen.value = archivo
+    vistaImagen.value = URL.createObjectURL(archivo)
+  }
+}
+
+function alElegirImagen(evento) {
+  seleccionarImagen(evento.target.files?.[0])
+  evento.target.value = ''
+}
+
+function alSoltarImagen(evento) {
+  arrastrando.value = false
+  seleccionarImagen(evento.dataTransfer.files[0])
 }
 
 function validar() {
-  Object.keys(errores).forEach((k) => delete errores[k])
+  for (const campo of ['titulo', 'descripcion', 'categoriaId', 'precio']) delete errores[campo]
   if (!form.titulo.trim()) errores.titulo = 'El título no puede estar vacío ni tener solo espacios.'
   else if (form.titulo.trim().length > 150) errores.titulo = 'El título no puede superar 150 caracteres.'
   if (!form.descripcion.trim()) errores.descripcion = 'La descripción no puede estar vacía ni tener solo espacios.'
@@ -42,8 +78,8 @@ function validar() {
   if (!precio) errores.precio = 'El precio es obligatorio.'
   else if (!/^\d+(\.\d{1,2})?$/.test(precio) || Number(precio) <= 0)
     errores.precio = 'Ingresa un precio numérico mayor que cero.'
-  if (!imagen.value) errores.imagen = 'Selecciona una imagen.'
-  else if (imagen.value.size > 5 * 1024 * 1024) errores.imagen = 'La imagen no puede superar los 5 MB.'
+  if (!imagen.value) errores.imagen ||= 'Selecciona una imagen.'
+  else delete errores.imagen
   return Object.keys(errores).length === 0
 }
 
@@ -92,7 +128,6 @@ async function publicar() {
 <template>
   <main class="nuevo">
     <form class="tarjeta" novalidate @submit.prevent="publicar">
-      <p class="eyebrow">NUEVA PUBLICACIÓN · HU-07</p>
       <h1>Publicar un producto en el campus</h1>
       <p class="sub">Completa los detalles técnicos y de estado para que otros estudiantes encuentren tu artículo.</p>
 
@@ -139,10 +174,18 @@ async function publicar() {
       </div>
 
       <div class="campo">
-        <label for="imagen">Fotografía del producto <span class="rq">*</span> <span class="ayuda">· JPG, PNG o WEBP</span></label>
-        <input id="imagen" type="file" accept="image/jpeg,image/png,image/webp" :class="{ mal: errores.imagen }"
-               :disabled="enviando" @change="alElegirImagen" />
-        <p v-if="errores.imagen" class="error">{{ errores.imagen }}</p>
+        <label for="imagen">Fotografía del producto <span class="rq">*</span></label>
+        <p id="imagen-formatos" class="ayuda">JPG, PNG o WEBP · Máximo 5 MB</p>
+        <input id="imagen" ref="selectorImagen" type="file" :accept="tiposImagen.join(',')"
+               hidden :disabled="enviando" @change="alElegirImagen" />
+        <button type="button" class="zona-imagen" :class="{ arrastrando, mal: errores.imagen }"
+                :disabled="enviando" :aria-describedby="errores.imagen ? 'imagen-formatos imagen-error' : 'imagen-formatos'"
+                @click="selectorImagen.click()" @dragover.prevent="arrastrando = !enviando"
+                @dragleave="arrastrando = false" @drop.prevent="alSoltarImagen">
+          <strong>{{ imagen ? 'Cambiar imagen' : 'Seleccionar imagen' }}</strong>
+          <span>{{ imagen ? imagen.name : 'O arrastra y suelta aquí' }}</span>
+        </button>
+        <p v-if="errores.imagen" id="imagen-error" class="error" role="alert">{{ errores.imagen }}</p>
       </div>
 
       <div class="acciones">
@@ -152,13 +195,28 @@ async function publicar() {
         </button>
       </div>
     </form>
+
+    <aside class="tarjeta previa" aria-labelledby="titulo-previa">
+      <h2 id="titulo-previa">Vista previa en catálogo</h2>
+      <div class="previa-producto">
+        <div class="previa-imagen">
+          <img v-if="vistaImagen" :src="vistaImagen" alt="Foto seleccionada para la publicación" />
+          <span v-else>Tu foto aparecerá aquí</span>
+        </div>
+        <div class="previa-datos">
+          <p v-if="categoriaPrevia" class="previa-categoria">{{ categoriaPrevia }}</p>
+          <h3>{{ form.titulo.trim() || 'Título de tu producto' }}</h3>
+          <p class="previa-precio">$ {{ precioPrevio }} COP</p>
+        </div>
+      </div>
+    </aside>
   </main>
 </template>
 
 <style scoped>
-.nuevo { max-width: 800px; margin: 32px auto; padding: 0 16px; font-family: Inter, sans-serif; color: #1a1c2b; }
+.nuevo { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 24px; align-items: start; max-width: 1220px; margin: 32px auto; padding: 0 16px; font-family: Inter, sans-serif; color: #1a1c2b; }
 .tarjeta { background: #fff; border-radius: 12px; padding: 32px; box-shadow: 0 1px 8px #1a1c2b10; }
-.eyebrow { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: #1d5cff; }
 h1 { margin: 6px 0 8px; font-size: 32px; font-weight: 800; }
 .sub { margin: 0 0 24px; color: #44475a; font-size: 15px; }
 .campo { margin-bottom: 20px; }
@@ -170,12 +228,37 @@ input.mal, select.mal, textarea.mal { border-color: #b3261e; background: #fff5f4
 .rq { color: #b3261e; }
 .error { margin: 6px 0 0; font-size: 13px; font-weight: 500; color: #b3261e; }
 .ayuda { margin: 6px 0 0; font-size: 12px; font-weight: 400; color: #5c5f73; }
-label .ayuda { margin: 0; }
+
 .alerta { background: #ffd9d6; color: #8c1d18; border-radius: 10px; padding: 16px; margin-bottom: 24px; font-size: 14px; }
 .acciones { display: flex; justify-content: flex-end; gap: 12px; }
 .btn { border: 0; border-radius: 6px; padding: 14px 28px; font: 600 15px Inter, sans-serif; background: #e6e8f6; color: #44475a; cursor: pointer; }
 .btn.primario { background: #1d5cff; color: #fff; }
 .btn:disabled { opacity: .6; cursor: not-allowed; }
 .enlace { background: none; border: 0; padding: 0; color: #1d5cff; font: inherit; text-decoration: underline; cursor: pointer; }
-@media (max-width: 640px) { .fila { grid-template-columns: 1fr; } }
+textarea { resize: vertical; }
+.zona-imagen {
+  display: grid; gap: 6px; place-content: center; width: 100%; min-height: 138px;
+  margin-top: 10px; padding: 16px; border: 2px dashed #aeb8e7; border-radius: 8px;
+  background: #eef0fb; color: #2149a4; font: inherit; cursor: pointer; overflow-wrap: anywhere;
+}
+.zona-imagen span { color: #44475a; font-size: 13px; pointer-events: none; }
+.zona-imagen strong { pointer-events: none; }
+.zona-imagen:hover, .zona-imagen.arrastrando { border-color: #1d5cff; background: #e2e9ff; }
+.zona-imagen:focus-visible { outline: 2px solid #1d5cff; outline-offset: 3px; }
+.zona-imagen.mal { border-color: #b3261e; }
+.zona-imagen:disabled { opacity: .6; cursor: not-allowed; }
+.previa { padding: 24px; }
+.previa h2 { margin: 0 0 16px; font-size: 15px; }
+.previa-producto { overflow: hidden; border-radius: 10px; background: #eef0fb; }
+.previa-imagen { display: grid; place-items: center; height: 180px; color: #44475a; background: #e5e9f7; }
+.previa-imagen img { width: 100%; height: 100%; object-fit: cover; }
+.previa-datos { padding: 16px; overflow-wrap: anywhere; }
+.previa-datos h3 { margin: 6px 0; font-size: 18px; }
+.previa-categoria { margin: 0; color: #44475a; font-size: 13px; }
+.previa-precio { margin: 8px 0 0; color: #0048cc; font-size: 20px; font-weight: 700; }
+@media (max-width: 840px) { .nuevo { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .fila { grid-template-columns: 1fr; }
+  .tarjeta { padding: 20px; }
+}
 </style>

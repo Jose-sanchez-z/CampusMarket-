@@ -13,7 +13,11 @@ const CATEGORIAS = {
 }
 
 const categoria = computed(
-  () => CATEGORIAS[props.producto.categoria] ?? { nombre: props.producto.categoria, icono: '🛍️', calida: false }
+  () => CATEGORIAS[props.producto.categoria] ?? {
+    nombre: props.producto.categoriaNombre || props.producto.categoria,
+    icono: '🛍️',
+    calida: false,
+  }
 )
 const precio = computed(
   () =>
@@ -28,7 +32,7 @@ const precio = computed(
     <div class="foto">
       <img v-if="producto.imagen" :src="producto.imagen" :alt="producto.titulo" loading="lazy" />
       <span v-else class="icono" aria-hidden="true">{{ categoria.icono }}</span>
-      <span class="etiqueta" :class="{ calida: categoria.calida }">{{ categoria.nombre }}</span>
+      <span v-if="categoria.nombre" class="etiqueta" :class="{ calida: categoria.calida }">{{ categoria.nombre }}</span>
     </div>
 
     <div class="cuerpo">
@@ -46,11 +50,12 @@ const precio = computed(
 <style scoped>
 .tarjeta {
   display: flex; flex-direction: column; overflow: hidden;
-  background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px;
+  min-width: 0; background: var(--cm-superficie); border: 1px solid var(--cm-borde);
+  border-radius: var(--cm-radio-lg); box-shadow: var(--cm-sombra);
 }
 .foto {
   position: relative; height: 192px; display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #eef0ff, #dfe3fa); font-size: 3.5rem;
+  background: var(--cm-campo); font-size: 3.5rem;
 }
 .foto img { width: 100%; height: 100%; object-fit: cover; }
 .etiqueta {
@@ -58,12 +63,12 @@ const precio = computed(
   background: #e0e4ff; color: #0050cf; font-size: 0.72rem; font-weight: 600;
 }
 .etiqueta.calida { background: #ffe1d4; color: #a34a1e; }
-.cuerpo { flex: 1; display: flex; flex-direction: column; gap: 0.35rem; padding: 1rem; }
+.cuerpo { flex: 1; display: flex; flex-direction: column; gap: 0.35rem; padding: var(--cm-esp-md); overflow-wrap: anywhere; }
 h3 { margin: 0; font-size: 1.1rem; line-height: 1.3; }
-.detalle { margin: 0; font-size: 0.8rem; color: var(--texto-suave); }
-.precio { margin: auto 0 0.5rem; padding-top: 0.75rem; font-size: 1.3rem; font-weight: 700; color: var(--primario); }
+.detalle { margin: 0; font-size: 0.8rem; color: var(--cm-texto-suave); }
+.precio { margin: auto 0 0.5rem; padding-top: 0.75rem; font-size: 1.3rem; font-weight: 700; color: var(--cm-primario); }
 .contactar {
-  min-height: 44px; border: 0; border-radius: 8px; background: var(--primario);
-  color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+  min-height: 44px; border: 0; border-radius: 8px; background: var(--cm-primario);
+  color: var(--cm-sobre-primario); font: inherit; font-weight: 600; cursor: pointer;
 }
 </style>

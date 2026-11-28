@@ -4,11 +4,12 @@ import { ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
 import { BaseButton } from '@/components/ui'
+import logo from '@/assets/img/logo-claro.png'
+
 
 const route = useRoute()
 const router = useRouter()
 const { estaAutenticado, cerrarSesion } = useAuth()
-const logo = import.meta.env.BASE_URL + 'logo.png'
 const menuAbierto = ref(false)
 
 // Al cambiar de página en celular, el menú se cierra solo
