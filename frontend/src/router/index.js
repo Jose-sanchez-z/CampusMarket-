@@ -36,7 +36,6 @@ const routes = [
     meta: { publica: true, soloInvitado: true, titulo: 'Iniciar sesión' },
   },
   {
-     {
     // Tras iniciar sesión se llega al catálogo.
     path: '/inicio',
     name: 'inicio',
@@ -48,6 +47,13 @@ const routes = [
     name: 'catalogo',
     component: () => import('@/views/CatalogoView.vue'),
     meta: { publica: false, layout: 'publico', titulo: 'Catálogo' },
+  },
+  {
+    // S2-T06: categorías (solo con sesión iniciada).
+    path: '/categorias',
+    name: 'categorias',
+    component: () => import('@/views/CategoriasView.vue'),
+    meta: { publica: false, layout: 'publico', titulo: 'Categorías' },
   },
   {
     path: '/:pathMatch(.*)*',

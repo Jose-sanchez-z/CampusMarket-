@@ -1,66 +1,94 @@
-<!-- S1-T05 · Layout con encabezado: logo, navegación y acceso (PC y celular) -->
+<!-- Layout con cabecera y pie, según HU-07 y HU-06 (S1-T05 / S2-T05 / S2-T06) -->
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
 
 const route = useRoute()
 const router = useRouter()
-const { estaAutenticado, cerrarSesion } = useAuth()
+const { usuario, cerrarSesion } = useAuth()
 const logo = import.meta.env.BASE_URL + 'logo.png'
-const menuAbierto = ref(false)
+const menuAbierto = ref(false) // menú de navegación en celular
+const menuUsuario = ref(false) // menú del avatar
 
-// Al cambiar de página en celular, el menú se cierra solo
-watch(() => route.fullPath, () => { menuAbierto.value = false })
+// Enlaces del mockup. "Publicar" y "Mi Perfil" son de otras tareas: se activan solos
+// cuando exista la ruta con ese nombre ('publicar' y 'perfil'); mientras tanto no navegan.
+const enlaces = computed(() =>
+  [
+    { texto: 'Catálogo', nombre: 'catalogo' },
+    { texto: 'Categorías', nombre: 'categorias' },
+    { texto: 'Publicar', nombre: 'publicar' },
+    { texto: 'Mi Perfil', nombre: 'perfil' },
+  ].map((e) => ({ ...e, existe: router.hasRoute(e.nombre), activo: route.name === e.nombre }))
+)
+
+watch(() => route.fullPath, () => {
+  menuAbierto.value = false
+  menuUsuario.value = false
+})
 
 async function salir() {
+  menuUsuario.value = false
   menuAbierto.value = false
- await cerrarSesion()
+  await cerrarSesion()
   router.push({ name: 'login' })
 }
 </script>
 
 <template>
   <div class="layout-publico">
-    <header class="cabecera" :class="{ 'menu-abierto': menuAbierto }">
-      <RouterLink :to="{ name: 'inicio' }" class="marca">
-        <img :src="logo" alt="" width="32" height="32" />
+    <header class="cabecera">
+      <RouterLink :to="{ name: 'catalogo' }" class="marca">
+        <img :src="logo" alt="" width="40" height="40" />
         <span>CampusMarket</span>
       </RouterLink>
 
-      <button
-        type="button"
-        class="hamburguesa"
-        aria-label="Menú"
-        :aria-expanded="menuAbierto"
-        @click="menuAbierto = !menuAbierto"
-      >
+      <div class="usuario">
+        <div class="datos">
+          <strong>{{ usuario?.nombre }}</strong>
+          <span>{{ usuario?.correo }}</span>
+        </div>
+        <button type="button" class="avatar" aria-label="Cuenta" :aria-expanded="menuUsuario" @click="menuUsuario = !menuUsuario">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
+          </svg>
+        </button>
+        <div v-if="menuUsuario" class="menu-usuario">
+          <button type="button" @click="salir">Cerrar sesión</button>
+        </div>
+      </div>
+
+      <button type="button" class="hamburguesa" aria-label="Menú" :aria-expanded="menuAbierto" @click="menuAbierto = !menuAbierto">
         {{ menuAbierto ? '✕' : '☰' }}
       </button>
 
-      <nav class="navegacion" aria-label="Principal">
-        <a href="#" @click.prevent>Explorar</a>
-        <a href="#" @click.prevent>Libros &amp; Apuntes</a>
-        <a href="#" @click.prevent>Hardware &amp; PC</a>
-        <a href="#" @click.prevent>Garantía Universitaria</a>
+      <nav class="navegacion" :class="{ abierto: menuAbierto }" aria-label="Principal">
+        <template v-for="e in enlaces" :key="e.nombre">
+          <RouterLink v-if="e.existe" :to="{ name: e.nombre }" class="enlace" :class="{ activo: e.activo }">{{ e.texto }}</RouterLink>
+          <a v-else href="#" class="enlace" @click.prevent>{{ e.texto }}</a>
+        </template>
       </nav>
-
-      <div class="acciones">
-        <span class="insignia">Red Universitaria Activa</span>
-        <button v-if="estaAutenticado" type="button" class="boton" @click="salir">Cerrar sesión</button>
-        <RouterLink v-else :to="{ name: 'login' }" class="boton">Iniciar sesión</RouterLink>
-      </div>
     </header>
 
     <main class="contenido">
       <slot />
     </main>
+
+    <footer class="pie">
+      <div class="pie-marca">
+        <img :src="logo" alt="" width="40" height="40" />
+        <strong>CampusMarket</strong>
+        <span>· Plataforma de compraventa estudiantil (@gmail.com)</span>
+      </div>
+      <p>© 2025 CampusMarket. Todos los derechos reservados.</p>
+    </footer>
   </div>
 </template>
 
 <style scoped>
 .layout-publico {
   --primario: #0050cf;
+  --vivo: #2563eb;
   --superficie: #ffffff;
   --suave: #e8e8fb;
   --borde: #dcdcf0;
@@ -72,34 +100,43 @@ async function salir() {
   background: #f8f7ff;
   color: var(--texto);
 }
-.cabecera {
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  padding: 0.75rem 1.5rem; background: var(--superficie); border-bottom: 1px solid var(--borde);
-}
-.marca { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; color: var(--texto); text-decoration: none; }
-.navegacion { display: flex; gap: 1.25rem; font-size: 0.85rem; }
-.navegacion a { color: var(--primario); text-decoration: none; }
-.acciones { display: flex; align-items: center; gap: 0.75rem; }
-.insignia { font-size: 0.75rem; padding: 0.3rem 0.6rem; border-radius: 6px; background: var(--suave); color: var(--texto-suave); }
-.boton {
-  padding: 0.55rem 1rem; border: 0; border-radius: 8px; background: var(--primario); color: #fff;
-  font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
-}
-.hamburguesa {
-  display: none; width: 44px; height: 44px; border: 0; border-radius: 10px;
-  background: var(--suave); color: var(--texto); font-size: 1.25rem; cursor: pointer;
-}
-.contenido { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
 
-/* Celular: la navegación y el acceso se esconden detrás del botón ☰ */
-@media (max-width: 768px) {
-  .cabecera { flex-wrap: wrap; padding: 0.75rem 1rem; }
-  .hamburguesa { display: inline-flex; align-items: center; justify-content: center; }
-  .navegacion, .acciones { display: none; width: 100%; }
-  .insignia { display: none; }
-  .menu-abierto .navegacion { display: flex; flex-direction: column; gap: 1rem; padding-top: 0.75rem; }
-  .menu-abierto .acciones { display: flex; padding-top: 0.75rem; }
-  .boton { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; width: 100%; }
+/* Cabecera: logo a la izquierda, enlaces al centro, usuario a la derecha */
+.cabecera {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 1rem;
+  padding: 0.75rem 2rem; background: var(--superficie); box-shadow: 0 1px 6px rgba(27, 27, 58, 0.08);
+}
+.marca { grid-column: 1; grid-row: 1; justify-self: start; display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1.1rem; color: var(--texto); text-decoration: none; }
+.navegacion { grid-column: 2; grid-row: 1; display: flex; gap: 0.5rem; }
+.enlace { padding: 0.55rem 1rem; border-radius: 8px; color: var(--texto-suave); font-weight: 600; text-decoration: none; }
+.enlace.activo { background: var(--vivo); color: #fff; }
+.usuario { grid-column: 3; grid-row: 1; justify-self: end; position: relative; display: flex; align-items: center; gap: 0.75rem; }
+.datos { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
+.datos strong { font-size: 0.95rem; }
+.datos span { font-size: 0.75rem; color: var(--texto-suave); }
+.avatar { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 12px; background: var(--vivo); color: #fff; cursor: pointer; }
+.menu-usuario { position: absolute; right: 0; top: 52px; z-index: 5; min-width: 160px; padding: 0.35rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: 10px; box-shadow: 0 8px 24px rgba(27, 27, 58, 0.15); }
+.menu-usuario button { width: 100%; min-height: 40px; border: 0; border-radius: 8px; background: transparent; color: var(--texto); font: inherit; text-align: left; padding: 0 0.75rem; cursor: pointer; }
+.menu-usuario button:hover { background: var(--suave); }
+.hamburguesa { display: none; width: 44px; height: 44px; border: 0; border-radius: 10px; background: var(--suave); color: var(--texto); font-size: 1.25rem; cursor: pointer; }
+
+.contenido { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 2rem; }
+
+/* Pie de página */
+.pie { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 2rem; background: #f1f1fb; }
+.pie-marca { display: flex; align-items: center; gap: 0.6rem; max-width: 460px; }
+.pie-marca span { font-size: 0.8rem; color: var(--texto-suave); }
+.pie p { margin: 0; font-size: 0.8rem; color: var(--texto-suave); }
+
+/* Celular: los enlaces pasan al menú ☰ */
+@media (max-width: 900px) {
+  .cabecera { grid-template-columns: 1fr auto auto; padding: 0.75rem 1rem; }
+  .usuario { grid-column: 2; }
+  .datos { display: none; }
+  .hamburguesa { display: inline-flex; align-items: center; justify-content: center; grid-column: 3; grid-row: 1; margin-left: 0.5rem; }
+  .navegacion { display: none; grid-column: 1 / -1; grid-row: 2; flex-direction: column; padding-top: 0.75rem; }
+  .navegacion.abierto { display: flex; }
   .contenido { padding: 1.5rem 1rem; }
+  .pie { padding: 1.5rem 1rem; flex-direction: column; align-items: flex-start; }
 }
 </style>
