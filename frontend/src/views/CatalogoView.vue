@@ -4,10 +4,24 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ProductoCard from '@/components/ProductoCard.vue'
+import ConfirmarDialogo from '@/components/ConfirmarDialogo.vue'
 import { listarProductos, CATEGORIAS_FILTRO } from '@/services/productosService'
+import { retirarProducto } from '@/services/productosApi'
+import { useAuth } from '@/stores/auth'
+import { esPropietario } from '@/utils/productos'
 
 const route = useRoute()
 const router = useRouter()
+const { usuario } = useAuth()
+
+// S2-T08: avisos que llegan por ?aviso=... (tras editar, retirar o un acceso rechazado).
+const AVISOS = {
+  editado: { texto: 'Cambios guardados.', error: false },
+  retirado: { texto: 'Publicación retirada. Ya no aparece como disponible.', error: false },
+  ajeno: { texto: 'No tienes permiso para modificar esa publicación.', error: true },
+  inexistente: { texto: 'Esa publicación no existe.', error: true },
+}
+const aviso = computed(() => AVISOS[route.query.aviso] ?? null)
 
 const estado = ref('cargando') // 'cargando' | 'listo' | 'vacio' | 'error'
 const productos = ref([])
@@ -30,6 +44,45 @@ async function cargar() {
   } catch {
     if (numero !== peticionActual) return
     estado.value = 'error'
+  }
+}
+
+// ---- Retirar una publicación propia (S2-T08) ----
+const productoARetirar = ref(null)
+const retirando = ref(false)
+const errorRetiro = ref('')
+const retiroConfirmado = ref('')
+
+function pedirRetiro(producto) {
+  errorRetiro.value = ''
+  productoARetirar.value = producto
+}
+
+async function confirmarRetiro() {
+  const producto = productoARetirar.value
+  if (!producto || retirando.value) return
+  retirando.value = true
+  errorRetiro.value = ''
+  try {
+    await retirarProducto(producto.id)
+    productos.value = productos.value.filter((p) => p.id !== producto.id)
+    if (!productos.value.length) estado.value = 'vacio'
+    retiroConfirmado.value = 'Publicación retirada. Ya no aparece como disponible.'
+    productoARetirar.value = null
+  } catch (e) {
+    if (e.status === 401) {
+      router.push({ path: '/login', query: { redirect: route.fullPath } })
+    } else if (e.status === 403 || e.status === 404) {
+      // El backend manda: producto ajeno o inexistente. Se cierra el diálogo y se refresca la lista.
+      productoARetirar.value = null
+      retiroConfirmado.value = ''
+      router.replace({ query: { ...route.query, aviso: e.status === 403 ? 'ajeno' : 'inexistente' } })
+      cargar()
+    } else {
+      errorRetiro.value = e.message
+    }
+  } finally {
+    retirando.value = false
   }
 }
 
@@ -75,6 +128,9 @@ onBeforeUnmount(() => clearTimeout(temporizador))
     </div>
 
     <p v-if="route.query.publicado === '1'" class="confirmacion" role="status">Producto publicado.</p>
+    <p v-if="aviso" class="confirmacion" :class="{ 'confirmacion-error': aviso.error }"
+       :role="aviso.error ? 'alert' : 'status'">{{ aviso.texto }}</p>
+    <p v-if="retiroConfirmado" class="confirmacion" role="status">{{ retiroConfirmado }}</p>
 
     <div class="barra">
       <label class="buscador">
@@ -121,8 +177,25 @@ onBeforeUnmount(() => clearTimeout(temporizador))
     </div>
 
     <div v-else class="cuadricula">
-      <ProductoCard v-for="p in productos" :key="p.id" :producto="p" />
+      <ProductoCard
+        v-for="p in productos"
+        :key="p.id"
+        :producto="p"
+        :es-mio="esPropietario(p, usuario)"
+        @retirar="pedirRetiro"
+      />
     </div>
+
+    <ConfirmarDialogo
+      :abierto="!!productoARetirar"
+      titulo="¿Retirar esta publicación?"
+      :mensaje="productoARetirar ? `«${productoARetirar.titulo}» dejará de aparecer como disponible en el catálogo.` : ''"
+      texto-confirmar="Retirar publicación"
+      :ocupado="retirando"
+      :error="errorRetiro"
+      @cancelar="productoARetirar = null"
+      @confirmar="confirmarRetiro"
+    />
   </section>
 </template>
 
@@ -181,4 +254,5 @@ h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2rem); }
   margin: 0 0 var(--cm-esp-md); padding: var(--cm-esp-sm) var(--cm-esp-md);
   border-radius: var(--cm-radio-lg); background: var(--cm-exito-fondo); color: var(--cm-exito);
 }
+.confirmacion-error { background: #ffd9d6; color: #8c1d18; }
 </style>
