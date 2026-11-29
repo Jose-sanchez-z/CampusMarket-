@@ -1,12 +1,14 @@
-<!-- Layout con cabecera y pie, según HU-07 y HU-06 (S1-T05 / S2-T05 / S2-T06) -->
+<!-- Layout con cabecera y pie, según HU-07 y HU-06 (S1-T05 / S2-T05 / S2-T06).
+     Con sesión: cabecera del catálogo. Sin sesión: cabecera de la bienvenida. -->
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
+import { BaseButton } from '@/components/ui'
 
 const route = useRoute()
 const router = useRouter()
-const { usuario, cerrarSesion } = useAuth()
+const { usuario, estaAutenticado, cerrarSesion } = useAuth()
 const logo = import.meta.env.BASE_URL + 'logo.png'
 const menuAbierto = ref(false) // menú de navegación en celular
 const menuUsuario = ref(false) // menú del avatar
@@ -37,7 +39,8 @@ async function salir() {
 
 <template>
   <div class="layout-publico">
-    <header class="cabecera">
+    <!-- Con sesión iniciada -->
+    <header v-if="estaAutenticado" class="cabecera">
       <RouterLink :to="{ name: 'catalogo' }" class="marca">
         <img :src="logo" alt="" width="40" height="40" />
         <span>CampusMarket</span>
@@ -70,11 +73,31 @@ async function salir() {
       </nav>
     </header>
 
+    <!-- Sin sesión (bienvenida), según el mockup de bienvenida -->
+    <header v-else class="cabecera cabecera-visitante">
+      <RouterLink :to="{ name: 'bienvenida' }" class="marca">
+        <img :src="logo" alt="" width="40" height="40" />
+        <span>CampusMarket</span>
+      </RouterLink>
+
+      <nav class="navegacion-visitante" aria-label="Principal">
+        <a href="#" @click.prevent>Explorar</a>
+        <a href="#" @click.prevent>Libros &amp; Apuntes</a>
+        <a href="#" @click.prevent>Hardware &amp; PC</a>
+        <a href="#" @click.prevent>Garantía Universitaria</a>
+      </nav>
+
+      <div class="acciones">
+        <span class="insignia">Red Universitaria Activa</span>
+        <BaseButton size="sm" :to="{ name: 'login' }">Iniciar sesión</BaseButton>
+      </div>
+    </header>
+
     <main class="contenido">
       <slot />
     </main>
 
-    <footer class="pie">
+    <footer v-if="estaAutenticado" class="pie">
       <div class="pie-marca">
         <img :src="logo" alt="" width="40" height="40" />
         <strong>CampusMarket</strong>
@@ -87,21 +110,22 @@ async function salir() {
 
 <style scoped>
 .layout-publico {
-  --primario: #0050cf;
+  /* Si el proyecto ya define el color (--cm-...), se usa ese; si no, el valor del mockup */
+  --primario: var(--cm-primario, #0050cf);
   --vivo: #2563eb;
-  --superficie: #ffffff;
-  --suave: #e8e8fb;
-  --borde: #dcdcf0;
-  --texto: #1b1b3a;
-  --texto-suave: #5b5b7a;
+  --superficie: var(--cm-superficie, #ffffff);
+  --suave: var(--cm-secundario-fondo, #e8e8fb);
+  --borde: var(--cm-borde, #dcdcf0);
+  --texto: var(--cm-texto, #1b1b3a);
+  --texto-suave: var(--cm-texto-suave, #5b5b7a);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #f8f7ff;
+  background: var(--cm-fondo, #f8f7ff);
   color: var(--texto);
 }
 
-/* Cabecera: logo a la izquierda, enlaces al centro, usuario a la derecha */
+/* Cabecera con sesión: logo a la izquierda, enlaces al centro, usuario a la derecha */
 .cabecera {
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 1rem;
   padding: 0.75rem 2rem; background: var(--superficie); box-shadow: 0 1px 6px rgba(27, 27, 58, 0.08);
@@ -120,6 +144,13 @@ async function salir() {
 .menu-usuario button:hover { background: var(--suave); }
 .hamburguesa { display: none; width: 44px; height: 44px; border: 0; border-radius: 10px; background: var(--suave); color: var(--texto); font-size: 1.25rem; cursor: pointer; }
 
+/* Cabecera sin sesión (bienvenida) */
+.cabecera-visitante { display: flex; justify-content: space-between; gap: 1.5rem; border-bottom: 1px solid var(--borde); box-shadow: none; }
+.navegacion-visitante { flex: 1; display: flex; gap: 1.25rem; font-size: 0.85rem; font-weight: 600; }
+.navegacion-visitante a { color: var(--primario); text-decoration: none; }
+.acciones { display: flex; align-items: center; gap: 0.75rem; }
+.insignia { font-size: 0.75rem; padding: 0.3rem 0.6rem; border-radius: 6px; background: var(--suave); color: var(--texto-suave); }
+
 .contenido { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 2rem; }
 
 /* Pie de página */
@@ -136,7 +167,13 @@ async function salir() {
   .hamburguesa { display: inline-flex; align-items: center; justify-content: center; grid-column: 3; grid-row: 1; margin-left: 0.5rem; }
   .navegacion { display: none; grid-column: 1 / -1; grid-row: 2; flex-direction: column; padding-top: 0.75rem; }
   .navegacion.abierto { display: flex; }
+  .navegacion-visitante, .insignia { display: none; }
   .contenido { padding: 1.5rem 1rem; }
   .pie { padding: 1.5rem 1rem; flex-direction: column; align-items: flex-start; }
+}
+
+/* El mockup de bienvenida en celular no tiene cabecera */
+@media (max-width: 600px) {
+  .cabecera-visitante { display: none; }
 }
 </style>

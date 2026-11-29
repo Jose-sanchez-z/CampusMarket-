@@ -4,7 +4,7 @@ import { useAuth } from '@/stores/auth'
 
 // =====================================================================
 // Router base (S1-T03).
-// Rutas públicas del Sprint 1: registro, verificación y login.
+// Rutas públicas del Sprint 1: bienvenida, registro, verificación y login.
 // meta.publica se deja marcada para que E05 (S1-T05) agregue la
 // protección de rutas privadas con un guard global.
 // S1-T05: meta.layout = 'publico' usa el layout con encabezado;
@@ -12,8 +12,11 @@ import { useAuth } from '@/stores/auth'
 // =====================================================================
 const routes = [
   {
+    // Pantalla de bienvenida: botones hacia /registro y /login.
     path: '/',
-    redirect: { name: 'registro' },
+    name: 'bienvenida',
+    component: () => import('@/views/BienvenidaView.vue'),
+    meta: { publica: true, soloInvitado: true, layout: 'publico', titulo: 'Bienvenido' },
   },
   {
     path: '/registro',
@@ -22,11 +25,23 @@ const routes = [
     meta: { publica: true, soloInvitado: true, titulo: 'Crear cuenta' },
   },
   {
-    // Pantalla de ingreso del token: se completa en S1-T04 (E04).
+    // "¡Registro exitoso!" (S1-T03): se muestra solo al venir del registro.
+    // Si se entra sin ?registro=ok, se pasa directo a la pantalla del código.
     path: '/verificacion',
     name: 'verificacion',
     component: () => import('@/views/VerificacionView.vue'),
     meta: { publica: true, titulo: 'Verificar cuenta' },
+    beforeEnter: (to) =>
+      to.query.registro === 'ok'
+        ? true
+        : { name: 'verificar-codigo', query: { correo: to.query.correo }, replace: true },
+  },
+  {
+    // Pantalla de ingreso del código de 6 dígitos (S1-T04, HU-02).
+    path: '/verificacion/codigo',
+    name: 'verificar-codigo',
+    component: () => import('@/views/CodigoVerificacionView.vue'),
+    meta: { publica: true, titulo: 'Verifica tu correo' },
   },
   {
     // Pantalla de login: la construye E05 en S1-T06.
@@ -34,6 +49,21 @@ const routes = [
     name: 'login',
     component: () => import('@/views/LoginView.vue'),
     meta: { publica: true, soloInvitado: true, titulo: 'Iniciar sesión' },
+  },
+  {
+    // Recuperar contraseña, paso 1: pedir el código por correo (S2-T03, HU-04).
+    path: '/recuperar-contrasena',
+    name: 'recuperar-contrasena',
+    component: () => import('@/views/RecuperarContrasenaView.vue'),
+    meta: { publica: true, soloInvitado: true, titulo: 'Recuperar contraseña' },
+  },
+  {
+    // Recuperar contraseña, paso 2: código + nueva contraseña (S2-T03, HU-04).
+    // Acepta ?token=... por si más adelante el correo trae un enlace.
+    path: '/recuperar-contrasena/nueva',
+    name: 'nueva-contrasena',
+    component: () => import('@/views/NuevaContrasenaView.vue'),
+    meta: { publica: true, soloInvitado: true, titulo: 'Crear nueva contraseña' },
   },
   {
     // Tras iniciar sesión se llega al catálogo.
@@ -57,7 +87,7 @@ const routes = [
   },
   {
     path: '/:pathMatch(.*)*',
-    redirect: { name: 'registro' },
+    redirect: { name: 'bienvenida' },
   },
 ]
 
@@ -72,7 +102,7 @@ router.beforeEach(async (to) => {
   await restaurarSesion() // pregunta al backend solo la primera vez
   // Ruta privada sin sesión: se envía al login.
   if (!to.meta.publica && !estaAutenticado.value) return { name: 'login' }
-  // Con sesión iniciada no tiene sentido ver registro ni login.
+  // Con sesión iniciada no tiene sentido ver bienvenida, registro ni login.
   if (to.meta.soloInvitado && estaAutenticado.value) return { name: 'inicio' }
 })
 
