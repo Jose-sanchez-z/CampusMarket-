@@ -1,19 +1,20 @@
 <script setup>
-// Tarjeta de producto (S2-T05), según HU-07_Catalogo.png.
+// Tarjeta de producto, según HU-07_Catalogo.png.
 import { computed } from 'vue'
 
 const props = defineProps({ producto: { type: Object, required: true } })
 defineEmits(['contactar'])
 
 const CATEGORIAS = {
-  libros: { nombre: 'Libros y Apuntes', icono: '📚', calida: false },
-  tecnologia: { nombre: 'Tecnología', icono: '💻', calida: false },
-  accesorios: { nombre: 'Accesorios', icono: '🎒', calida: true },
-  snacks: { nombre: 'Snacks', icono: '🍪', calida: true },
+  libros: { nombre: 'Libros y Apuntes', calida: false },
+  tecnologia: { nombre: 'Tecnología', calida: false },
+  accesorios: { nombre: 'Accesorios', calida: true },
+  snacks: { nombre: 'Snacks', calida: true },
+  salud: { nombre: 'Implementos de Salud', calida: false },
 }
 
 const categoria = computed(
-  () => CATEGORIAS[props.producto.categoria] ?? { nombre: props.producto.categoria, icono: '🛍️', calida: false }
+  () => CATEGORIAS[props.producto.categoria] ?? { nombre: props.producto.categoria, calida: false }
 )
 const precio = computed(
   () =>
@@ -27,7 +28,6 @@ const precio = computed(
   <article class="tarjeta">
     <div class="foto">
       <img v-if="producto.imagen" :src="producto.imagen" :alt="producto.titulo" loading="lazy" />
-      <span v-else class="icono" aria-hidden="true">{{ categoria.icono }}</span>
       <span class="etiqueta" :class="{ calida: categoria.calida }">{{ categoria.nombre }}</span>
     </div>
 
@@ -37,7 +37,10 @@ const precio = computed(
       <p class="precio">{{ precio }}</p>
       <!-- El contacto con el vendedor se construye en el Sprint 3 -->
       <button type="button" class="contactar" @click="$emit('contactar', producto)">
-        💬 Contactar vendedor
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M13 8H7" /><path d="M17 12H7" />
+        </svg>
+        Contactar vendedor
       </button>
     </div>
   </article>
@@ -48,10 +51,7 @@ const precio = computed(
   display: flex; flex-direction: column; overflow: hidden;
   background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px;
 }
-.foto {
-  position: relative; height: 192px; display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #eef0ff, #dfe3fa); font-size: 3.5rem;
-}
+.foto { position: relative; height: 192px; background: var(--suave); }
 .foto img { width: 100%; height: 100%; object-fit: cover; }
 .etiqueta {
   position: absolute; top: 12px; left: 12px; padding: 0.2rem 0.65rem; border-radius: 999px;
@@ -63,7 +63,7 @@ h3 { margin: 0; font-size: 1.1rem; line-height: 1.3; }
 .detalle { margin: 0; font-size: 0.8rem; color: var(--texto-suave); }
 .precio { margin: auto 0 0.5rem; padding-top: 0.75rem; font-size: 1.3rem; font-weight: 700; color: var(--primario); }
 .contactar {
-  min-height: 44px; border: 0; border-radius: 8px; background: var(--primario);
-  color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+  min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  border: 0; border-radius: 8px; background: #2563eb; color: #fff; font: inherit; font-weight: 600; cursor: pointer;
 }
 </style>

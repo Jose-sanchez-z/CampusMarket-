@@ -1,6 +1,7 @@
 <script setup>
-// S2-T05 · Vista de catálogo: buscador, filtros por categoría y estados
-// (cargando, error, vacío, con productos). Acepta ?categoria=... en la dirección.
+// S2-T05 · Vista de catálogo, según HU-07_Catalogo.png.
+// Buscador, filtros por categoría y estados (cargando, error, vacío, con productos).
+// Acepta ?categoria=... en la dirección (viene de la pantalla de categorías).
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ProductoCard from '@/components/ProductoCard.vue'
@@ -47,7 +48,8 @@ const pastilla = computed(() => {
   if (estado.value === 'error') return 'Error de conexión'
   if (estado.value === 'listo') {
     const n = productos.value.length
-    return `${n} producto${n === 1 ? '' : 's'} disponible${n === 1 ? '' : 's'}`  }
+    return `${n} producto${n === 1 ? '' : 's'} disponible${n === 1 ? '' : 's'}`
+  }
   return ''
 })
 
@@ -68,7 +70,12 @@ onBeforeUnmount(() => clearTimeout(temporizador))
         <h1>Catálogo de Productos</h1>
         <p class="intro">Encuentra libros, tecnología y accesorios verificados dentro del campus.</p>
       </div>
-      <span v-if="pastilla" class="pastilla">{{ pastilla }}</span>
+      <span v-if="pastilla" class="pastilla">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" />
+        </svg>
+        {{ pastilla }}
+      </span>
     </div>
 
     <div class="barra">
@@ -108,8 +115,8 @@ onBeforeUnmount(() => clearTimeout(temporizador))
       <button type="button" class="boton" @click="cargar">↻ Reintentar</button>
     </div>
 
+    <!-- Estado vacío: textos provisionales hasta ver el mockup "4. Estado Vacío" de E03 -->
     <div v-else-if="estado === 'vacio'" class="aviso">
-      <div class="icono-aviso" aria-hidden="true">🔍</div>
       <h2>No encontramos productos</h2>
       <p>Prueba con otra búsqueda o con otra categoría.</p>
       <button type="button" class="boton" @click="limpiarFiltros">Limpiar filtros</button>
@@ -126,7 +133,11 @@ onBeforeUnmount(() => clearTimeout(temporizador))
 .sobretitulo { margin: 0 0 0.25rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; color: var(--primario); }
 h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2rem); }
 .intro { margin: 0.35rem 0 0; color: var(--texto-suave); }
-.pastilla { padding: 0.5rem 0.9rem; border-radius: 10px; background: var(--suave); color: var(--texto); font-weight: 600; font-size: 0.9rem; }
+.pastilla {
+  display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.9rem;
+  border-radius: 10px; background: var(--suave); color: var(--texto); font-weight: 600; font-size: 0.9rem;
+}
+.pastilla svg { color: var(--primario); }
 
 .barra {
   display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-bottom: 1.5rem; padding: 1rem;
@@ -154,7 +165,7 @@ h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2rem); }
 }
 .icono-aviso {
   width: 64px; height: 64px; margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center;
-  border-radius: 14px; background: var(--suave); font-size: 1.75rem;
+  border-radius: 14px; background: var(--suave);
 }
 .icono-error { background: #fddcd9; color: #8e1b1b; }
 .aviso h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
