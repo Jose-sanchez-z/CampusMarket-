@@ -1,6 +1,7 @@
 <script setup>
-// S2-T05 · Vista de catálogo: buscador, filtros por categoría y estados
-// (cargando, error, vacío, con productos). Acepta ?categoria=... en la dirección.
+// S2-T05 · Vista de catálogo, según HU-07_Catalogo.png.
+// Buscador, filtros por categoría y estados (cargando, error, vacío, con productos).
+// Acepta ?categoria=... en la dirección (viene de la pantalla de categorías).
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ProductoCard from '@/components/ProductoCard.vue'
@@ -100,7 +101,8 @@ const pastilla = computed(() => {
   if (estado.value === 'error') return 'Error de conexión'
   if (estado.value === 'listo') {
     const n = productos.value.length
-    return `${n} producto${n === 1 ? '' : 's'} disponible${n === 1 ? '' : 's'}`  }
+    return `${n} producto${n === 1 ? '' : 's'} disponible${n === 1 ? '' : 's'}`
+  }
   return ''
 })
 
@@ -121,6 +123,7 @@ onBeforeUnmount(() => clearTimeout(temporizador))
         <h1>Catálogo de Productos</h1>
         <p class="intro">Encuentra libros, tecnología y accesorios verificados dentro del campus.</p>
       </div>
+
       <div class="acciones">
         <span v-if="pastilla" class="pastilla">{{ pastilla }}</span>
         <RouterLink :to="{ name: 'nuevo-producto' }" class="boton">Publicar producto</RouterLink>
@@ -169,8 +172,8 @@ onBeforeUnmount(() => clearTimeout(temporizador))
       <button type="button" class="boton" @click="cargar">↻ Reintentar</button>
     </div>
 
+    <!-- Estado vacío: textos provisionales hasta ver el mockup "4. Estado Vacío" de E03 -->
     <div v-else-if="estado === 'vacio'" class="aviso">
-      <div class="icono-aviso" aria-hidden="true">🔍</div>
       <h2>No encontramos productos</h2>
       <p>Prueba con otra búsqueda o con otra categoría.</p>
       <button type="button" class="boton" @click="limpiarFiltros">Limpiar filtros</button>

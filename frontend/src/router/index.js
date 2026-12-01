@@ -79,6 +79,11 @@ const routes = [
     meta: { publica: false, layout: 'publico', titulo: 'Catálogo' },
   },
   {
+    // S2-T06: categorías (solo con sesión iniciada).
+    path: '/categorias',
+    name: 'categorias',
+    component: () => import('@/views/CategoriasView.vue'),
+    meta: { publica: false, layout: 'publico', titulo: 'Categorías' },
     path: '/productos/nuevo',
     name: 'nuevo-producto',
     component: () => import('@/views/NuevoProductoView.vue'),

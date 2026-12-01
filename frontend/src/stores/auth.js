@@ -28,11 +28,9 @@ function restaurarSesion() {
   return consulta
 }
 
-// Login: si el backend responde 200, ya hay cookie y se guarda el usuario.
-// Si falla, lanza el error (ApiError) para que la pantalla lo muestre.
 async function iniciarSesion({ correo, password }) {
   const { datos } = await iniciarSesionApi({ correo, password })
-  estado.usuario = datos
+  estado.usuario = { correo, ...datos }
   estado.correoPendiente = null
   return datos
 }

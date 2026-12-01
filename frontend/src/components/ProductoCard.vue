@@ -1,5 +1,5 @@
 <script setup>
-// Tarjeta de producto (S2-T05), según HU-07_Catalogo.png.
+// Tarjeta de producto, según HU-07_Catalogo.png.
 import { computed } from 'vue'
 
 // S2-T08: si la publicación es del usuario en sesión (esMio) se muestran "Editar" y "Retirar".
@@ -11,10 +11,11 @@ const props = defineProps({
 defineEmits(['contactar', 'retirar'])
 
 const CATEGORIAS = {
-  libros: { nombre: 'Libros y Apuntes', icono: '📚', calida: false },
-  tecnologia: { nombre: 'Tecnología', icono: '💻', calida: false },
-  accesorios: { nombre: 'Accesorios', icono: '🎒', calida: true },
-  snacks: { nombre: 'Snacks', icono: '🍪', calida: true },
+  libros: { nombre: 'Libros y Apuntes', calida: false },
+  tecnologia: { nombre: 'Tecnología', calida: false },
+  accesorios: { nombre: 'Accesorios', calida: true },
+  snacks: { nombre: 'Snacks', calida: true },
+  salud: { nombre: 'Implementos de Salud', calida: false },
 }
 
 const categoria = computed(
