@@ -5,6 +5,8 @@ import { ref, computed, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
 import { BaseButton } from '@/components/ui'
+import logo from '@/assets/img/logo-claro.png'
+
 
 const route = useRoute()
 const router = useRouter()
@@ -89,7 +91,9 @@ async function salir() {
 
       <div class="acciones">
         <span class="insignia">Red Universitaria Activa</span>
-        <BaseButton size="sm" :to="{ name: 'login' }">Iniciar sesión</BaseButton>
+        <RouterLink v-if="estaAutenticado" :to="{ name: 'perfil' }" class="enlace-perfil" active-class="activo">Mi Perfil</RouterLink>
+        <BaseButton v-if="estaAutenticado" size="sm" @click="salir">Cerrar sesión</BaseButton>
+        <BaseButton v-else size="sm" :to="{ name: 'login' }">Iniciar sesión</BaseButton>
       </div>
     </header>
 
@@ -149,6 +153,12 @@ async function salir() {
 .navegacion-visitante { flex: 1; display: flex; gap: 1.25rem; font-size: 0.85rem; font-weight: 600; }
 .navegacion-visitante a { color: var(--primario); text-decoration: none; }
 .acciones { display: flex; align-items: center; gap: 0.75rem; }
+/* S2-T04: acceso a "Mi Perfil" (resaltado cuando se está en la pantalla, como en el mockup HU-05) */
+.enlace-perfil {
+  padding: 0.45rem 0.9rem; border-radius: var(--cm-radio-lg); font-size: var(--cm-label-lg); font-weight: 600;
+  color: var(--cm-primario); text-decoration: none;
+}
+.enlace-perfil.activo { background: var(--cm-primario); color: var(--cm-sobre-primario); }
 .insignia { font-size: 0.75rem; padding: 0.3rem 0.6rem; border-radius: 6px; background: var(--suave); color: var(--texto-suave); }
 
 .contenido { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 2rem; }

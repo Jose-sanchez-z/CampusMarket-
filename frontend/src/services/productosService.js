@@ -5,7 +5,7 @@
 // Con VITE_API_SIMULADA=true se usan datos de ejemplo.
 // Para probar el estado de error en modo simulado, escribe "error" en el buscador.
 // =====================================================================
-import { peticion, ApiError } from './api'
+import { API_URL, peticion, ApiError } from './api'
 
 const SIMULADA = import.meta.env.VITE_API_SIMULADA === 'true'
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '')

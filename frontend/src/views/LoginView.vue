@@ -3,10 +3,10 @@
 import { ref, computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
+import logo from '@/assets/img/logo-claro.png'
 
 const router = useRouter()
 const { iniciarSesion, marcarPendiente } = useAuth()
-const logo = import.meta.env.BASE_URL + 'logo.png'
 
 const correo = ref('')
 const password = ref('')

@@ -84,6 +84,24 @@ const routes = [
     name: 'categorias',
     component: () => import('@/views/CategoriasView.vue'),
     meta: { publica: false, layout: 'publico', titulo: 'Categorías' },
+    path: '/productos/nuevo',
+    name: 'nuevo-producto',
+    component: () => import('@/views/NuevoProductoView.vue'),
+    meta: { publica: false, layout: 'publico', titulo: 'Publicar producto' },
+  },
+  {
+    // S2-T08 (HU-08): editar y retirar una publicación propia.
+    path: '/productos/:id(\\d+)/editar',
+    name: 'editar-producto',
+    component: () => import('@/views/EditarProductoView.vue'),
+    meta: { publica: false, layout: 'publico', titulo: 'Editar publicación' },
+  },
+  {
+    // S2-T04 (HU-05): perfil y medios de contacto del usuario en sesión.
+    path: '/perfil',
+    name: 'perfil',
+    component: () => import('@/views/PerfilView.vue'),
+    meta: { publica: false, layout: 'publico', titulo: 'Mi perfil' },
   },
   {
     path: '/:pathMatch(.*)*',

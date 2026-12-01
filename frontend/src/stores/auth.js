@@ -45,6 +45,11 @@ async function cerrarSesion() {
   estado.correoPendiente = null
 }
 
+// S2-T04: tras editar el perfil, el nombre en memoria se actualiza sin volver a consultar /auth/yo.
+function actualizarUsuario(cambios) {
+  if (estado.usuario) estado.usuario = { ...estado.usuario, ...cambios }
+}
+
 function marcarPendiente(correo) {
   estado.correoPendiente = correo
 }
@@ -58,5 +63,6 @@ export function useAuth() {
     iniciarSesion,
     cerrarSesion,
     marcarPendiente,
+    actualizarUsuario,
   }
 }
