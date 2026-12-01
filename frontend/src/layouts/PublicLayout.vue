@@ -11,7 +11,6 @@ import logo from '@/assets/img/logo-claro.png'
 const route = useRoute()
 const router = useRouter()
 const { usuario, estaAutenticado, cerrarSesion } = useAuth()
-const logo = import.meta.env.BASE_URL + 'logo.png'
 const menuAbierto = ref(false) // menú de navegación en celular
 const menuUsuario = ref(false) // menú del avatar
 
