@@ -4,9 +4,16 @@ import com.campusmarket.demo.catalogo.CatalogoException.*;
 import com.campusmarket.demo.categoria.Categoria;
 import com.campusmarket.demo.categoria.CategoriaRepository;
 import com.campusmarket.demo.categoria.CategoriaService;
+import com.campusmarket.demo.perfil.Contacto;
+import com.campusmarket.demo.perfil.ContactoRepository;
 import com.campusmarket.demo.producto.ImagenStorageService.ArchivoGuardado;
 import com.campusmarket.demo.sesion.Usuario;
 import com.campusmarket.demo.sesion.UsuarioRepository;
+import com.campusmarket.demo.venta.Calificacion;
+import com.campusmarket.demo.venta.CalificacionRepository;
+import com.campusmarket.demo.venta.InteresRepository;
+import com.campusmarket.demo.venta.Venta;
+import com.campusmarket.demo.venta.VentaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -35,6 +42,14 @@ public class ProductoService {
         }
     }
 
+    public record ContactoPublicoDto(Long id, String tipo, String valor) {
+        static ContactoPublicoDto desde(Contacto c) {
+            return new ContactoPublicoDto(c.getId(), c.getTipo(), c.getValor());
+        }
+    }
+
+    public record MiVentaDto(Long id, Instant fecha, boolean calificada, Integer estrellas, String comentario) {}
+
     public record ProductoResponse(
             Long id, String titulo, String descripcion, BigDecimal precio, BigDecimal precioFinal,
             Integer descuentoPorcentaje, String estado, Long categoriaId, String categoriaNombre,
@@ -42,13 +57,17 @@ public class ProductoService {
             Instant fechaCreacion
     ) {}
 
+    public record ProductoDetalleResponse(
+            Long id, String titulo, String descripcion, BigDecimal precio, BigDecimal precioFinal,
+            Integer descuentoPorcentaje, String estado, Long categoriaId, String categoriaNombre,
+            Long vendedorId, String vendedorNombre, String imagenPrincipal, List<ImagenDto> imagenes,
+            Instant fechaCreacion, List<ContactoPublicoDto> contactosPublicos,
+            boolean esPropietario, boolean yaMostreInteres, MiVentaDto miVenta
+    ) {}
+
     public record CatalogoPaginadoResponse(
-            List<ProductoResponse> contenido,
-            int pagina,
-            int tamano,
-            long totalElementos,
-            int totalPaginas,
-            boolean ultima
+            List<ProductoResponse> contenido, int pagina, int tamano,
+            long totalElementos, int totalPaginas, boolean ultima
     ) {}
 
     private final ProductoRepository productos;
@@ -58,11 +77,17 @@ public class ProductoService {
     private final CategoriaService categoriaService;
     private final UsuarioRepository usuarios;
     private final ImagenStorageService storage;
+    private final ContactoRepository contactos;
+    private final InteresRepository intereses;
+    private final VentaRepository ventas;
+    private final CalificacionRepository calificaciones;
 
     public ProductoService(ProductoRepository productos, DescuentoRepository descuentos,
                            ImagenProductoRepository imagenes, CategoriaRepository categorias,
                            CategoriaService categoriaService, UsuarioRepository usuarios,
-                           ImagenStorageService storage) {
+                           ImagenStorageService storage, ContactoRepository contactos,
+                           InteresRepository intereses, VentaRepository ventas,
+                           CalificacionRepository calificaciones) {
         this.productos = productos;
         this.descuentos = descuentos;
         this.imagenes = imagenes;
@@ -70,6 +95,10 @@ public class ProductoService {
         this.categoriaService = categoriaService;
         this.usuarios = usuarios;
         this.storage = storage;
+        this.contactos = contactos;
+        this.intereses = intereses;
+        this.ventas = ventas;
+        this.calificaciones = calificaciones;
     }
 
     @Transactional(readOnly = true)
@@ -85,7 +114,6 @@ public class ProductoService {
         return exigirPropietario(producto, usuario);
     }
 
-    /** Para acciones exclusivas del dueño que deben ocultar existencia a ajenos con 404 (S3-T11). */
     private Producto exigirDuenoOcultandoAjenos(Long productoId, Usuario usuario) {
         Producto producto = productos.findById(productoId)
                 .orElseThrow(() -> new RecursoNoEncontrado("Producto no encontrado"));
@@ -172,10 +200,7 @@ public class ProductoService {
             throw new ReglaNegocio("PORCENTAJE_INVALIDO", "El porcentaje de descuento debe ser un entero entre 1 y 99");
         }
         Descuento descuento = descuentos.findById(productoId)
-                .map(existente -> {
-                    existente.setPorcentaje(porcentaje.shortValue());
-                    return existente;
-                })
+                .map(existente -> { existente.setPorcentaje(porcentaje.shortValue()); return existente; })
                 .orElseGet(() -> new Descuento(productoId, porcentaje.shortValue()));
         descuentos.save(descuento);
         return enriquecerLista(List.of(producto)).get(0);
@@ -197,8 +222,7 @@ public class ProductoService {
         if (porcentajeDescuento == null || porcentajeDescuento <= 0) {
             return precioBase.setScale(2, RoundingMode.HALF_UP);
         }
-        BigDecimal factor = CIEN.subtract(BigDecimal.valueOf(porcentajeDescuento));
-        return precioBase.multiply(factor)
+        return precioBase.multiply(CIEN.subtract(BigDecimal.valueOf(porcentajeDescuento)))
                 .divide(CIEN, 2, RoundingMode.HALF_UP);
     }
 
@@ -247,9 +271,7 @@ public class ProductoService {
     public CatalogoPaginadoResponse listarDisponiblesPaginado(Long categoriaId, String busqueda,
                                                               BigDecimal precioMin, BigDecimal precioMax,
                                                               int pagina, int tamano) {
-        if (pagina < 0) {
-            throw new ReglaNegocio("PAGINACION_INVALIDA", "El número de página no puede ser negativo");
-        }
+        if (pagina < 0) throw new ReglaNegocio("PAGINACION_INVALIDA", "El número de página no puede ser negativo");
         if (tamano < 1 || tamano > TAMANO_PAGINA_MAXIMO) {
             throw new ReglaNegocio("PAGINACION_INVALIDA", "El tamaño de página debe estar entre 1 y " + TAMANO_PAGINA_MAXIMO);
         }
@@ -278,9 +300,7 @@ public class ProductoService {
                         || p.getDescripcion().toLowerCase(Locale.ROOT).contains(termino))
                 .toList();
 
-        if (base.isEmpty()) {
-            return new CatalogoPaginadoResponse(List.of(), pagina, tamano, 0, 0, true);
-        }
+        if (base.isEmpty()) return new CatalogoPaginadoResponse(List.of(), pagina, tamano, 0, 0, true);
 
         List<Long> baseIds = base.stream().map(Producto::getId).toList();
         Map<Long, Integer> descPorProd = descuentos.findByProductoIdIn(baseIds).stream()
@@ -289,9 +309,8 @@ public class ProductoService {
         List<Producto> filtradosPrecio = base.stream()
                 .filter(p -> {
                     BigDecimal pFinal = calcularPrecioFinal(p.getPrecio(), descPorProd.get(p.getId()));
-                    boolean cumpleMin = precioMin == null || pFinal.compareTo(precioMin) >= 0;
-                    boolean cumpleMax = precioMax == null || pFinal.compareTo(precioMax) <= 0;
-                    return cumpleMin && cumpleMax;
+                    return (precioMin == null || pFinal.compareTo(precioMin) >= 0)
+                            && (precioMax == null || pFinal.compareTo(precioMax) <= 0);
                 })
                 .toList();
 
@@ -324,6 +343,45 @@ public class ProductoService {
         return enriquecerLista(List.of(p)).get(0);
     }
 
+    /** Detalle completo S3-T12: contactos públicos (solo con sesión) y banderas esPropietario, yaMostreInteres y miVenta. */
+    @Transactional(readOnly = true)
+    public ProductoDetalleResponse obtenerDetallePorId(Long id, Usuario usuarioActual) {
+        ProductoResponse base = obtenerPorId(id, usuarioActual);
+        boolean esPropietario = usuarioActual != null && base.vendedorId().equals(usuarioActual.getId());
+        boolean yaMostreInteres = usuarioActual != null && !esPropietario
+                && intereses.existsByProductoIdAndCompradorId(id, usuarioActual.getId());
+
+        List<ContactoPublicoDto> contactosPublicos = (usuarioActual != null)
+                ? contactos.findByUsuarioIdAndEsPublicoTrueOrderByIdAsc(base.vendedorId()).stream()
+                        .map(ContactoPublicoDto::desde).toList()
+                : List.of();
+
+        MiVentaDto miVenta = null;
+        if (usuarioActual != null) {
+            Optional<Venta> ventaOpt = ventas.findByProductoId(id);
+            if (ventaOpt.isPresent()) {
+                Venta v = ventaOpt.get();
+                if (v.getCompradorId().equals(usuarioActual.getId()) || v.getVendedorId().equals(usuarioActual.getId())) {
+                    Optional<Calificacion> calOpt = calificaciones.findByVentaId(v.getId());
+                    miVenta = new MiVentaDto(
+                            v.getId(),
+                            v.getFecha(),
+                            calOpt.isPresent(),
+                            calOpt.map(c -> c.getEstrellas().intValue()).orElse(null),
+                            calOpt.map(Calificacion::getComentario).orElse(null)
+                    );
+                }
+            }
+        }
+
+        return new ProductoDetalleResponse(
+                base.id(), base.titulo(), base.descripcion(), base.precio(), base.precioFinal(),
+                base.descuentoPorcentaje(), base.estado(), base.categoriaId(), base.categoriaNombre(),
+                base.vendedorId(), base.vendedorNombre(), base.imagenPrincipal(), base.imagenes(),
+                base.fechaCreacion(), contactosPublicos, esPropietario, yaMostreInteres, miVenta
+        );
+    }
+
     public List<ProductoResponse> enriquecerLista(List<Producto> lista) {
         if (lista.isEmpty()) return List.of();
         List<Long> prodIds = lista.stream().map(Producto::getId).toList();
@@ -345,8 +403,7 @@ public class ProductoService {
                 .collect(Collectors.groupingBy(ImagenProducto::getProductoId,
                         Collectors.mapping(ImagenDto::desde, Collectors.toList())));
         return lista.stream().map(p -> armarRespuesta(
-                p,
-                descPorProd.get(p.getId()),
+                p, descPorProd.get(p.getId()),
                 nombresCat.getOrDefault(p.getCategoriaId(), ""),
                 nombresVend.getOrDefault(p.getVendedorId(), ""),
                 imgsPorProd.getOrDefault(p.getId(), List.of()))).toList();
