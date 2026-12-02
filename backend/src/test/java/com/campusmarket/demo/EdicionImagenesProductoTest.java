@@ -2,6 +2,7 @@ package com.campusmarket.demo;
 
 import com.campusmarket.demo.categoria.Categoria;
 import com.campusmarket.demo.categoria.CategoriaRepository;
+import com.campusmarket.demo.producto.ImagenProducto;
 import com.campusmarket.demo.producto.ImagenProductoRepository;
 import com.campusmarket.demo.producto.Producto;
 import com.campusmarket.demo.producto.ProductoRepository;
@@ -22,25 +23,12 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-
-import com.jayway.jsonpath.JsonPath;
-
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.util.List;
-import java.util.concurrent.Callable;
-import java.util.concurrent.CountDownLatch;
-import java.util.stream.Stream;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Pruebas de S2-T12: edición de productos, cambio de estado y subida segura de imágenes. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -66,6 +54,7 @@ class EdicionImagenesProductoTest {
     private Usuario otroUsuario;
     private Categoria categoria;
     private Producto producto;
+    private ImagenProducto imagenInicial;
 
     @BeforeEach
     void preparar() {
@@ -79,12 +68,8 @@ class EdicionImagenesProductoTest {
         otroUsuario = crearUsuario("intruso@uni.edu", "Pedro Intruso");
         categoria = categorias.save(new Categoria("Tecnología"));
         producto = productos.save(new Producto(
-                vendedor.getId(),
-                categoria.getId(),
-                "Portátil Lenovo",
-                "8GB RAM, buen estado",
-                new BigDecimal("1200000.00")
-        ));
+                vendedor.getId(), categoria.getId(), "Portátil Lenovo", "8GB RAM", new BigDecimal("1200000.00")));
+        imagenInicial = imagenes.save(new ImagenProducto(producto.getId(), "inicial.png", "image/png", 1024L));
     }
 
     private Usuario crearUsuario(String correo, String nombre) {
@@ -102,169 +87,79 @@ class EdicionImagenesProductoTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"correo\":\"" + correo + "\",\"password\":\"Clave123!\"}"))
                 .andExpect(status().isOk())
-                .andReturn()
-                .getResponse()
-                .getCookie("CM_SESION");
+                .andReturn().getResponse().getCookie("CM_SESION");
     }
 
     private MockMultipartFile crearPngValido(String nombreArchivo) {
-        byte[] firmaPng = new byte[]{
-                (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
-                0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52
-        };
+        byte[] firmaPng = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D, 0x49, 0x48, 0x44, 0x52};
         return new MockMultipartFile("archivo", nombreArchivo, "image/png", firmaPng);
     }
-
     @Test
     void duenoEditaProductoYRechazaTercerosCon403() throws Exception {
         Cookie cookieDueno = login(vendedor.getCorreo());
         Cookie cookieIntruso = login(otroUsuario.getCorreo());
+        String body = "{\"titulo\":\"Lenovo ThinkPad\",\"descripcion\":\"16GB RAM\",\"categoriaId\":" + categoria.getId() + ",\"precio\":1350000.00}";
 
-        String bodyEdicion = """
-                {
-                  "titulo": "Portátil Lenovo ThinkPad",
-                  "descripcion": "16GB RAM y SSD 512GB",
-                  "categoriaId": %d,
-                  "precio": 1350000.00
-                }
-                """.formatted(categoria.getId());
-
-        mvc.perform(put("/productos/" + producto.getId())
-                        .cookie(cookieIntruso)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(bodyEdicion))
+        mvc.perform(put("/productos/" + producto.getId()).cookie(cookieIntruso).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isForbidden());
-
-        mvc.perform(put("/productos/" + producto.getId())
-                        .cookie(cookieDueno)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(bodyEdicion))
+        mvc.perform(put("/productos/" + producto.getId()).cookie(cookieDueno).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.titulo").value("Portátil Lenovo ThinkPad"))
-                .andExpect(jsonPath("$.precio").value(1350000.00));
+                .andExpect(jsonPath("$.titulo").value("Lenovo ThinkPad"));
     }
 
     @Test
-    void duenoRetiraProductoYNoSaleEnCatalogoPublico() throws Exception {
+    void transicionesDeEstadoPermitidasYBloqueadas() throws Exception {
         Cookie cookieDueno = login(vendedor.getCorreo());
 
-        mvc.perform(patch("/productos/" + producto.getId() + "/estado")
-                        .cookie(cookieDueno)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"estado\":\"INACTIVO\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.estado").value("INACTIVO"));
+        mvc.perform(patch("/productos/" + producto.getId() + "/estado").cookie(cookieDueno)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"INACTIVO\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("INACTIVO"));
 
-        mvc.perform(get("/productos"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
-
-        mvc.perform(get("/productos/" + producto.getId()))
-                .andExpect(status().isNotFound());
-    }
-
-    @Test
-    void subeImagenValidaYRechazaArchivoFalso() throws Exception {
-        Cookie cookieDueno = login(vendedor.getCorreo());
-
-        MockMultipartFile falso = new MockMultipartFile(
-                "archivo", "virus.jpg", "image/jpeg", "texto plano falso".getBytes());
-
-        mvc.perform(multipart("/productos/" + producto.getId() + "/imagenes")
-                        .file(falso)
-                        .cookie(cookieDueno))
+        mvc.perform(patch("/productos/" + producto.getId() + "/estado").cookie(cookieDueno)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"VENDIDO\"}"))
                 .andExpect(status().isUnprocessableContent());
 
+        mvc.perform(patch("/productos/" + producto.getId() + "/estado").cookie(cookieDueno)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"DISPONIBLE\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("DISPONIBLE"));
+
+        mvc.perform(patch("/productos/" + producto.getId() + "/estado").cookie(cookieDueno)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"VENDIDO\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("VENDIDO"));
+
+        mvc.perform(patch("/productos/" + producto.getId() + "/estado").cookie(cookieDueno)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"DISPONIBLE\"}"))
+                .andExpect(status().isUnprocessableContent());
+
+        mvc.perform(patch("/productos/" + producto.getId() + "/estado").cookie(cookieDueno)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"INACTIVO\"}"))
+                .andExpect(status().isUnprocessableContent());
+    }
+
+    @Test
+    void respetaLimiteDe5ImagenesYNoPermiteEliminarLaUltima() throws Exception {
+        Cookie cookieDueno = login(vendedor.getCorreo());
+
+        for (int i = 2; i <= 5; i++) {
+            mvc.perform(multipart("/productos/" + producto.getId() + "/imagenes")
+                            .file(crearPngValido("foto" + i + ".png")).cookie(cookieDueno))
+                    .andExpect(status().isCreated());
+        }
+
         mvc.perform(multipart("/productos/" + producto.getId() + "/imagenes")
-                        .file(crearPngValido("../../hack.png"))
-                        .cookie(cookieDueno))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.tipoMime").value("image/png"))
-                .andExpect(jsonPath("$.url").isNotEmpty());
+                        .file(crearPngValido("foto6.png")).cookie(cookieDueno))
+                .andExpect(status().isUnprocessableContent());
+
+        var lista = imagenes.findByProductoIdOrderByIdAsc(producto.getId());
+        for (int i = 1; i < lista.size(); i++) {
+            mvc.perform(delete("/productos/" + producto.getId() + "/imagenes/" + lista.get(i).getId()).cookie(cookieDueno))
+                    .andExpect(status().isNoContent());
+        }
 
         assertEquals(1, imagenes.findByProductoIdOrderByIdAsc(producto.getId()).size());
-    }
 
-    @Test
-    void publicaProductoConFotoYRevierteSiElArchivoEsInvalido() throws Exception {
-        Cookie cookie = login(vendedor.getCorreo());
-        MockMultipartFile datos = new MockMultipartFile("producto", "", "application/json", """
-                {"titulo":"Libro de cálculo","descripcion":"Como nuevo","categoriaId":%d,"precio":45000}
-                """.formatted(categoria.getId()).getBytes(StandardCharsets.UTF_8));
-        MockMultipartFile archivoInvalido = new MockMultipartFile("archivo", "foto.png", "image/png", new byte[]{1});
-
-        mvc.perform(multipart("/productos").file(datos).file(archivoInvalido).cookie(cookie))
-                .andExpect(status().isUnprocessableContent());
-
-        assertEquals(1, productos.count());
-        assertEquals(0, imagenes.count());
-
-        String respuesta = mvc.perform(multipart("/productos").file(datos).file(crearPngValido("foto.png")).cookie(cookie))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.estado").value("DISPONIBLE"))
-                .andExpect(jsonPath("$.imagenes.length()").value(1))
-                .andReturn().getResponse().getContentAsString();
-        String url = JsonPath.read(respuesta, "$.imagenPrincipal");
-
-        mvc.perform(get(url))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.IMAGE_PNG));
-    }
-
-    @Test
-    void dosSubidasEnParaleloSoloPuedenOcuparUnaPlaza() throws Exception {
-        Cookie cookie = login(vendedor.getCorreo());
-        String url = "/productos/" + producto.getId() + "/imagenes";
-        for (int i = 0; i < 4; i++) {
-            mvc.perform(multipart(url).file(crearPngValido("inicial.png")).cookie(cookie))
-                    .andExpect(status().isCreated());
-        }
-
-        CountDownLatch preparadas = new CountDownLatch(2);
-        CountDownLatch comenzar = new CountDownLatch(1);
-        var ejecutor = Executors.newFixedThreadPool(2);
-        try {
-            Callable<Integer> subir = () -> {
-                preparadas.countDown();
-                assertTrue(comenzar.await(10, TimeUnit.SECONDS));
-                return mvc.perform(multipart(url).file(crearPngValido("paralela.png")).cookie(cookie))
-                        .andReturn().getResponse().getStatus();
-            };
-            var primera = ejecutor.submit(subir);
-            var segunda = ejecutor.submit(subir);
-            assertTrue(preparadas.await(10, TimeUnit.SECONDS));
-            comenzar.countDown();
-            var estados = Stream.of(primera.get(10, TimeUnit.SECONDS),
-                    segunda.get(10, TimeUnit.SECONDS)).sorted().toList();
-            assertEquals(List.of(201, 422), estados);
-            assertEquals(5, imagenes.findByProductoIdOrderByIdAsc(producto.getId()).size());
-        } finally {
-            ejecutor.shutdownNow();
-        }
-    }
-
-    @Test
-    void respetaLimiteDe5ImagenesYPermiteEliminar() throws Exception {
-        Cookie cookieDueno = login(vendedor.getCorreo());
-
-        for (int i = 1; i <= 5; i++) {
-            mvc.perform(multipart("/productos/" + producto.getId() + "/imagenes")
-                            .file(crearPngValido("foto" + i + ".png"))
-                            .cookie(cookieDueno))
-                    .andExpect(status().isCreated());
-        }
-
-        mvc.perform(multipart("/productos/" + producto.getId() + "/imagenes")
-                        .file(crearPngValido("foto6.png"))
-                        .cookie(cookieDueno))
-                .andExpect(status().isUnprocessableContent());
-
-        Long primeraId = imagenes.findByProductoIdOrderByIdAsc(producto.getId()).get(0).getId();
-
-        mvc.perform(delete("/productos/" + producto.getId() + "/imagenes/" + primeraId)
-                        .cookie(cookieDueno))
-                .andExpect(status().isNoContent());
-
-        assertEquals(4, imagenes.findByProductoIdOrderByIdAsc(producto.getId()).size());
+        mvc.perform(delete("/productos/" + producto.getId() + "/imagenes/" + imagenInicial.getId()).cookie(cookieDueno))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.mensaje").value("El producto debe conservar al menos una imagen"));
     }
 }

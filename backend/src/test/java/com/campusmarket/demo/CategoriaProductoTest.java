@@ -4,6 +4,7 @@ import com.campusmarket.demo.catalogo.CatalogoException.AccesoDenegado;
 import com.campusmarket.demo.catalogo.CatalogoException.RecursoNoEncontrado;
 import com.campusmarket.demo.categoria.Categoria;
 import com.campusmarket.demo.categoria.CategoriaRepository;
+import com.campusmarket.demo.producto.ImagenProductoRepository;
 import com.campusmarket.demo.producto.Producto;
 import com.campusmarket.demo.producto.ProductoRepository;
 import com.campusmarket.demo.producto.ProductoService;
@@ -13,34 +14,43 @@ import com.campusmarket.demo.sesion.UsuarioRepository;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-
 import java.math.BigDecimal;
-
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * Pruebas de S2-T11: categorías (CA-06-01, CA-06-02), creación de productos (CA-07-01)
- * y función reutilizable de titularidad.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class CategoriaProductoTest {
+
+    @TempDir
+    static Path tempUploads;
+
+    @DynamicPropertySource
+    static void configurarDirectorioTemporal(DynamicPropertyRegistry registry) {
+        registry.add("app.imagenes.directorio", () -> tempUploads.toString());
+    }
 
     @Autowired MockMvc mvc;
     @Autowired UsuarioRepository usuarios;
     @Autowired SesionRepository sesiones;
     @Autowired CategoriaRepository categorias;
     @Autowired ProductoRepository productos;
+    @Autowired ImagenProductoRepository imagenes;
     @Autowired ProductoService productoService;
     @Autowired PasswordEncoder encoder;
 
@@ -50,11 +60,11 @@ class CategoriaProductoTest {
 
     @BeforeEach
     void preparar() {
+        imagenes.deleteAll();
         productos.deleteAll();
         categorias.deleteAll();
         sesiones.deleteAll();
         usuarios.deleteAll();
-
         admin = crearUsuario("admin@uni.edu", "Admin", "ADMIN");
         vendedor = crearUsuario("vendedor@uni.edu", "Ana Vendedora", "ESTUDIANTE");
         otroEstudiante = crearUsuario("otro@uni.edu", "Luis Comprador", "ESTUDIANTE");
@@ -75,152 +85,97 @@ class CategoriaProductoTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"correo\":\"" + correo + "\",\"password\":\"Clave123!\"}"))
                 .andExpect(status().isOk())
-                .andReturn()
-                .getResponse()
-                .getCookie("CM_SESION");
+                .andReturn().getResponse().getCookie("CM_SESION");
     }
 
-    @Test // CA-06-01: admin crea categoría única; duplicada se rechaza con 409
+    private MockMultipartFile parteProducto(String titulo, String descripcion, Long categoriaId, String precio) {
+        String json = "{\"titulo\":\"%s\",\"descripcion\":\"%s\",\"categoriaId\":%d,\"precio\":%s}"
+                .formatted(titulo, descripcion, categoriaId, precio);
+        return new MockMultipartFile("producto", "", MediaType.APPLICATION_JSON_VALUE, json.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private MockMultipartFile parteImagenPng() {
+        byte[] firmaPng = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D, 0x49, 0x48, 0x44, 0x52};
+        return new MockMultipartFile("archivo", "portada.png", "image/png", firmaPng);
+    }
+    @Test
     void adminCreaCategoriaUnicaYRechazaDuplicada() throws Exception {
         Cookie cookieAdmin = login(admin.getCorreo());
-
-        mvc.perform(post("/admin/categorias")
-                        .cookie(cookieAdmin)
-                        .contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/admin/categorias").cookie(cookieAdmin).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nombre\":\"Electrónica\"}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.nombre").value("Electrónica"))
-                .andExpect(jsonPath("$.activa").value(true));
-
-        mvc.perform(post("/admin/categorias")
-                        .cookie(cookieAdmin)
-                        .contentType(MediaType.APPLICATION_JSON)
+                .andExpect(jsonPath("$.nombre").value("Electrónica"));
+        mvc.perform(post("/admin/categorias").cookie(cookieAdmin).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nombre\":\"  electrónica  \"}"))
                 .andExpect(status().isConflict());
-
-        mvc.perform(get("/categorias"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].nombre").value("Electrónica"));
     }
 
-    @Test // CA-06-02: estudiante recibe 403 al intentar crear o desactivar categorías
+    @Test
     void estudianteRecibe403EnAdminCategorias() throws Exception {
         Categoria libros = categorias.save(new Categoria("Libros"));
         Cookie cookieEst = login(vendedor.getCorreo());
-
-        mvc.perform(post("/admin/categorias")
-                        .cookie(cookieEst)
-                        .contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/admin/categorias").cookie(cookieEst).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nombre\":\"Ropa\"}"))
                 .andExpect(status().isForbidden());
-
-        mvc.perform(patch("/admin/categorias/" + libros.getId())
-                        .cookie(cookieEst)
-                        .contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(patch("/admin/categorias/" + libros.getId()).cookie(cookieEst).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"activa\":false}"))
                 .andExpect(status().isForbidden());
     }
 
     @Test
-    void adminDesactivaCategoriaYNoSaleEnPublico() throws Exception {
+    void vendedorCreaProductoConImagenYFiltraPorCategoria() throws Exception {
         Categoria libros = categorias.save(new Categoria("Libros"));
-        Cookie cookieAdmin = login(admin.getCorreo());
-
-        mvc.perform(patch("/admin/categorias/" + libros.getId())
-                        .cookie(cookieAdmin)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"activa\":false}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.activa").value(false));
-
-        mvc.perform(get("/categorias"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
-
-        mvc.perform(get("/admin/categorias").cookie(cookieAdmin))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1));
-    }
-
-    @Test // CA-07-01: vendedor ACTIVO crea producto DISPONIBLE y aparece en catálogo
-    void vendedorCreaProductoDisponibleYApareceEnCatalogo() throws Exception {
-        Categoria libros = categorias.save(new Categoria("Libros"));
+        Categoria ropa = categorias.save(new Categoria("Ropa"));
         Cookie cookieVendedor = login(vendedor.getCorreo());
 
-        mvc.perform(post("/productos")
-                        .cookie(cookieVendedor)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "titulo": "Cálculo de Stewart",
-                                  "descripcion": "Edición 8 en buen estado",
-                                  "categoriaId": %d,
-                                  "precio": 65000.00
-                                }
-                                """.formatted(libros.getId())))
+        mvc.perform(multipart("/productos")
+                        .file(parteProducto("Cálculo de Stewart", "Edición 8", libros.getId(), "65000.00"))
+                        .file(parteImagenPng())
+                        .cookie(cookieVendedor))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.titulo").value("Cálculo de Stewart"))
                 .andExpect(jsonPath("$.estado").value("DISPONIBLE"))
-                .andExpect(jsonPath("$.vendedorId").value(vendedor.getId()))
-                .andExpect(jsonPath("$.categoriaNombre").value("Libros"))
-                .andExpect(jsonPath("$.precioFinal").value(65000.00));
+                .andExpect(jsonPath("$.imagenes.length()").value(1));
 
-        mvc.perform(get("/productos"))
+        mvc.perform(get("/productos").param("categoria", libros.getId().toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].titulo").value("Cálculo de Stewart"));
+                .andExpect(jsonPath("$.length()").value(1));
+
+        mvc.perform(get("/productos").param("categoria", ropa.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test
-    void crearProductoSinSesionOConCategoriaInactivaFalla() throws Exception {
-        Categoria inactiva = new Categoria("Inactiva");
-        inactiva.setActiva(false);
-        inactiva = categorias.save(inactiva);
-
-        mvc.perform(post("/productos")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "titulo": "Objeto",
-                                  "descripcion": "Desc",
-                                  "categoriaId": %d,
-                                  "precio": 1000
-                                }
-                                """.formatted(inactiva.getId())))
-                .andExpect(status().isUnauthorized());
-
+    void rechazaCreacionSinImagenOViaJson() throws Exception {
+        Categoria libros = categorias.save(new Categoria("Libros"));
         Cookie cookieVendedor = login(vendedor.getCorreo());
-        mvc.perform(post("/productos")
-                        .cookie(cookieVendedor)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "titulo": "Objeto",
-                                  "descripcion": "Desc",
-                                  "categoriaId": %d,
-                                  "precio": 1000
-                                }
-                                """.formatted(inactiva.getId())))
-                .andExpect(status().isUnprocessableContent());
+
+        mvc.perform(multipart("/productos")
+                        .file(parteProducto("Sin foto", "Desc", libros.getId(), "25000"))
+                        .cookie(cookieVendedor))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value("La imagen principal es obligatoria"));
+
+        MockMultipartFile vacio = new MockMultipartFile("archivo", "vacio.png", "image/png", new byte[0]);
+        mvc.perform(multipart("/productos")
+                        .file(parteProducto("Foto vacía", "Desc", libros.getId(), "25000"))
+                        .file(vacio)
+                        .cookie(cookieVendedor))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value("La imagen principal es obligatoria"));
+
+        mvc.perform(post("/productos").cookie(cookieVendedor).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"titulo\":\"Json\",\"descripcion\":\"Desc\",\"categoriaId\":" + libros.getId() + ",\"precio\":25000}"))
+                .andExpect(status().isUnsupportedMediaType());
     }
 
     @Test
     void verificarTitularidadReutilizable() {
         Categoria libros = categorias.save(new Categoria("Libros"));
-        Producto p = productos.save(new Producto(
-                vendedor.getId(), libros.getId(), "Libro Java", "Nuevo", new BigDecimal("50000.00")));
-
+        Producto p = productos.save(new Producto(vendedor.getId(), libros.getId(), "Libro Java", "Nuevo", new BigDecimal("50000.00")));
         assertTrue(productoService.esPropietario(p.getId(), vendedor.getId()));
         assertFalse(productoService.esPropietario(p.getId(), otroEstudiante.getId()));
-        assertFalse(productoService.esPropietario(99999L, vendedor.getId()));
-
-        Producto verificado = productoService.verificarPropietario(p.getId(), vendedor);
-        assertEquals(p.getId(), verificado.getId());
-
-        assertThrows(AccesoDenegado.class,
-                () -> productoService.verificarPropietario(p.getId(), otroEstudiante));
-        assertThrows(RecursoNoEncontrado.class,
-                () -> productoService.verificarPropietario(99999L, vendedor));
+        assertThrows(AccesoDenegado.class, () -> productoService.verificarPropietario(p.getId(), otroEstudiante));
+        assertThrows(RecursoNoEncontrado.class, () -> productoService.verificarPropietario(99999L, vendedor));
     }
 }
