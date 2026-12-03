@@ -1,36 +1,32 @@
 // =====================================================================
-// Servicio de productos (S2-T05, E05).
-// Backend (S2-T11): GET /productos -> lista de productos DISPONIBLES, sin
-// parámetros ni sesión. Búsqueda y categoría se filtran aquí, en el navegador.
+// Servicio de productos para el catálogo (S2-T05, E05).
+// Backend: GET /productos            -> productos DISPONIBLE
+//          GET /productos?categoria=<id> -> filtrados por categoría (decisión 7 del plan)
+// El texto de búsqueda se filtra aquí, en el navegador. La categoría también se
+// vuelve a comprobar aquí por si el backend todavía no aplica el filtro.
 // Con VITE_API_SIMULADA=true se usan datos de ejemplo.
 // Para probar el estado de error en modo simulado, escribe "error" en el buscador.
 // =====================================================================
-import { API_URL, peticion, ApiError } from './api'
+import { peticion, ApiError } from './api'
 
 const SIMULADA = import.meta.env.VITE_API_SIMULADA === 'true'
-
-// Categorías del filtro (según el mockup HU-07)
-export const CATEGORIAS_FILTRO = [
-  { id: 'todos', nombre: 'Todos' },
-  { id: 'libros', nombre: 'Libros y Apuntes' },
-  { id: 'tecnologia', nombre: 'Tecnología' },
-  { id: 'accesorios', nombre: 'Accesorios' },
-  { id: 'snacks', nombre: 'Snacks' },
-]
+const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '')
 
 const normalizar = (texto = '') =>
   texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
+// categoria: 'todos' o el id numérico de la categoría (como texto)
 export async function listarProductos({ busqueda = '', categoria = 'todos' } = {}) {
-  const todos = SIMULADA ? await obtenerSimulados(busqueda) : await obtenerDelBackend()
+  const todos = SIMULADA ? await obtenerSimulados(busqueda) : await obtenerDelBackend(categoria)
   return filtrar(todos, { busqueda, categoria })
 }
 
 // ---------------------------------------------------------------------
 // Backend real
 // ---------------------------------------------------------------------
-async function obtenerDelBackend() {
-  const { datos } = await peticion('/productos')
+async function obtenerDelBackend(categoria) {
+  const consulta = categoria !== 'todos' ? `?categoria=${encodeURIComponent(categoria)}` : ''
+  const { datos } = await peticion('/productos' + consulta)
   return Array.isArray(datos) ? datos.map(aProducto) : []
 }
 
@@ -43,14 +39,15 @@ function aProducto(p) {
     descripcion: completa.length > 70 ? completa.slice(0, 70).trim() + '…' : completa,
     descripcionCompleta: completa,
     precio: p.precioFinal ?? p.precio,
-    categoria: aCategoria(p.categoriaNombre),
+    categoriaId: p.categoriaId,
+    categoria: aClaveVisual(p.categoriaNombre),
     vendedor: p.vendedorNombre,
     imagen: urlImagen(p.imagenPrincipal),
   }
 }
 
-// El nombre de la categoría del backend se convierte en la clave del filtro
-function aCategoria(nombre = '') {
+// Solo para el color de la etiqueta de la tarjeta; el filtro usa categoriaId
+function aClaveVisual(nombre = '') {
   const n = normalizar(nombre)
   if (n.includes('libro') || n.includes('apunte')) return 'libros'
   if (n.includes('tecnolog')) return 'tecnologia'
@@ -71,7 +68,7 @@ function filtrar(lista, { busqueda, categoria }) {
   const texto = normalizar(busqueda.trim())
   return lista.filter(
     (p) =>
-      (categoria === 'todos' || p.categoria === categoria) &&
+      (categoria === 'todos' || String(p.categoriaId) === String(categoria)) &&
       (!texto ||
         normalizar(p.titulo).includes(texto) ||
         normalizar(p.descripcionCompleta ?? p.descripcion).includes(texto))
@@ -79,17 +76,17 @@ function filtrar(lista, { busqueda, categoria }) {
 }
 
 // ---------------------------------------------------------------------
-// Datos de ejemplo (modo simulado)
+// Datos de ejemplo (modo simulado). categoriaId coincide con categoriasService.
 // ---------------------------------------------------------------------
 const PRODUCTOS = [
-  { id: 1, titulo: 'Cálculo Multivariable Stewart', descripcion: '8va Edición · Buen estado', precio: 45000, categoria: 'libros' },
-  { id: 2, titulo: 'Calculadora Gráfica TI-84', descripcion: 'Incluye cable USB · Como nueva', precio: 280000, categoria: 'tecnologia' },
-  { id: 3, titulo: 'Morral Antirrobo 15.6', descripcion: 'Impermeable · Puerto USB', precio: 95000, categoria: 'accesorios' },
-  { id: 4, titulo: 'Bata de Laboratorio', descripcion: 'Talla M · 100% Algodón', precio: 38000, categoria: 'accesorios' },
-  { id: 5, titulo: 'Mouse Inalámbrico Logitech', descripcion: 'Bluetooth · Batería incluida', precio: 65000, categoria: 'tecnologia' },
-  { id: 6, titulo: 'Apuntes Física Mecánica', descripcion: 'Guía completa + parciales', precio: 18000, categoria: 'libros' },
-  { id: 7, titulo: 'Pack Brownies Artesanales x4', descripcion: 'Entrega en plazoleta central', precio: 16000, categoria: 'snacks' },
-  { id: 8, titulo: 'Adaptador USB-C Multipuerto', descripcion: 'HDMI 4K + 3 USB 3.0', precio: 72000, categoria: 'tecnologia' },
+  { id: 1, titulo: 'Cálculo Multivariable Stewart', descripcion: '8va Edición · Buen estado', precio: 45000, categoriaId: 2, categoria: 'libros' },
+  { id: 2, titulo: 'Calculadora Gráfica TI-84', descripcion: 'Incluye cable USB · Como nueva', precio: 280000, categoriaId: 1, categoria: 'tecnologia' },
+  { id: 3, titulo: 'Morral Antirrobo 15.6', descripcion: 'Impermeable · Puerto USB', precio: 95000, categoriaId: 3, categoria: 'accesorios' },
+  { id: 4, titulo: 'Bata de Laboratorio', descripcion: 'Talla M · 100% Algodón', precio: 38000, categoriaId: 3, categoria: 'accesorios' },
+  { id: 5, titulo: 'Mouse Inalámbrico Logitech', descripcion: 'Bluetooth · Batería incluida', precio: 65000, categoriaId: 1, categoria: 'tecnologia' },
+  { id: 6, titulo: 'Apuntes Física Mecánica', descripcion: 'Guía completa + parciales', precio: 18000, categoriaId: 2, categoria: 'libros' },
+  { id: 7, titulo: 'Pack Brownies Artesanales x4', descripcion: 'Entrega en plazoleta central', precio: 16000, categoriaId: 5, categoria: 'snacks' },
+  { id: 8, titulo: 'Adaptador USB-C Multipuerto', descripcion: 'HDMI 4K + 3 USB 3.0', precio: 72000, categoriaId: 1, categoria: 'tecnologia' },
 ]
 
 const esperar = (ms) => new Promise((resolver) => setTimeout(resolver, ms))

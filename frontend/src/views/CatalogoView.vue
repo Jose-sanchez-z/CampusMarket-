@@ -1,38 +1,34 @@
 <script setup>
 // S2-T05 · Vista de catálogo, según HU-07_Catalogo.png.
-// Buscador, filtros por categoría y estados (cargando, error, vacío, con productos).
-// Acepta ?categoria=... en la dirección (viene de la pantalla de categorías).
+// Los filtros salen de GET /categorias y se envía el id numérico: ?categoria=<id>.
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ProductoCard from '@/components/ProductoCard.vue'
-import ConfirmarDialogo from '@/components/ConfirmarDialogo.vue'
-import { listarProductos, CATEGORIAS_FILTRO } from '@/services/productosService'
-import { retirarProducto } from '@/services/productosApi'
-import { useAuth } from '@/stores/auth'
-import { esPropietario } from '@/utils/productos'
+import { listarProductos } from '@/services/productosService'
+import { listarCategorias } from '@/services/categoriasService'
 
 const route = useRoute()
 const router = useRouter()
-const { usuario } = useAuth()
-
-// S2-T08: avisos que llegan por ?aviso=... (tras editar, retirar o un acceso rechazado).
-const AVISOS = {
-  editado: { texto: 'Cambios guardados.', error: false },
-  retirado: { texto: 'Publicación retirada. Ya no aparece como disponible.', error: false },
-  ajeno: { texto: 'No tienes permiso para modificar esa publicación.', error: true },
-  inexistente: { texto: 'Esa publicación no existe.', error: true },
-}
-const aviso = computed(() => AVISOS[route.query.aviso] ?? null)
 
 const estado = ref('cargando') // 'cargando' | 'listo' | 'vacio' | 'error'
 const productos = ref([])
 const busqueda = ref('')
-const categoria = ref(
-  CATEGORIAS_FILTRO.some((c) => c.id === route.query.categoria) ? route.query.categoria : 'todos'
-)
+const categorias = ref([{ id: 'todos', nombre: 'Todos' }])
+const categoria = ref(String(route.query.categoria ?? 'todos'))
 
 let temporizador = null
 let peticionActual = 0
+
+async function cargarCategorias() {
+  try {
+    const activas = await listarCategorias()
+    categorias.value = [{ id: 'todos', nombre: 'Todos' }, ...activas]
+  } catch {
+    /* si falla, solo queda "Todos" y el catálogo igual intenta cargar */
+  }
+  // Si la categoría de la dirección no existe o está inactiva, se muestran todas
+  if (!categorias.value.some((c) => String(c.id) === categoria.value)) elegirCategoria('todos')
+}
 
 async function cargar() {
   const numero = ++peticionActual
@@ -48,48 +44,9 @@ async function cargar() {
   }
 }
 
-// ---- Retirar una publicación propia (S2-T08) ----
-const productoARetirar = ref(null)
-const retirando = ref(false)
-const errorRetiro = ref('')
-const retiroConfirmado = ref('')
-
-function pedirRetiro(producto) {
-  errorRetiro.value = ''
-  productoARetirar.value = producto
-}
-
-async function confirmarRetiro() {
-  const producto = productoARetirar.value
-  if (!producto || retirando.value) return
-  retirando.value = true
-  errorRetiro.value = ''
-  try {
-    await retirarProducto(producto.id)
-    productos.value = productos.value.filter((p) => p.id !== producto.id)
-    if (!productos.value.length) estado.value = 'vacio'
-    retiroConfirmado.value = 'Publicación retirada. Ya no aparece como disponible.'
-    productoARetirar.value = null
-  } catch (e) {
-    if (e.status === 401) {
-      router.push({ path: '/login', query: { redirect: route.fullPath } })
-    } else if (e.status === 403 || e.status === 404) {
-      // El backend manda: producto ajeno o inexistente. Se cierra el diálogo y se refresca la lista.
-      productoARetirar.value = null
-      retiroConfirmado.value = ''
-      router.replace({ query: { ...route.query, aviso: e.status === 403 ? 'ajeno' : 'inexistente' } })
-      cargar()
-    } else {
-      errorRetiro.value = e.message
-    }
-  } finally {
-    retirando.value = false
-  }
-}
-
 function elegirCategoria(id) {
-  categoria.value = id
-  router.replace({ query: id === 'todos' ? {} : { categoria: id } })
+  categoria.value = String(id)
+  router.replace({ query: String(id) === 'todos' ? {} : { categoria: String(id) } })
 }
 
 function limpiarFiltros() {
@@ -111,7 +68,10 @@ watch(busqueda, () => {
   clearTimeout(temporizador)
   temporizador = setTimeout(cargar, 300) // espera a que termine de escribir
 })
-onMounted(cargar)
+onMounted(async () => {
+  await cargarCategorias()
+  cargar()
+})
 onBeforeUnmount(() => clearTimeout(temporizador))
 </script>
 
@@ -123,17 +83,13 @@ onBeforeUnmount(() => clearTimeout(temporizador))
         <h1>Catálogo de Productos</h1>
         <p class="intro">Encuentra libros, tecnología y accesorios verificados dentro del campus.</p>
       </div>
-
-      <div class="acciones">
-        <span v-if="pastilla" class="pastilla">{{ pastilla }}</span>
-        <RouterLink :to="{ name: 'nuevo-producto' }" class="boton">Publicar producto</RouterLink>
-      </div>
+      <span v-if="pastilla" class="pastilla">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" />
+        </svg>
+        {{ pastilla }}
+      </span>
     </div>
-
-    <p v-if="route.query.publicado === '1'" class="confirmacion" role="status">Producto publicado.</p>
-    <p v-if="aviso" class="confirmacion" :class="{ 'confirmacion-error': aviso.error }"
-       :role="aviso.error ? 'alert' : 'status'">{{ aviso.texto }}</p>
-    <p v-if="retiroConfirmado" class="confirmacion" role="status">{{ retiroConfirmado }}</p>
 
     <div class="barra">
       <label class="buscador">
@@ -144,12 +100,12 @@ onBeforeUnmount(() => clearTimeout(temporizador))
       </label>
       <div class="chips" role="group" aria-label="Categorías">
         <button
-          v-for="c in CATEGORIAS_FILTRO"
+          v-for="c in categorias"
           :key="c.id"
           type="button"
           class="chip"
-          :class="{ activo: categoria === c.id }"
-          :aria-pressed="categoria === c.id"
+          :class="{ activo: categoria === String(c.id) }"
+          :aria-pressed="categoria === String(c.id)"
           @click="elegirCategoria(c.id)"
         >
           {{ c.nombre }}
@@ -162,7 +118,7 @@ onBeforeUnmount(() => clearTimeout(temporizador))
     </div>
 
     <div v-else-if="estado === 'error'" class="aviso" role="alert">
-      <div class="icono-aviso icono-error" aria-hidden="true">
+      <div class="icono-aviso icono-error">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m2 2 20 20" /><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193" /><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07" />
         </svg>
@@ -180,82 +136,55 @@ onBeforeUnmount(() => clearTimeout(temporizador))
     </div>
 
     <div v-else class="cuadricula">
-      <ProductoCard
-        v-for="p in productos"
-        :key="p.id"
-        :producto="p"
-        :es-mio="esPropietario(p, usuario)"
-        @retirar="pedirRetiro"
-      />
+      <ProductoCard v-for="p in productos" :key="p.id" :producto="p" />
     </div>
-
-    <ConfirmarDialogo
-      :abierto="!!productoARetirar"
-      titulo="¿Retirar esta publicación?"
-      :mensaje="productoARetirar ? `«${productoARetirar.titulo}» dejará de aparecer como disponible en el catálogo.` : ''"
-      texto-confirmar="Retirar publicación"
-      :ocupado="retirando"
-      :error="errorRetiro"
-      @cancelar="productoARetirar = null"
-      @confirmar="confirmarRetiro"
-    />
   </section>
 </template>
 
 <style scoped>
 .encabezado { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
-.sobretitulo { margin: 0 0 0.25rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; color: var(--cm-primario); }
+.sobretitulo { margin: 0 0 0.25rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; color: var(--primario); }
 h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2rem); }
-.intro { margin: 0.35rem 0 0; color: var(--cm-texto-suave); }
-.pastilla { padding: 0.5rem 0.9rem; border-radius: 10px; background: var(--cm-campo); color: var(--cm-texto); font-weight: 600; font-size: 0.9rem; }
+.intro { margin: 0.35rem 0 0; color: var(--texto-suave); }
+.pastilla {
+  display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.9rem;
+  border-radius: 10px; background: var(--suave); color: var(--texto); font-weight: 600; font-size: 0.9rem;
+}
+.pastilla svg { color: var(--primario); }
 
 .barra {
   display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-bottom: 1.5rem; padding: 1rem;
-  background: var(--cm-superficie); border: 1px solid var(--cm-borde); border-radius: 12px;
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px;
 }
 .buscador {
-  flex: 1; min-width: min(100%, 240px); display: flex; align-items: center; gap: 0.6rem; padding: 0 0.9rem;
-  min-height: 44px; border-radius: 10px; background: var(--cm-campo); color: var(--cm-texto-suave);
+  flex: 1; min-width: 240px; display: flex; align-items: center; gap: 0.6rem; padding: 0 0.9rem;
+  min-height: 44px; border-radius: 10px; background: var(--suave); color: var(--texto-suave);
 }
-.buscador input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; color: var(--cm-texto); }
+.buscador input { flex: 1; border: 0; outline: 0; background: transparent; font: inherit; color: var(--texto); }
 .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .chip {
-  min-height: 40px; padding: 0 0.9rem; border: 0; border-radius: 8px; background: var(--cm-campo);
-  color: var(--cm-texto-suave); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+  min-height: 40px; padding: 0 0.9rem; border: 0; border-radius: 8px; background: var(--suave);
+  color: var(--texto-suave); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
 }
-.chip.activo { background: var(--cm-primario); color: var(--cm-sobre-primario); }
+.chip.activo { background: var(--primario); color: #fff; }
 
-.cuadricula { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 1.25rem; }
-.esqueleto { height: 380px; border-radius: 12px; background: var(--cm-campo); animation: pulso 1.2s ease-in-out infinite; }
+.cuadricula { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.25rem; }
+.esqueleto { height: 380px; border-radius: 12px; background: var(--suave); animation: pulso 1.2s ease-in-out infinite; }
 @keyframes pulso { 50% { opacity: 0.5; } }
 
 .aviso {
   max-width: 450px; margin: 3rem auto; padding: 2rem; text-align: center;
-  background: var(--cm-superficie); border-radius: 12px; box-shadow: var(--cm-sombra);
+  background: var(--superficie); border-radius: 12px; box-shadow: 0 4px 16px rgba(27, 27, 58, 0.12);
 }
 .icono-aviso {
   width: 64px; height: 64px; margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center;
-  border-radius: 14px; background: var(--cm-campo); font-size: 1.75rem;
+  border-radius: 14px; background: var(--suave);
 }
 .icono-error { background: #fddcd9; color: #8e1b1b; }
 .aviso h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
-.aviso p { margin: 0 0 1.25rem; color: var(--cm-texto-suave); }
+.aviso p { margin: 0 0 1.25rem; color: var(--texto-suave); }
 .boton {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 44px; padding: 0 var(--cm-esp-lg); border: 0; border-radius: 8px; background: var(--cm-primario);
-  color: var(--cm-sobre-primario); font: inherit; font-weight: 600; cursor: pointer;
+  min-height: 44px; padding: 0 1.5rem; border: 0; border-radius: 8px; background: var(--primario);
+  color: #fff; font: inherit; font-weight: 600; cursor: pointer;
 }
-.acciones { display: flex; align-items: center; gap: var(--cm-esp-sm); flex-wrap: wrap; }
-.boton { text-decoration: none; }
-.boton:hover { background: var(--cm-primario-hover); }
-.boton:focus-visible, .chip:focus-visible {
-  outline: 2px solid var(--cm-foco); outline-offset: 2px;
-}
-.buscador:focus-within { outline: 2px solid var(--cm-foco); }
-.buscador input { outline: none; }
-.confirmacion {
-  margin: 0 0 var(--cm-esp-md); padding: var(--cm-esp-sm) var(--cm-esp-md);
-  border-radius: var(--cm-radio-lg); background: var(--cm-exito-fondo); color: var(--cm-exito);
-}
-.confirmacion-error { background: #ffd9d6; color: #8c1d18; }
 </style>
