@@ -47,14 +47,26 @@ BEGIN
   IF n < 1 THEN RAISE EXCEPTION 'no hay tokens de recuperación vencidos'; END IF;
   SELECT count(*) INTO n FROM tokens_recuperacion WHERE usado;
   IF n < 1 THEN RAISE EXCEPTION 'no hay tokens de recuperación usados'; END IF;
-  RAISE NOTICE 'OK    semillas cubren Sprint 1 y Sprint 2 (contactos, categorías, productos, recuperación)';
+  SELECT count(*) INTO n FROM descuentos;
+  IF n < 1 THEN RAISE EXCEPTION 'no hay descuentos sembrados'; END IF;
+  SELECT count(*) INTO n FROM intereses;
+  IF n < 1 THEN RAISE EXCEPTION 'no hay intereses sembrados'; END IF;
+  SELECT count(*) INTO n FROM ventas;
+  IF n < 1 THEN RAISE EXCEPTION 'no hay ventas sembradas'; END IF;
+  SELECT count(*) INTO n FROM calificaciones;
+  IF n < 1 THEN RAISE EXCEPTION 'no hay calificaciones sembradas'; END IF;
+  RAISE NOTICE 'OK    semillas cubren Sprint 1, Sprint 2 y Sprint 3';
 END $$;
 SQL
 
 echo
-echo "=== 3/3 Restricciones y flujo básico (Sprint 1 y Sprint 2) ==="
-if [[ "${OSTYPE:-}" == msys* || "${OSTYPE:-}" == cygwin* ]]; then
-  sed 's|\\o /dev/null|\\o NUL|g' "$ROOT/db/tests/smoke_test.sql" | psql "$DATABASE_URL" -v ON_ERROR_STOP=1
-else
-  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$ROOT/db/tests/smoke_test.sql"
-fi
+echo "=== 3/3 Restricciones, flujo básico y pruebas transaccionales (S1, S2 y S3) ==="
+correr_sql() {
+  if [[ "${OSTYPE:-}" == msys* || "${OSTYPE:-}" == cygwin* ]]; then
+    sed 's|\\o /dev/null|\\o NUL|g' "$1" | psql "$DATABASE_URL" -v ON_ERROR_STOP=1
+  else
+    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$1"
+  fi
+}
+correr_sql "$ROOT/db/tests/smoke_test.sql"
+correr_sql "$ROOT/db/tests/pruebas_transaccionales_s3.sql"
