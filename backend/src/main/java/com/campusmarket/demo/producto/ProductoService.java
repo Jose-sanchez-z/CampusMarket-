@@ -140,7 +140,6 @@ public class ProductoService {
         producto.setPrecio(precioValido);
         return enriquecerLista(List.of(productos.save(producto))).get(0);
     }
-
     @Transactional
     public ProductoResponse cambiarEstado(Long productoId, Usuario vendedor, String nuevoEstadoRaw) {
         Producto producto = verificarPropietario(productoId, vendedor);
