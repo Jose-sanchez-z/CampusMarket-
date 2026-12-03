@@ -1,5 +1,6 @@
 package com.campusmarket.demo.producto;
 
+import com.campusmarket.demo.producto.ProductoService.CatalogoPaginadoResponse;
 import com.campusmarket.demo.producto.ProductoService.ImagenDto;
 import com.campusmarket.demo.producto.ProductoService.ProductoResponse;
 import com.campusmarket.demo.sesion.RequiereSesion;
@@ -41,6 +42,8 @@ public class ProductoController {
             String estado
     ) {}
 
+    public record DescuentoRequest(Integer porcentaje) {}
+
     private final ProductoService servicio;
 
     public ProductoController(ProductoService servicio) {
@@ -48,10 +51,14 @@ public class ProductoController {
     }
 
     @GetMapping
-    public List<ProductoResponse> listarCatalogo(
+    public CatalogoPaginadoResponse listarCatalogo(
             @RequestParam(value = "categoria", required = false) Long categoriaId,
-            @RequestParam(value = "busqueda", required = false) String busqueda) {
-        return servicio.listarDisponibles(categoriaId, busqueda);
+            @RequestParam(value = "busqueda", required = false) String busqueda,
+            @RequestParam(value = "precioMin", required = false) BigDecimal precioMin,
+            @RequestParam(value = "precioMax", required = false) BigDecimal precioMax,
+            @RequestParam(value = "pagina", defaultValue = "0") int pagina,
+            @RequestParam(value = "tamano", defaultValue = "12") int tamano) {
+        return servicio.listarDisponiblesPaginado(categoriaId, busqueda, precioMin, precioMax, pagina, tamano);
     }
 
     @RequiereSesion
@@ -97,6 +104,26 @@ public class ProductoController {
                                           HttpServletRequest req) {
         Usuario vendedor = (Usuario) req.getAttribute(SesionInterceptor.ATTR_USUARIO);
         return servicio.cambiarEstado(id, vendedor, body.estado());
+    }
+
+    /** Aplica o actualiza descuento porcentual (1-99%) sin modificar el precio base en BD (S3-T11). */
+    @RequiereSesion
+    @PutMapping("/{id}/descuento")
+    public ProductoResponse aplicarDescuento(@PathVariable Long id,
+                                             @RequestBody(required = false) DescuentoRequest body,
+                                             HttpServletRequest req) {
+        Usuario vendedor = (Usuario) req.getAttribute(SesionInterceptor.ATTR_USUARIO);
+        Integer porcentaje = body != null ? body.porcentaje() : null;
+        return servicio.aplicarDescuento(id, vendedor, porcentaje);
+    }
+
+    /** Retira el descuento vigente del producto (S3-T11). */
+    @RequiereSesion
+    @DeleteMapping("/{id}/descuento")
+    public ResponseEntity<Void> eliminarDescuento(@PathVariable Long id, HttpServletRequest req) {
+        Usuario vendedor = (Usuario) req.getAttribute(SesionInterceptor.ATTR_USUARIO);
+        servicio.eliminarDescuento(id, vendedor);
+        return ResponseEntity.noContent().build();
     }
 
     @RequiereSesion
