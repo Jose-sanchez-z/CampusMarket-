@@ -71,11 +71,13 @@ const TEXTOS = {
   // Errores
   noCoincidenTitulo: 'Las contraseñas no coinciden',
   noCoincidenTexto: 'Por favor asegúrate de que ambos campos tengan exactamente los mismos caracteres antes de confirmar.',
-  vencidoTitulo: 'El código de seguridad caducó o no es válido',
+  // Mismo texto que devuelve el backend (RecuperacionService.MSG_TOKEN) para los casos 5 y 6.
+  vencidoTitulo: 'Token inválido o vencido',
   vencidoTexto: `Por seguridad de tu cuenta, los códigos son de un solo uso y duran ${MINUTOS_VIGENCIA} minutos. Tu contraseña no se cambió.`,
   vencidoBoton: 'Solicitar nuevo código',
   politica: `La contraseña debe tener entre ${PASSWORD_MIN} y ${PASSWORD_MAX} caracteres.`,
-  demasiados: 'Demasiados intentos. Espera unos minutos e intenta de nuevo.',
+  // Respaldo si el 429 llega sin cuerpo; normalmente se muestra el mensaje del backend.
+  demasiados: 'Demasiados intentos. Intenta de nuevo más tarde',
   sinConexion: 'Ocurrió una interrupción temporal de conexión. Por favor reintenta en unos instantes.',
   // Éxito
   exitoTitulo: 'Contraseña restablecida con éxito',
@@ -115,6 +117,8 @@ const form = ref({
 const errores = ref({ token: '', password: '', confirmacion: '' })
 const intentoEnviar = ref(false)
 const errorGeneral = ref('')
+// Mensaje del backend para el 400 (token inválido, vencido o ya usado)
+const mensajeVencido = ref('')
 const aviso = ref('')
 const verPassword = ref(false)
 const reenviando = ref(false)
@@ -220,13 +224,16 @@ async function guardar() {
   } catch (error) {
     if (error?.status === 400) {
       // CA-04-03: token inválido, vencido o usado. La contraseña NO cambió.
+      // Se muestra el mensaje exacto del backend ("Token inválido o vencido").
+      mensajeVencido.value = error.datos?.mensaje || TEXTOS.vencidoTitulo
       estado.value = 'vencido'
     } else if (error?.status === 422) {
       // Política de contraseña: el token no se gastó, puede corregir y reintentar.
       errores.value.password = error.datos?.mensaje || TEXTOS.politica
       passwordRef.value?.focus()
     } else if (error?.status === 429) {
-      errorGeneral.value = TEXTOS.demasiados
+      // Bloqueo por exceso de códigos incorrectos desde la misma IP (HTTP 429).
+      errorGeneral.value = error.datos?.mensaje || TEXTOS.demasiados
     } else {
       errorGeneral.value = TEXTOS.sinConexion
     }
@@ -357,7 +364,7 @@ function irAlLogin() {
           <div v-if="estado === 'vencido'" class="rec__alerta rec__alerta--ambar" role="alert">
             <span class="material-symbols-outlined" aria-hidden="true">alarm_off</span>
             <div class="rec__flex">
-              <strong>{{ T.vencidoTitulo }}</strong>
+              <strong>{{ mensajeVencido || T.vencidoTitulo }}</strong>
               <p>{{ T.vencidoTexto }}</p>
               <BaseButton
                 size="sm"
