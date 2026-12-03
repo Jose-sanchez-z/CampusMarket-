@@ -40,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Pruebas de S2-T12: edición de productos, cambio de estado y subida segura de imágenes. */
+/** Pruebas de S2-T12: ediciÃƒÂ³n de productos, cambio de estado y subida segura de imÃƒÂ¡genes. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -77,11 +77,11 @@ class EdicionImagenesProductoTest {
 
         vendedor = crearUsuario("dueno@uni.edu", "Carlos Vendedor");
         otroUsuario = crearUsuario("intruso@uni.edu", "Pedro Intruso");
-        categoria = categorias.save(new Categoria("Tecnología"));
+        categoria = categorias.save(new Categoria("TecnologÃƒÂ­a"));
         producto = productos.save(new Producto(
                 vendedor.getId(),
                 categoria.getId(),
-                "Portátil Lenovo",
+                "PortÃƒÂ¡til Lenovo",
                 "8GB RAM, buen estado",
                 new BigDecimal("1200000.00")
         ));
@@ -122,7 +122,7 @@ class EdicionImagenesProductoTest {
 
         String bodyEdicion = """
                 {
-                  "titulo": "Portátil Lenovo ThinkPad",
+                  "titulo": "PortÃƒÂ¡til Lenovo ThinkPad",
                   "descripcion": "16GB RAM y SSD 512GB",
                   "categoriaId": %d,
                   "precio": 1350000.00
@@ -140,7 +140,7 @@ class EdicionImagenesProductoTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(bodyEdicion))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.titulo").value("Portátil Lenovo ThinkPad"))
+                .andExpect(jsonPath("$.titulo").value("PortÃƒÂ¡til Lenovo ThinkPad"))
                 .andExpect(jsonPath("$.precio").value(1350000.00));
     }
 
@@ -157,7 +157,7 @@ class EdicionImagenesProductoTest {
 
         mvc.perform(get("/productos"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.contenido.length()").value(0));
 
         mvc.perform(get("/productos/" + producto.getId()))
                 .andExpect(status().isNotFound());
@@ -189,7 +189,7 @@ class EdicionImagenesProductoTest {
     void publicaProductoConFotoYRevierteSiElArchivoEsInvalido() throws Exception {
         Cookie cookie = login(vendedor.getCorreo());
         MockMultipartFile datos = new MockMultipartFile("producto", "", "application/json", """
-                {"titulo":"Libro de cálculo","descripcion":"Como nuevo","categoriaId":%d,"precio":45000}
+                {"titulo":"Libro de cÃƒÂ¡lculo","descripcion":"Como nuevo","categoriaId":%d,"precio":45000}
                 """.formatted(categoria.getId()).getBytes(StandardCharsets.UTF_8));
         MockMultipartFile archivoInvalido = new MockMultipartFile("archivo", "foto.png", "image/png", new byte[]{1});
 
