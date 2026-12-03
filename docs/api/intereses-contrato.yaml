@@ -1,0 +1,169 @@
+openapi: 3.0.3
+info:
+  title: CampusMarket - Contrato de intereses (Sprint 3)
+  version: 1.0.0
+  description: |
+    Interés de compra y lista de interesados (HU-12, S3-T09). Responsable: E07. Consumidor: E06.
+
+    **Sesión:** ambos endpoints exigen la cookie HttpOnly `CM_SESION`. Envía las peticiones con credenciales
+    (`credentials: 'include'` en fetch o `withCredentials: true` en Axios). Sin sesión válida responden 401.
+
+    **El comprador sale siempre de la sesión.** `POST` no lleva cuerpo; si se envía uno (por ejemplo un
+    `compradorId`), se ignora.
+
+    **Privacidad (CA-05-02):** en la lista de interesados cada comprador trae solo sus contactos marcados como
+    públicos. Un contacto privado nunca sale.
+
+    **Formato de error:** `{ "codigo": "CODIGO", "mensaje": "texto" }`. Los errores de sesión (401) traen solo `mensaje`.
+servers:
+  - url: http://localhost:8080
+    description: Entorno local
+tags:
+  - name: Intereses
+security:
+  - cookieSesion: []
+paths:
+  /productos/{id}/intereses:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer, format: int64 }
+    post:
+      tags: [Intereses]
+      summary: Mostrar interés en un producto (CA-12-01, CA-12-02)
+      description: |
+        Registra el interés del usuario en sesión. Una sola vez por producto y comprador.
+        Sin cuerpo.
+        Reglas, en este orden: producto inexistente o INACTIVO (404), el usuario es el dueño (403),
+        el producto no está DISPONIBLE (409), el interés ya existe (409).
+        Dos clics simultáneos terminan con un solo interés: uno recibe 201 y el otro 409 `INTERES_DUPLICADO`.
+      responses:
+        '201':
+          description: Interés registrado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InteresCreado' }
+              example:
+                id: 12
+                productoId: 5
+                fecha: '2026-12-02T19:48:10.123Z'
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403':
+          description: El vendedor no puede mostrar interés en su propio producto.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                codigo: VENDEDOR_NO_PUEDE_INTERESARSE
+                mensaje: No puedes mostrar interés en tu propio producto
+        '404':
+          description: El producto no existe o está INACTIVO.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                codigo: RECURSO_NO_ENCONTRADO
+                mensaje: Producto no encontrado
+        '409':
+          description: El producto no está disponible o el interés ya existe.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                productoNoDisponible:
+                  summary: El producto ya fue vendido
+                  value:
+                    codigo: PRODUCTO_NO_DISPONIBLE
+                    mensaje: El producto ya no está disponible
+                interesDuplicado:
+                  summary: Ya mostraste interés
+                  value:
+                    codigo: INTERES_DUPLICADO
+                    mensaje: Ya registraste interés en este producto
+    get:
+      tags: [Intereses]
+      summary: Ver los interesados en mi producto (solo el dueño)
+      description: |
+        Lista, del más antiguo al más reciente, los compradores interesados en el producto, con sus
+        contactos públicos. Si el usuario no es el dueño, o el producto no existe, responde 404
+        (no se revela si el producto existe). Si el producto ya no está DISPONIBLE (por ejemplo, VENDIDO), la
+        lista se devuelve igual para el dueño, pero la venta ya no será posible.
+      responses:
+        '200':
+          description: Lista de interesados.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ListaInteresados' }
+              example:
+                items:
+                  - interesId: 12
+                    comprador: { id: 3, nombre: Luis Comprador }
+                    contactos:
+                      - { tipo: WHATSAPP, valor: '573001234567' }
+                    fecha: '2026-12-02T19:48:10.123Z'
+                  - interesId: 14
+                    comprador: { id: 8, nombre: Marta Compradora }
+                    contactos: []
+                    fecha: '2026-12-02T20:15:42.000Z'
+                total: 2
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '404':
+          description: El producto no existe o no es del usuario en sesión.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                codigo: RECURSO_NO_ENCONTRADO
+                mensaje: Producto no encontrado
+components:
+  securitySchemes:
+    cookieSesion:
+      type: apiKey
+      in: cookie
+      name: CM_SESION
+  responses:
+    NoAutenticado:
+      description: Sin sesión válida.
+      content:
+        application/json:
+          example:
+            mensaje: No autenticado
+  schemas:
+    Error:
+      type: object
+      properties:
+        codigo: { type: string, example: INTERES_DUPLICADO }
+        mensaje: { type: string, example: Ya registraste interés en este producto }
+    InteresCreado:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        productoId: { type: integer, format: int64 }
+        fecha: { type: string, format: date-time }
+    ContactoPublico:
+      type: object
+      description: Solo contactos con esPublico = true.
+      properties:
+        tipo: { type: string, enum: [WHATSAPP, TELEFONO, CORREO, INSTAGRAM, TELEGRAM, OTRO] }
+        valor: { type: string }
+    ItemInteresado:
+      type: object
+      properties:
+        interesId: { type: integer, format: int64 }
+        comprador:
+          type: object
+          properties:
+            id: { type: integer, format: int64 }
+            nombre: { type: string }
+        contactos:
+          type: array
+          items: { $ref: '#/components/schemas/ContactoPublico' }
+        fecha: { type: string, format: date-time }
+    ListaInteresados:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ItemInteresado' }
+        total: { type: integer }
