@@ -3,7 +3,7 @@
 // "detalle del producto(desktop).png", "detalle de producto(movil).png" y las
 // "variantes de detalle" (desktop y móvil) de Diseno/Sprint3.
 // - Datos: GET /productos/{id}. Se muestra ÚNICAMENTE lo que devuelve la API (CA-10-01, CA-10-02):
-//   los contactos salen de `contactosVendedor`; si no hay ninguno, se muestra el mensaje alternativo.
+//   los contactos salen de `contactosPublicos` (S3-T12); si no hay ninguno, se muestra el mensaje alternativo.
 // - Variantes: disponible, vendido (publicación cerrada, sin contacto), vista del propietario
 //   y producto no encontrado (404). Además: estado de carga y error de conexión.
 // - El botón "Estoy interesado" y la lista de interesados del mockup son de S3-T07 (E06).

@@ -140,7 +140,8 @@ async function simulado({ busqueda, categoria, precioMin, precioMax, pagina }) {
 //   { id, titulo, descripcion, precio, precioFinal, descuentoPorcentaje, estado,
 //     categoriaId, categoriaNombre, vendedorId, vendedorNombre, imagenPrincipal,
 //     imagenes: [{ id, url, tipoMime, tamanoBytes }], fechaCreacion,
-//     contactosVendedor: [{ tipo, valor }] }   <- solo contactos públicos (CA-05-02)
+//     contactosPublicos: [{ id, tipo, valor }],  <- solo públicos y solo con sesión (CA-05-02)
+//     esPropietario, yaMostreInteres, miVenta }  <- ProductoDetalleResponse (S3-T12)
 // Las rutas de imagen llegan relativas ("/imagenes/x.jpg") y aquí se completan.
 // En modo simulado: el producto 1 tiene WhatsApp público, el 2 no tiene contacto
 // público, el 7 está vendido y cualquier id mayor que 18 responde 404.
@@ -169,10 +170,13 @@ async function detalleSimulado(id) {
     vendedorNombre: ['Daniel Correa', 'Laura Méndez', 'Andrés Rojas'][id % 3],
     imagenes: [],
     fechaCreacion: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    esPropietario: false,
+    yaMostreInteres: false,
+    miVenta: null,
     // El contacto privado del producto 1 está aquí a propósito: la vista NO debe mostrarlo.
-    contactosVendedor:
+    contactosPublicos:
       id === 1
-        ? [{ tipo: 'WHATSAPP', valor: '573124567890' }, { tipo: 'TELEFONO', valor: '3001234567', esPublico: false }]
-        : id === 2 ? [] : [{ tipo: 'WHATSAPP', valor: '573001112233' }],
+        ? [{ id: 1, tipo: 'WHATSAPP', valor: '573124567890' }, { id: 2, tipo: 'TELEFONO', valor: '3001234567', esPublico: false }]
+        : id === 2 ? [] : [{ id: 3, tipo: 'WHATSAPP', valor: '573001112233' }],
   }
 }

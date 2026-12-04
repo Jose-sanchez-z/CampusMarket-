@@ -4,10 +4,10 @@
 //
 // Regla que no se puede saltar (CA-10-01, CA-10-02): se muestra ÚNICAMENTE
 // lo que devuelve GET /productos/{id}. Los contactos del vendedor se leen del
-// campo `contactosVendedor` ([{ tipo, valor }], igual que ContactoPublico del
-// backend). Nunca se deducen: si el campo no llega o está vacío, se muestra el
-// mensaje alternativo. Si por error llegara un contacto con esPublico === false,
-// tampoco se muestra.
+// campo `contactosPublicos` ([{ id, tipo, valor }], ContactoPublicoDto del backend
+// S3-T12; el backend solo envía los es_publico = TRUE y solo con sesión).
+// Nunca se deducen: si el campo no llega o está vacío, se muestra el mensaje
+// alternativo. Si por error llegara un contacto con esPublico === false, tampoco se muestra.
 // =====================================================================
 import { formatearContacto, infoTipo } from './contactos.js'
 
@@ -21,7 +21,7 @@ export const ESTADO_INACTIVO = 'INACTIVO'
  * Se descartan los que no tienen tipo o valor y los marcados como privados.
  */
 export function contactosPublicosDelProducto(producto) {
-  const lista = producto?.contactosVendedor
+  const lista = producto?.contactosPublicos
   if (!Array.isArray(lista)) return []
   return lista.filter(
     (c) => c && c.esPublico !== false && String(c.tipo ?? '').trim() && String(c.valor ?? '').trim()
@@ -106,7 +106,11 @@ export function ahorro(producto) {
  */
 export function varianteDetalle(producto, usuario) {
   if (!producto) return null
-  const esDueno = usuario?.id != null && producto.vendedorId != null && Number(usuario.id) === Number(producto.vendedorId)
+  // El backend (S3-T12) ya envía esPropietario; si no llega, se compara vendedorId con el usuario en sesión.
+  const esDueno =
+    typeof producto.esPropietario === 'boolean'
+      ? producto.esPropietario
+      : usuario?.id != null && producto.vendedorId != null && Number(usuario.id) === Number(producto.vendedorId)
   if (esDueno) return 'propietario'
   if (producto.estado === ESTADO_VENDIDO) return 'vendido'
   if (producto.estado === ESTADO_INACTIVO) return 'retirado'

@@ -14,7 +14,7 @@ import {
 } from '../src/utils/detalleProducto.js'
 
 test('CA-10-01: un WhatsApp público trae botón con enlace a wa.me y el número con formato', () => {
-  const producto = { contactosVendedor: [{ tipo: 'WHATSAPP', valor: '573124567890' }] }
+  const producto = { contactosPublicos: [{ tipo: 'WHATSAPP', valor: '573124567890' }] }
   const [c] = contactosParaVista(producto)
   assert.equal(c.enlace, 'https://wa.me/573124567890')
   assert.equal(c.texto, '+57 312 456 7890')
@@ -23,8 +23,8 @@ test('CA-10-01: un WhatsApp público trae botón con enlace a wa.me y el número
 
 test('CA-10-02: si la API no devuelve contactos no se deduce ninguno', () => {
   assert.deepEqual(contactosPublicosDelProducto({}), [])
-  assert.deepEqual(contactosPublicosDelProducto({ contactosVendedor: null }), [])
-  assert.deepEqual(contactosPublicosDelProducto({ contactosVendedor: [] }), [])
+  assert.deepEqual(contactosPublicosDelProducto({ contactosPublicos: null }), [])
+  assert.deepEqual(contactosPublicosDelProducto({ contactosPublicos: [] }), [])
   // Otros campos del producto (por ejemplo, el correo en la descripción) nunca se convierten en contacto
   assert.deepEqual(contactosPublicosDelProducto({ descripcion: 'Escríbeme al 3001234567', vendedorNombre: 'Ana' }), [])
   assert.deepEqual(contactosPublicosDelProducto(null), [])
@@ -32,7 +32,7 @@ test('CA-10-02: si la API no devuelve contactos no se deduce ninguno', () => {
 
 test('CA-10-02: un contacto marcado como privado o incompleto no se muestra', () => {
   const producto = {
-    contactosVendedor: [
+    contactosPublicos: [
       { tipo: 'WHATSAPP', valor: '573124567890' },
       { tipo: 'TELEFONO', valor: '3001234567', esPublico: false },
       { tipo: 'CORREO', valor: '  ' },
@@ -81,6 +81,9 @@ test('variantes del detalle: comprador, vendido, propietario y retirado', () => 
   assert.equal(varianteDetalle({ estado: 'VENDIDO', vendedorId: '4' }, comprador), 'propietario')
   assert.equal(varianteDetalle({ estado: 'DISPONIBLE', vendedorId: 1 }, null), 'disponible')
   assert.equal(varianteDetalle(null, comprador), null)
+  // Si el backend envía esPropietario, manda esa bandera
+  assert.equal(varianteDetalle({ estado: 'DISPONIBLE', vendedorId: 1, esPropietario: true }, comprador), 'propietario')
+  assert.equal(varianteDetalle({ estado: 'DISPONIBLE', vendedorId: 4, esPropietario: false }, comprador), 'disponible')
 })
 
 test('"Publicado hace…" a partir de fechaCreacion', () => {
