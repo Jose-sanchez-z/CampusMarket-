@@ -106,6 +106,14 @@ const routes = [
     meta: { publica: false, layout: 'publico', titulo: 'Mi perfil' },
   },
   {
+    // S3-T04 (HU-11): panel del vendedor para poner y quitar descuentos.
+    // Sin id abre la primera publicación propia; con id, esa publicación (solo si es del usuario).
+    path: '/panel-vendedor/:id(\\d+)?',
+    name: 'panel-vendedor',
+    component: () => import('@/views/PanelVendedorView.vue'),
+    meta: { publica: false, layout: 'publico', titulo: 'Panel del vendedor' },
+  },
+  {
     path: '/:pathMatch(.*)*',
     redirect: { name: 'bienvenida' },
   },
