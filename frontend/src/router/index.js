@@ -92,6 +92,14 @@ const routes = [
     meta: { publica: false, layout: 'publico', titulo: 'Publicar producto' },
   },
   {
+    // S3-T03 (HU-10): detalle del producto y contacto público del vendedor.
+    // El catálogo navega aquí con { name: 'detalle-producto', params: { id } }.
+    path: '/productos/:id(\\d+)',
+    name: 'detalle-producto',
+    component: () => import('@/views/DetalleProductoView.vue'),
+    meta: { publica: false, layout: 'publico', titulo: 'Detalle del producto' },
+  },
+  {
     // S2-T08 (HU-08): editar y retirar una publicación propia.
     path: '/productos/:id(\\d+)/editar',
     name: 'editar-producto',

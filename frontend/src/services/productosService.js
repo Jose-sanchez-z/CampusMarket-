@@ -134,3 +134,45 @@ async function simulado({ busqueda, categoria, precioMin, precioMax, pagina }) {
     totalPaginas: Math.ceil(lista.length / TAMANO_SIMULADO),
   }
 }
+// =====================================================================
+// S3-T03 · Detalle del producto (HU-10).
+// Backend: GET /productos/{id} -> 200 ProductoResponse · 404 (no existe o está retirado)
+//   { id, titulo, descripcion, precio, precioFinal, descuentoPorcentaje, estado,
+//     categoriaId, categoriaNombre, vendedorId, vendedorNombre, imagenPrincipal,
+//     imagenes: [{ id, url, tipoMime, tamanoBytes }], fechaCreacion,
+//     contactosVendedor: [{ tipo, valor }] }   <- solo contactos públicos (CA-05-02)
+// Las rutas de imagen llegan relativas ("/imagenes/x.jpg") y aquí se completan.
+// En modo simulado: el producto 1 tiene WhatsApp público, el 2 no tiene contacto
+// público, el 7 está vendido y cualquier id mayor que 18 responde 404.
+// =====================================================================
+export async function obtenerDetalleProducto(id) {
+  const datos = SIMULADA ? await detalleSimulado(Number(id)) : (await peticion(`/productos/${id}`)).datos
+  return {
+    ...datos,
+    imagenes: (Array.isArray(datos?.imagenes) ? datos.imagenes : [])
+      .map((img) => ({ ...img, url: urlImagen(img?.url) }))
+      .filter((img) => img.url),
+    imagenPrincipal: urlImagen(datos?.imagenPrincipal),
+  }
+}
+
+async function detalleSimulado(id) {
+  await esperar(500)
+  const p = SIMULADOS.find((s) => s.id === id)
+  if (!p) throw new ApiError(404, { mensaje: 'Producto no encontrado' })
+  const descuento = p.precioFinal < p.precio ? Math.round((1 - p.precioFinal / p.precio) * 100) : null
+  return {
+    ...p,
+    descuentoPorcentaje: descuento,
+    estado: id === 7 ? 'VENDIDO' : 'DISPONIBLE',
+    vendedorId: 100 + (id % 3),
+    vendedorNombre: ['Daniel Correa', 'Laura Méndez', 'Andrés Rojas'][id % 3],
+    imagenes: [],
+    fechaCreacion: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    // El contacto privado del producto 1 está aquí a propósito: la vista NO debe mostrarlo.
+    contactosVendedor:
+      id === 1
+        ? [{ tipo: 'WHATSAPP', valor: '573124567890' }, { tipo: 'TELEFONO', valor: '3001234567', esPublico: false }]
+        : id === 2 ? [] : [{ tipo: 'WHATSAPP', valor: '573001112233' }],
+  }
+}
