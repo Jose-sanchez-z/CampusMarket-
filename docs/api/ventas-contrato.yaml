@@ -1,0 +1,142 @@
+openapi: 3.0.3
+info:
+  title: CampusMarket - Contrato de venta (Sprint 3)
+  version: 1.0.0
+  description: |
+    Cierre atómico de una venta (HU-13, S3-T10). Responsable: E07. Consumidor: E06.
+
+    **Sesión:** exige la cookie HttpOnly `CM_SESION`. Envía la petición con credenciales
+    (`credentials: 'include'` en fetch o `withCredentials: true` en Axios). Sin sesión válida responde 401.
+
+    **El vendedor sale siempre de la sesión.** Lo único que llega del cliente es `compradorId`.
+
+    **Atomicidad (CA-13-01):** la venta y el cambio del producto a `VENDIDO` ocurren en una sola transacción.
+    Si algo falla, no queda ninguna de las dos cosas. Los demás interesados se conservan sin cambios.
+
+    **Una sola venta por producto (CA-13-02):** si dos peticiones llegan a la vez para el mismo producto, una
+    responde 201 y la otra 409 `PRODUCTO_YA_VENDIDO`.
+
+    **Formato de error:** `{ "codigo": "CODIGO", "mensaje": "texto" }`. Los errores de sesión (401) traen solo `mensaje`.
+servers:
+  - url: http://localhost:8080
+    description: Entorno local
+tags:
+  - name: Ventas
+security:
+  - cookieSesion: []
+paths:
+  /productos/{id}/venta:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer, format: int64 }
+    post:
+      tags: [Ventas]
+      summary: Vender el producto a un comprador interesado
+      description: |
+        Solo el dueño del producto. Validaciones, en este orden:
+        1. El producto existe y es del usuario en sesión (404; un ajeno recibe el mismo 404).
+        2. El producto no está VENDIDO (409 `PRODUCTO_YA_VENDIDO`) ni INACTIVO (409 `PRODUCTO_NO_DISPONIBLE`).
+        3. `compradorId` es obligatorio y distinto del vendedor (422 `COMPRADOR_INVALIDO`).
+        4. El comprador tiene un interés registrado en este producto (422 `COMPRADOR_SIN_INTERES`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [compradorId]
+              properties:
+                compradorId: { type: integer, format: int64, example: 10 }
+      responses:
+        '201':
+          description: Venta registrada y producto marcado como VENDIDO.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VentaCreada' }
+              example:
+                ventaId: 4
+                productoId: 5
+                compradorId: 10
+                vendedorId: 2
+                fecha: '2026-12-02T20:30:15.482Z'
+        '400':
+          description: Cuerpo ausente o JSON inválido, o `id`/`compradorId` que no son números.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                codigo: SOLICITUD_INVALIDA
+                mensaje: Cuerpo de la petición inválido
+        '401':
+          description: Sin sesión válida.
+          content:
+            application/json:
+              example:
+                mensaje: No autenticado
+        '404':
+          description: El producto no existe o no es del usuario en sesión.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                codigo: RECURSO_NO_ENCONTRADO
+                mensaje: Producto no encontrado
+        '409':
+          description: El producto ya fue vendido o no está disponible.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                productoYaVendido:
+                  summary: El producto ya está VENDIDO (o dos ventas simultáneas)
+                  value:
+                    codigo: PRODUCTO_YA_VENDIDO
+                    mensaje: El producto ya fue vendido
+                productoNoDisponible:
+                  summary: El producto está INACTIVO
+                  value:
+                    codigo: PRODUCTO_NO_DISPONIBLE
+                    mensaje: El producto no está disponible para la venta
+        '422':
+          description: Comprador inválido o sin interés registrado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                compradorAusente:
+                  summary: Falta compradorId
+                  value:
+                    codigo: COMPRADOR_INVALIDO
+                    mensaje: El comprador es obligatorio
+                compradorIgualAlVendedor:
+                  summary: El comprador es el propio vendedor
+                  value:
+                    codigo: COMPRADOR_INVALIDO
+                    mensaje: El comprador no puede ser el vendedor
+                compradorSinInteres:
+                  summary: El comprador no mostró interés
+                  value:
+                    codigo: COMPRADOR_SIN_INTERES
+                    mensaje: El comprador no ha mostrado interés en este producto
+components:
+  securitySchemes:
+    cookieSesion:
+      type: apiKey
+      in: cookie
+      name: CM_SESION
+  schemas:
+    Error:
+      type: object
+      properties:
+        codigo: { type: string, example: PRODUCTO_YA_VENDIDO }
+        mensaje: { type: string, example: El producto ya fue vendido }
+    VentaCreada:
+      type: object
+      properties:
+        ventaId: { type: integer, format: int64 }
+        productoId: { type: integer, format: int64 }
+        compradorId: { type: integer, format: int64 }
+        vendedorId: { type: integer, format: int64 }
+        fecha: { type: string, format: date-time }
