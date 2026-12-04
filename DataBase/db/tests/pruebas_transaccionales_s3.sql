@@ -204,22 +204,40 @@ SELECT pg_temp.debe_fallar(
   '23505');
 
 -- ---------------------------------------------------------------------
--- 6) Coherencia global: VENDIDO <=> venta existente
+-- 6) Consultas de integridad (todas deben devolver cero filas)
 -- ---------------------------------------------------------------------
 SELECT pg_temp.afirmar(
-  'S3 coherencia: ningún producto VENDIDO sin venta',
-  NOT EXISTS (
-    SELECT 1 FROM productos p
-     WHERE p.estado = 'VENDIDO'
-       AND NOT EXISTS (SELECT 1 FROM ventas v WHERE v.producto_id = p.id)
-  ));
-
-SELECT pg_temp.afirmar(
-  'S3 coherencia: ninguna venta con producto distinto de VENDIDO',
+  'S3 integridad: ninguna venta con producto distinto de VENDIDO',
   NOT EXISTS (
     SELECT 1 FROM ventas v
      JOIN productos p ON p.id = v.producto_id
     WHERE p.estado <> 'VENDIDO'
+  ));
+
+SELECT pg_temp.afirmar(
+  'S3 integridad: ningún producto VENDIDO sin venta',
+  NOT EXISTS (
+    SELECT 1 FROM productos p
+     LEFT JOIN ventas v ON v.producto_id = p.id
+    WHERE p.estado = 'VENDIDO' AND v.id IS NULL
+  ));
+
+SELECT pg_temp.afirmar(
+  'S3 integridad: ninguna calificación sin venta o duplicada por venta',
+  NOT EXISTS (
+    SELECT 1 FROM calificaciones c
+     WHERE NOT EXISTS (SELECT 1 FROM ventas v WHERE v.id = c.venta_id)
+  )
+  AND NOT EXISTS (
+    SELECT venta_id FROM calificaciones GROUP BY venta_id HAVING count(*) > 1
+  ));
+
+SELECT pg_temp.afirmar(
+  'S3 integridad: ningún descuento sobre producto VENDIDO',
+  NOT EXISTS (
+    SELECT 1 FROM descuentos d
+      JOIN productos p ON p.id = d.producto_id
+     WHERE p.estado = 'VENDIDO'
   ));
 
 ROLLBACK;
