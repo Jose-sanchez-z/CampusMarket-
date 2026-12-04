@@ -1,63 +1,66 @@
 // =====================================================================
-// Servicio de productos (S2-T05, E05).
-// Backend (S2-T11): GET /productos -> lista de productos DISPONIBLES, sin
-// parámetros ni sesión. Búsqueda y categoría se filtran aquí, en el navegador.
-// Con VITE_API_SIMULADA=true se usan datos de ejemplo.
-// Para probar el estado de error en modo simulado, escribe "error" en el buscador.
+// Servicio de productos para el catálogo (S3-T05, HU-09).
+// Backend: GET /productos?categoria=<id>&busqueda=&precioMin=&precioMax=&pagina=<desde 0>
+//   -> { contenido, pagina, tamano, totalElementos, totalPaginas, ultima }
+// Aquí la página empieza en 1 (como en la dirección y en el paginador) y se
+// convierte a 0 para el backend. El precio final (con descuento) lo calcula el
+// backend: precioFinal. No se envía "tamano": se usa el valor por defecto del backend.
+// Con VITE_API_SIMULADA=true se usan datos de ejemplo (18 productos, 6 por página,
+// como en el mockup). Para probar el error en modo simulado escribe "error" en el buscador.
 // =====================================================================
-import { API_URL, peticion, ApiError } from './api'
+import { peticion, ApiError } from './api'
 
 const SIMULADA = import.meta.env.VITE_API_SIMULADA === 'true'
-
-// Categorías del filtro (según el mockup HU-07)
-export const CATEGORIAS_FILTRO = [
-  { id: 'todos', nombre: 'Todos' },
-  { id: 'libros', nombre: 'Libros y Apuntes' },
-  { id: 'tecnologia', nombre: 'Tecnología' },
-  { id: 'accesorios', nombre: 'Accesorios' },
-  { id: 'snacks', nombre: 'Snacks' },
-]
+const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '')
+const TAMANO_SIMULADO = 6
 
 const normalizar = (texto = '') =>
   texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-export async function listarProductos({ busqueda = '', categoria = 'todos' } = {}) {
-  const todos = SIMULADA ? await obtenerSimulados(busqueda) : await obtenerDelBackend()
-  return filtrar(todos, { busqueda, categoria })
+// filtros: { busqueda, categoria ('todos' o id), precioMin, precioMax, pagina (desde 1) }
+export async function listarProductos(filtros = {}) {
+  const f = { busqueda: '', categoria: 'todos', precioMin: '', precioMax: '', pagina: 1, ...filtros }
+  return SIMULADA ? simulado(f) : delBackend(f)
 }
 
 // ---------------------------------------------------------------------
 // Backend real
 // ---------------------------------------------------------------------
-async function obtenerDelBackend() {
-  const { datos } = await peticion('/productos')
-  return Array.isArray(datos) ? datos.map(aProducto) : []
-}
+async function delBackend({ busqueda, categoria, precioMin, precioMax, pagina }) {
+  const params = new URLSearchParams()
+  if (busqueda) params.set('busqueda', busqueda)
+  if (categoria !== 'todos') params.set('categoria', categoria)
+  if (precioMin !== '') params.set('precioMin', precioMin)
+  if (precioMax !== '') params.set('precioMax', precioMax)
+  params.set('pagina', String(pagina - 1))
 
-// Convierte ProductoResponse (backend) al formato que usa la tarjeta
-function aProducto(p) {
-  const completa = p.descripcion || ''
+  const { datos } = await peticion('/productos?' + params.toString())
   return {
-    id: p.id,
-    titulo: p.titulo,
-    descripcion: completa.length > 70 ? completa.slice(0, 70).trim() + '…' : completa,
-    descripcionCompleta: completa,
-    precio: p.precioFinal ?? p.precio,
-    categoria: aCategoria(p.categoriaNombre),
-    vendedor: p.vendedorNombre,
-    imagen: urlImagen(p.imagenPrincipal),
+    productos: Array.isArray(datos?.contenido) ? datos.contenido.map(aProducto) : [],
+    pagina: (datos?.pagina ?? 0) + 1,
+    tamano: datos?.tamano ?? 12,
+    totalElementos: datos?.totalElementos ?? 0,
+    totalPaginas: datos?.totalPaginas ?? 0,
   }
 }
 
-// El nombre de la categoría del backend se convierte en la clave del filtro
-function aCategoria(nombre = '') {
-  const n = normalizar(nombre)
-  if (n.includes('libro') || n.includes('apunte')) return 'libros'
-  if (n.includes('tecnolog')) return 'tecnologia'
-  if (n.includes('accesor')) return 'accesorios'
-  if (n.includes('snack')) return 'snacks'
-  if (n.includes('salud')) return 'salud'
-  return nombre
+// Convierte ProductoResponse (backend) al formato que usa la tarjeta.
+// El porcentaje de descuento se calcula comparando precio base y precio final.
+function aProducto(p) {
+  const base = Number(p.precio)
+  const final = Number(p.precioFinal ?? p.precio)
+  return {
+    id: p.id,
+    titulo: p.titulo,
+    descripcion: p.descripcion || '',
+    categoriaId: p.categoriaId,
+    categoriaNombre: p.categoriaNombre || '',
+    precioBase: base,
+    precio: final,
+    descuento: final < base ? Math.round((1 - final / base) * 100) : 0,
+    vendedor: p.vendedorNombre,
+    imagen: urlImagen(p.imagenPrincipal),
+  }
 }
 
 // Si la imagen llega como ruta relativa, se completa con la dirección del backend
@@ -67,37 +70,67 @@ function urlImagen(ruta) {
   return API_URL + (ruta.startsWith('/') ? '' : '/') + ruta
 }
 
-function filtrar(lista, { busqueda, categoria }) {
-  const texto = normalizar(busqueda.trim())
-  return lista.filter(
-    (p) =>
-      (categoria === 'todos' || p.categoria === categoria) &&
-      (!texto ||
-        normalizar(p.titulo).includes(texto) ||
-        normalizar(p.descripcionCompleta ?? p.descripcion).includes(texto))
-  )
-}
+// ---------------------------------------------------------------------
+// Datos de ejemplo (modo simulado): los productos de los mockups
+// ---------------------------------------------------------------------
+const T = [1, 'Tecnología y Gadgets']
+const L = [2, 'Libros y Apuntes']
+const A = [3, 'Accesorios']
+const I = [4, 'Implementos de Salud']
+const S = [5, 'Snacks']
 
-// ---------------------------------------------------------------------
-// Datos de ejemplo (modo simulado)
-// ---------------------------------------------------------------------
-const PRODUCTOS = [
-  { id: 1, titulo: 'Cálculo Multivariable Stewart', descripcion: '8va Edición · Buen estado', precio: 45000, categoria: 'libros' },
-  { id: 2, titulo: 'Calculadora Gráfica TI-84', descripcion: 'Incluye cable USB · Como nueva', precio: 280000, categoria: 'tecnologia' },
-  { id: 3, titulo: 'Morral Antirrobo 15.6', descripcion: 'Impermeable · Puerto USB', precio: 95000, categoria: 'accesorios' },
-  { id: 4, titulo: 'Bata de Laboratorio', descripcion: 'Talla M · 100% Algodón', precio: 38000, categoria: 'accesorios' },
-  { id: 5, titulo: 'Mouse Inalámbrico Logitech', descripcion: 'Bluetooth · Batería incluida', precio: 65000, categoria: 'tecnologia' },
-  { id: 6, titulo: 'Apuntes Física Mecánica', descripcion: 'Guía completa + parciales', precio: 18000, categoria: 'libros' },
-  { id: 7, titulo: 'Pack Brownies Artesanales x4', descripcion: 'Entrega en plazoleta central', precio: 16000, categoria: 'snacks' },
-  { id: 8, titulo: 'Adaptador USB-C Multipuerto', descripcion: 'HDMI 4K + 3 USB 3.0', precio: 72000, categoria: 'tecnologia' },
+const prod = (id, titulo, descripcion, precio, precioFinal, [categoriaId, categoriaNombre]) => ({
+  id, titulo, descripcion, precio, precioFinal, categoriaId, categoriaNombre, imagenPrincipal: null,
+})
+
+const SIMULADOS = [
+  prod(1, 'Calculadora Texas TI-Nspire CX', 'Pantalla a color de alta definición, batería recargable y software de álgebra computacional.', 120000, 96000, T),
+  prod(2, 'Calculadora Gráfica TI-84 Plus Color', 'Ideal para ingeniería y cálculo multivariable. Batería ion-litio con cable original.', 75000, 63750, T),
+  prod(3, 'Bata Antifluido Laboratorio', 'Talla M unisex, tela antifluido Lafayette de alta durabilidad con puños rib elásticos.', 45000, 45000, I),
+  prod(4, 'Guía Resumen Biología Celular', 'Esquemas gráficos, tablas de rutas metabólicas y reactivos explicados para bio-ciencias.', 28000, 28000, L),
+  prod(5, 'Morral Ergonómico Antirrobo', 'Compartimiento acolchado para laptop de hasta 15.6 pulgadas, cremalleras ocultas y puerto USB.', 110000, 82500, A),
+  prod(6, 'Física Fundamental Vol. 1', 'Mecánica clásica, ondas y termodinámica con ejercicios resueltos y código QR complementario.', 100000, 90000, L),
+  prod(7, 'MacBook Air M1 256GB', 'Equipo en excelente estado.', 3200000, 2560000, T),
+  prod(8, 'Cálculo de una Variable Stewart', 'Libro de texto en buen estado.', 60000, 45000, L),
+  prod(9, 'Audífonos Sony WH-1000XM4', 'Inalámbricos con cancelación de ruido.', 1000000, 700000, A),
+  prod(10, 'iPad Air 5ta Gen + Pencil', 'Equipo en excelente estado.', 2400000, 1920000, T),
+  prod(11, 'Cálculo Multivariable Stewart', '8va Edición · Buen estado', 45000, 45000, L),
+  prod(12, 'Calculadora Gráfica TI-84', 'Incluye cable USB · Como nueva', 280000, 280000, T),
+  prod(13, 'Morral Antirrobo 15.6', 'Impermeable · Puerto USB', 95000, 95000, A),
+  prod(14, 'Bata de Laboratorio', 'Talla M · 100% Algodón', 38000, 38000, A),
+  prod(15, 'Mouse Inalámbrico Logitech', 'Bluetooth · Batería incluida', 65000, 65000, T),
+  prod(16, 'Apuntes Física Mecánica', 'Guía completa + parciales', 18000, 18000, L),
+  prod(17, 'Pack Brownies Artesanales x4', 'Entrega en plazoleta central', 16000, 16000, S),
+  prod(18, 'Adaptador USB-C Multipuerto', 'HDMI 4K + 3 USB 3.0', 72000, 72000, T),
 ]
 
 const esperar = (ms) => new Promise((resolver) => setTimeout(resolver, ms))
 
-async function obtenerSimulados(busqueda) {
+async function simulado({ busqueda, categoria, precioMin, precioMax, pagina }) {
   await esperar(700)
-  if (normalizar(busqueda.trim()) === 'error') {
-    throw new ApiError(0, null, 'No fue posible conectar con el servidor.')
+  const texto = normalizar(busqueda.trim())
+  if (texto === 'error') throw new ApiError(0, null, 'No fue posible conectar con el servidor.')
+
+  const min = precioMin === '' ? 0 : Number(precioMin)
+  const max = precioMax === '' ? Infinity : Number(precioMax)
+  if (min > max) throw new ApiError(422, { mensaje: 'Rango de precio inválido' })
+
+  const lista = SIMULADOS.filter((p) => {
+    const final = p.precioFinal ?? p.precio
+    return (
+      (categoria === 'todos' || String(p.categoriaId) === categoria) &&
+      final >= min &&
+      final <= max &&
+      (!texto || normalizar(p.titulo).includes(texto) || normalizar(p.descripcion).includes(texto))
+    )
+  })
+
+  const inicio = (pagina - 1) * TAMANO_SIMULADO
+  return {
+    productos: lista.slice(inicio, inicio + TAMANO_SIMULADO).map(aProducto),
+    pagina,
+    tamano: TAMANO_SIMULADO,
+    totalElementos: lista.length,
+    totalPaginas: Math.ceil(lista.length / TAMANO_SIMULADO),
   }
-  return PRODUCTOS
 }
