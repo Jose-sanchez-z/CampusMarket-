@@ -2,6 +2,7 @@ package com.campusmarket.demo.producto;
 
 import com.campusmarket.demo.producto.ProductoService.CatalogoPaginadoResponse;
 import com.campusmarket.demo.producto.ProductoService.ImagenDto;
+import com.campusmarket.demo.producto.ProductoService.ProductoDetalleResponse;
 import com.campusmarket.demo.producto.ProductoService.ProductoResponse;
 import com.campusmarket.demo.sesion.RequiereSesion;
 import com.campusmarket.demo.sesion.SesionInterceptor;
@@ -25,12 +26,12 @@ import java.util.List;
 public class ProductoController {
 
     public record ProductoRequest(
-            @NotBlank(message = "El título es obligatorio")
-            @Size(max = 150, message = "El título no puede superar 150 caracteres")
+            @NotBlank(message = "El tÃ­tulo es obligatorio")
+            @Size(max = 150, message = "El tÃ­tulo no puede superar 150 caracteres")
             String titulo,
-            @NotBlank(message = "La descripción es obligatoria")
+            @NotBlank(message = "La descripciÃ³n es obligatoria")
             String descripcion,
-            @NotNull(message = "La categoría es obligatoria")
+            @NotNull(message = "La categorÃ­a es obligatoria")
             Long categoriaId,
             @NotNull(message = "El precio es obligatorio")
             @DecimalMin(value = "0.01", message = "El precio debe ser mayor que cero")
@@ -69,9 +70,9 @@ public class ProductoController {
     }
 
     @GetMapping("/{id}")
-    public ProductoResponse detalle(@PathVariable Long id, HttpServletRequest req) {
+    public ProductoDetalleResponse detalle(@PathVariable Long id, HttpServletRequest req) {
         Usuario usuarioActual = (Usuario) req.getAttribute(SesionInterceptor.ATTR_USUARIO);
-        return servicio.obtenerPorId(id, usuarioActual);
+        return servicio.obtenerDetallePorId(id, usuarioActual);
     }
 
     @RequiereSesion
