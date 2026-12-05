@@ -9,7 +9,6 @@
 // - El botón "Estoy interesado" y la lista de interesados del mockup son de S3-T07 (E06).
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
-import { useAuth } from '@/stores/auth'
 import { obtenerDetalleProducto } from '@/services/productosService'
 import { formatearCOP } from '@/utils/descuentos'
 import { iniciales } from '@/utils/contactos'
@@ -26,7 +25,6 @@ import ListaInteresados from '@/components/ListaInteresados.vue'
 
 const route = useRoute()
 const router = useRouter()
-const { usuario } = useAuth()
 
 const estado = ref('cargando') // cargando | listo | no-encontrado | error
 const error = ref('')
@@ -34,7 +32,7 @@ const producto = ref(null)
 const fotoActual = ref(0)
 const fotosRotas = ref(new Set())
 
-const variante = computed(() => varianteDetalle(producto.value, usuario.value))
+const variante = computed(() => varianteDetalle(producto.value))
 const contactos = computed(() => contactosParaVista(producto.value))
 const contactoPrincipal = computed(() => contactos.value.find((c) => c.enlace) ?? null)
 const descuento = computed(() => porcentajeDescuento(producto.value))
@@ -88,14 +86,19 @@ async function cargar() {
 const avisoFlujo = ref('')
 
 async function refrescar() {
+  const id = route.params.id
   try {
-    producto.value = await obtenerDetalleProducto(route.params.id)
-  } catch {
-    // Si falla el refresco se deja lo que ya se ve; "Reintentar" sigue disponible desde cargar().
+    const detalle = await obtenerDetalleProducto(id)
+    if (route.params.id === id) producto.value = detalle
+  } catch (e) {
+    if (route.params.id !== id) return
+    error.value = mensajeErrorDetalle(e)
+    estado.value = 'error'
   }
 }
 
 async function alActualizar(info) {
+  if (info?.vendido && producto.value) producto.value.estado = 'VENDIDO'
   avisoFlujo.value = info?.mensaje || ''
   await refrescar()
 }
@@ -307,6 +310,7 @@ function volver() {
 
             <!-- S3-T07 · HU-12: el botón decide su visibilidad con esPropietario y estado del detalle -->
             <BotonInteres
+              v-if="producto.esPropietario === false && typeof producto.yaMostreInteres === 'boolean'"
               :producto-id="producto.id"
               :es-propietario="producto.esPropietario"
               :ya-mostre-interes="producto.yaMostreInteres"
