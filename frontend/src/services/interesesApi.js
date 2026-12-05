@@ -1,46 +1,34 @@
-// S3-T07 · Llamadas de interés (HU-12) y venta (HU-13).
-// La sesión va en la cookie HttpOnly CM_SESION: siempre credentials: 'include'.
-// Nunca se envía quién es el comprador/vendedor en el interés: sale de la sesión.
+// =====================================================================
+// S3-T07 · Servicio de interés (HU-12) y venta (HU-13).
+// Contratos: docs/api/intereses-contrato.yaml y docs/api/ventas-contrato.yaml
+//   POST /productos/{id}/intereses            (sin cuerpo)  -> 201 { id, productoId, fecha }
+//        · 403 VENDEDOR_NO_PUEDE_INTERESARSE · 409 INTERES_DUPLICADO · 409 PRODUCTO_NO_DISPONIBLE · 404
+//   GET  /productos/{id}/intereses            (solo el dueño) -> 200 { items, total }
+//   POST /productos/{id}/venta                { compradorId } (solo el dueño) -> 201 { ventaId, ... }
+//        · 409 PRODUCTO_YA_VENDIDO · 409 PRODUCTO_NO_DISPONIBLE · 422 COMPRADOR_SIN_INTERES
+//        · 422 COMPRADOR_INVALIDO · 404
+// El comprador del interés y el vendedor de la venta salen SIEMPRE de la sesión (cookie CM_SESION).
+// Los errores son ApiError (api.js): status + datos = { codigo, mensaje }.
+// =====================================================================
+import { peticion } from './api'
 
-const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
-
-/** Error con la forma del backend: { codigo?, mensaje } + status HTTP. */
-export class ApiError extends Error {
-  constructor(status, codigo, mensaje) {
-    super(mensaje || 'Error de red')
-    this.status = status
-    this.codigo = codigo ?? null
-  }
+/** Registra el interés del usuario en sesión. No lleva cuerpo. */
+export async function mostrarInteres(productoId) {
+  const { datos } = await peticion(`/productos/${productoId}/intereses`, { metodo: 'POST' })
+  return datos
 }
 
-async function pedir(ruta, opciones = {}) {
-  let resp
-  try {
-    resp = await fetch(`${BASE}${ruta}`, { credentials: 'include', ...opciones })
-  } catch {
-    throw new ApiError(0, 'RED', 'No se pudo conectar con el servidor.')
-  }
-  let cuerpo = null
-  try { cuerpo = await resp.json() } catch { /* 204 o sin cuerpo */ }
-  if (!resp.ok) throw new ApiError(resp.status, cuerpo?.codigo, cuerpo?.mensaje)
-  return cuerpo
+/** Interesados del producto (solo el dueño). Devuelve { items, total }. */
+export async function listarInteresados(productoId) {
+  const { datos } = await peticion(`/productos/${productoId}/intereses`)
+  return { items: Array.isArray(datos?.items) ? datos.items : [], total: datos?.total ?? 0 }
 }
 
-/** POST /productos/{id}/intereses (sin cuerpo) -> 201 { id, productoId, fecha } */
-export function mostrarInteres(productoId) {
-  return pedir(`/productos/${productoId}/intereses`, { method: 'POST' })
-}
-
-/** GET /productos/{id}/intereses (solo dueño) -> { items, total } */
-export function listarInteresados(productoId) {
-  return pedir(`/productos/${productoId}/intereses`)
-}
-
-/** POST /productos/{id}/venta { compradorId } -> 201 { ventaId, ... } */
-export function registrarVenta(productoId, compradorId) {
-  return pedir(`/productos/${productoId}/venta`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ compradorId })
+/** Cierra la venta con el comprador elegido de la lista. */
+export async function registrarVenta(productoId, compradorId) {
+  const { datos } = await peticion(`/productos/${productoId}/venta`, {
+    metodo: 'POST',
+    cuerpo: { compradorId },
   })
+  return datos
 }

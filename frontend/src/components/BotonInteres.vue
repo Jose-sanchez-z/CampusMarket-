@@ -1,14 +1,16 @@
 <script setup>
-// S3-T07 · HU-12. No decide quién es el vendedor: usa esPropietario / yaMostreInteres del detalle.
+// S3-T07 · HU-12. Botón "Me interesa".
+// No decide quién es el vendedor: usa esPropietario y yaMostreInteres del detalle (GET /productos/{id}).
+// Emite `actualizado` (con { mensaje? }) cuando la vista debe volver a pedir el detalle.
 import { ref, computed, watch } from 'vue'
-import { mostrarInteres } from '../services/interesesApi.js'
-import { puedeVerBotonInteres, resolverErrorInteres } from '../utils/intereses.js'
+import { mostrarInteres } from '@/services/interesesApi'
+import { puedeVerBotonInteres, resolverErrorInteres } from '@/utils/intereses'
 
 const props = defineProps({
   productoId: { type: [Number, String], required: true },
   esPropietario: { type: Boolean, default: false },
   yaMostreInteres: { type: Boolean, default: false },
-  estado: { type: String, default: '' }
+  estado: { type: String, default: '' },
 })
 const emit = defineEmits(['actualizado'])
 
@@ -21,18 +23,18 @@ watch(() => props.yaMostreInteres, (v) => { registrado.value = v })
 const visible = computed(() => puedeVerBotonInteres(props))
 
 async function onClick() {
-  if (enviando.value || registrado.value) return // evita doble clic
+  if (enviando.value || registrado.value) return // evita el doble clic
   enviando.value = true
   aviso.value = ''
   try {
     await mostrarInteres(props.productoId)
     registrado.value = true
-    emit('actualizado')
+    emit('actualizado', { mensaje: 'Registramos tu interés en este producto.' })
   } catch (err) {
     const r = resolverErrorInteres(err)
     if (r.registrado) registrado.value = true
-    aviso.value = r.aviso
-    if (r.refrescar) emit('actualizado')
+    if (r.refrescar) emit('actualizado', { mensaje: r.aviso })
+    else aviso.value = r.aviso
   } finally {
     enviando.value = false
   }
@@ -41,7 +43,7 @@ async function onClick() {
 
 <template>
   <div v-if="visible" class="boton-interes">
-    <button type="button" class="btn-interes" :disabled="registrado || enviando" @click="onClick">
+    <button type="button" class="btn-interes" :disabled="registrado || enviando" :aria-busy="enviando || undefined" @click="onClick">
       {{ registrado ? 'Ya mostraste interés' : enviando ? 'Enviando…' : 'Me interesa' }}
     </button>
     <p v-if="aviso" class="aviso" role="alert">{{ aviso }}</p>
@@ -49,6 +51,14 @@ async function onClick() {
 </template>
 
 <style scoped>
-.aviso { margin-top: .5rem; font-size: .9rem; color: #b45309; }
-.btn-interes:disabled { opacity: .6; cursor: not-allowed; }
+.boton-interes { margin-top: 0.75rem; }
+.btn-interes {
+  display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 48px;
+  padding: 0 1.25rem; border: 0; border-radius: 8px; font: 600 1rem inherit; font-family: inherit;
+  background: #eef0ff; color: var(--cm-primario, #1d5cff); cursor: pointer;
+}
+.btn-interes:hover:not(:disabled) { background: var(--cm-primario-suave, #dfe4ff); }
+.btn-interes:disabled { background: var(--cm-superficie-alta, #e6e8f6); color: var(--cm-texto-suave, #5b5f75); cursor: not-allowed; }
+.btn-interes:focus-visible { outline: 2px solid var(--cm-foco, #1d5cff); outline-offset: 2px; }
+.aviso { margin: 0.5rem 0 0; font-size: 0.88rem; color: #b3261e; }
 </style>
