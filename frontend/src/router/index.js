@@ -79,10 +79,25 @@ const routes = [
     meta: { publica: false, layout: 'publico', titulo: 'Catálogo' },
   },
   {
+    // S2-T06: categorías (solo con sesión iniciada).
+    path: '/categorias',
+    name: 'categorias',
+    component: () => import('@/views/CategoriasView.vue'),
+    meta: { publica: false, layout: 'publico', titulo: 'Categorías' },
+  },
+  {
     path: '/productos/nuevo',
     name: 'nuevo-producto',
     component: () => import('@/views/NuevoProductoView.vue'),
     meta: { publica: false, layout: 'publico', titulo: 'Publicar producto' },
+  },
+  {
+    // S3-T03 (HU-10): detalle del producto y contacto público del vendedor.
+    // El catálogo navega aquí con { name: 'detalle-producto', params: { id } }.
+    path: '/productos/:id(\\d+)',
+    name: 'detalle-producto',
+    component: () => import('@/views/DetalleProductoView.vue'),
+    meta: { publica: false, layout: 'publico', titulo: 'Detalle del producto' },
   },
   {
     // S2-T08 (HU-08): editar y retirar una publicación propia.
@@ -97,6 +112,14 @@ const routes = [
     name: 'perfil',
     component: () => import('@/views/PerfilView.vue'),
     meta: { publica: false, layout: 'publico', titulo: 'Mi perfil' },
+  },
+  {
+    // S3-T04 (HU-11): panel del vendedor para poner y quitar descuentos.
+    // Sin id abre la primera publicación propia; con id, esa publicación (solo si es del usuario).
+    path: '/panel-vendedor/:id(\\d+)?',
+    name: 'panel-vendedor',
+    component: () => import('@/views/PanelVendedorView.vue'),
+    meta: { publica: false, layout: 'publico', titulo: 'Panel del vendedor' },
   },
   {
     path: '/:pathMatch(.*)*',

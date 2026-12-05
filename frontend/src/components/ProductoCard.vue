@@ -1,91 +1,88 @@
 <script setup>
-// Tarjeta de producto (S2-T05), según HU-07_Catalogo.png.
+// Tarjeta de producto del catálogo, según los mockups "catalogo con filtro" (desktop y móvil).
+// El precio final ya viene calculado por el backend; aquí solo se da formato.
 import { computed } from 'vue'
 
-// S2-T08: si la publicación es del usuario en sesión (esMio) se muestran "Editar" y "Retirar".
-// Es solo interfaz: el backend valida de nuevo que el producto sea suyo (403 si no lo es).
-const props = defineProps({
-  producto: { type: Object, required: true },
-  esMio: { type: Boolean, default: false },
-})
-defineEmits(['contactar', 'retirar'])
+const props = defineProps({ producto: { type: Object, required: true } })
+defineEmits(['ver'])
 
-const CATEGORIAS = {
-  libros: { nombre: 'Libros y Apuntes', icono: '📚', calida: false },
-  tecnologia: { nombre: 'Tecnología', icono: '💻', calida: false },
-  accesorios: { nombre: 'Accesorios', icono: '🎒', calida: true },
-  snacks: { nombre: 'Snacks', icono: '🍪', calida: true },
-}
-
-const categoria = computed(
-  () => CATEGORIAS[props.producto.categoria] ?? {
-    nombre: props.producto.categoriaNombre || props.producto.categoria,
-    icono: '🛍️',
-    calida: false,
-  }
-)
-const precio = computed(
-  () =>
-    '$' +
-    new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0, useGrouping: 'always' }).format(props.producto.precio) +
-    ' COP'
-)
+const formato = (n) =>
+  '$' + new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0, useGrouping: 'always' }).format(n)
+const precioFinal = computed(() => formato(props.producto.precio))
+const precioBase = computed(() => formato(props.producto.precioBase))
 </script>
 
 <template>
-  <article class="tarjeta">
+  <article class="tarjeta" @click="$emit('ver', producto)">
     <div class="foto">
       <img v-if="producto.imagen" :src="producto.imagen" :alt="producto.titulo" loading="lazy" />
-      <span v-else class="icono" aria-hidden="true">{{ categoria.icono }}</span>
-      <span v-if="categoria.nombre" class="etiqueta" :class="{ calida: categoria.calida }">{{ categoria.nombre }}</span>
+      <span v-if="producto.descuento" class="dcto">-{{ producto.descuento }}%<span class="solo-pc"> DCTO</span></span>
     </div>
 
     <div class="cuerpo">
+      <p class="categoria">{{ producto.categoriaNombre }}</p>
       <h3>{{ producto.titulo }}</h3>
       <p v-if="producto.descripcion" class="detalle">{{ producto.descripcion }}</p>
-      <p class="precio">{{ precio }}</p>
-      <!-- El contacto con el vendedor se construye en el Sprint 3 -->
-      <div v-if="esMio" class="acciones-dueno">
-        <RouterLink :to="{ name: 'editar-producto', params: { id: producto.id } }" class="editar">Editar</RouterLink>
-        <button type="button" class="retirar" @click="$emit('retirar', producto)">Retirar</button>
+
+      <div class="pie">
+        <div class="precios">
+          <span v-if="producto.descuento" class="tachado">{{ precioBase }}<span class="solo-pc"> COP</span></span>
+          <span class="final">{{ precioFinal }} <span class="moneda">COP</span></span>
+        </div>
+        <button type="button" class="ver">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" /><circle cx="12" cy="12" r="3" />
+          </svg>
+          Ver
+        </button>
       </div>
-      <button v-else type="button" class="contactar" @click="$emit('contactar', producto)">
-        💬 Contactar vendedor
-      </button>
     </div>
   </article>
 </template>
 
 <style scoped>
 .tarjeta {
-  display: flex; flex-direction: column; overflow: hidden;
-  min-width: 0; background: var(--cm-superficie); border: 1px solid var(--cm-borde);
-  border-radius: var(--cm-radio-lg); box-shadow: var(--cm-sombra);
+  display: flex; flex-direction: column; overflow: hidden; cursor: pointer;
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px;
 }
-.foto {
-  position: relative; height: 192px; display: flex; align-items: center; justify-content: center;
-  background: var(--cm-campo); font-size: 3.5rem;
-}
+.foto { position: relative; height: 224px; background: var(--suave); }
 .foto img { width: 100%; height: 100%; object-fit: cover; }
-.etiqueta {
-  position: absolute; top: 12px; left: 12px; padding: 0.2rem 0.65rem; border-radius: 999px;
-  background: #e0e4ff; color: #0050cf; font-size: 0.72rem; font-weight: 600;
+.dcto {
+  position: absolute; top: 12px; left: 12px; padding: 0.15rem 0.5rem; border-radius: 6px;
+  background: #fff; border: 1px solid #f97316; color: #c2410c; font-size: 0.75rem; font-weight: 700;
 }
-.etiqueta.calida { background: #ffe1d4; color: #a34a1e; }
-.cuerpo { flex: 1; display: flex; flex-direction: column; gap: 0.35rem; padding: var(--cm-esp-md); overflow-wrap: anywhere; }
-h3 { margin: 0; font-size: 1.1rem; line-height: 1.3; }
-.detalle { margin: 0; font-size: 0.8rem; color: var(--cm-texto-suave); }
-.precio { margin: auto 0 0.5rem; padding-top: 0.75rem; font-size: 1.3rem; font-weight: 700; color: var(--cm-primario); }
-.contactar {
-  min-height: 44px; border: 0; border-radius: 8px; background: var(--cm-primario);
-  color: var(--cm-sobre-primario); font: inherit; font-weight: 600; cursor: pointer;
+.cuerpo { flex: 1; display: flex; flex-direction: column; gap: 0.35rem; padding: 1rem; }
+.categoria { margin: 0; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--primario); }
+h3 { margin: 0; font-size: 1.15rem; line-height: 1.25; }
+.detalle {
+  margin: 0; font-size: 0.85rem; color: var(--texto-suave);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.acciones-dueno { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-.editar, .retirar {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 8px;
-  font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
+.pie {
+  margin-top: auto; padding-top: 0.75rem; border-top: 1px solid var(--borde);
+  display: flex; justify-content: space-between; align-items: flex-end; gap: 0.5rem;
 }
-.editar { border: 0; background: var(--cm-primario); color: var(--cm-sobre-primario); }
-.retirar { border: 2px solid #b3261e; background: transparent; color: #b3261e; }
-.editar:focus-visible, .retirar:focus-visible { outline: 2px solid var(--cm-foco); outline-offset: 2px; }
+.precios { display: flex; flex-direction: column; }
+.tachado { font-size: 0.75rem; color: var(--texto-suave); text-decoration: line-through; }
+.final { font-size: 1.4rem; font-weight: 700; color: var(--primario); }
+.moneda { font-size: 0.8rem; font-weight: 500; color: var(--texto-suave); }
+.ver {
+  display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0 0.9rem;
+  border: 0; border-radius: 8px; background: var(--suave); color: var(--texto);
+  font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+}
+
+/* Celular (mockup móvil): sin descripción ni botón "Ver"; toda la tarjeta es el enlace */
+@media (max-width: 600px) {
+  .solo-pc { display: none; }
+  .foto { height: 144px; }
+  .cuerpo { padding: 0.75rem; }
+  h3 { font-size: 1rem; }
+  .detalle, .ver { display: none; }
+  .pie { border-top: 0; padding-top: 0.25rem; }
+  .precios { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0.35rem; }
+  .final { font-size: 1.3rem; }
+  .moneda { font-size: inherit; font-weight: 700; color: inherit; }
+  .tachado { order: 2; }
+}
 </style>
