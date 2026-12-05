@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verifica tu cuenta - CampusMarket</title>
+</head>
+<body style="margin:0;background-color:#f4f6f9;font-family:'Segoe UI',Tahoma,sans-serif;color:#1f2937">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f4f6f9">
+  <tr><td align="center" style="padding:32px 16px">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background-color:white;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.06)">
+      <tr><td align="center" bgcolor="#1e3a8a" style="background-image:linear-gradient(135deg,#1e3a8a,#2563eb);padding:28px 24px;color:white">
+        <h1 style="margin:0;font-size:24px">Campus<span style="color:#93c5fd">Market</span></h1>
+        <p style="margin:6px 0 0;font-size:13px">Tu mercado universitario de confianza</p>
+      </td></tr>
+      <tr><td style="padding:32px 28px">
+        <h2 style="margin:0 0 12px;font-size:20px;color:#111827">¡Hola, <span th:text="${nombre}"></span>! 👋</h2>
+        <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4b5563">Gracias por registrarte en <strong>CampusMarket</strong>. Para activar tu cuenta y empezar a comprar o publicar productos, ingresa el siguiente código de verificación en la aplicación.</p>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="table-layout:fixed;margin-bottom:24px">
+          <tr><td align="center" style="background-color:#eff6ff;border:2px dashed #3b82f6;border-radius:12px;padding:20px 16px">
+            <strong style="display:block;font-size:11px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px;color:#2563eb">Tu código de verificación</strong>
+            <div style="font-family:'Courier New',monospace;font-size:34px;font-weight:bold;letter-spacing:8px;color:#1e3a8a;word-break:break-all;user-select:all" th:text="${token}"></div>
+          </td></tr>
+        </table>
+        
+        <p style="text-align:center;font-size:13px;color:#6b7280">Este código vence en <strong><span th:text="${minutos}"></span> minutos</strong>.</p>
+        <p style="text-align:center;font-size:13px;color:#6b7280">Si no solicitaste crear esta cuenta, puedes ignorar este correo de forma segura.</p>
+      </td></tr>
+      <tr><td align="center" style="background-color:#f9fafb;padding:18px 24px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:12px">
+        © 2026 CampusMarket · Mensaje automático, por favor no respondas a este correo.
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

@@ -10,8 +10,8 @@ public class RecuperacionMailer {
         this.correo = correo;
     }
 
-    public void enviar(String destino, String token, long minutosVigencia) {
-        correo.enviar(destino, "Recuperación de contraseña", "Recupera tu contraseña",
+    public void enviar(String destino, String nombre, String token, long minutosVigencia) {
+        correo.enviar(destino, "Recuperación de contraseña", "recuperacion", nombre,
                 "Copia este token en CampusMarket para elegir una nueva contraseña.", token, minutosVigencia);
     }
 }
