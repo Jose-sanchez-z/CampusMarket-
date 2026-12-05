@@ -21,6 +21,8 @@ import {
   haceCuanto,
   mensajeErrorDetalle,
 } from '@/utils/detalleProducto'
+import BotonInteres from '@/components/BotonInteres.vue'
+import ListaInteresados from '@/components/ListaInteresados.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -80,7 +82,25 @@ async function cargar() {
   }
 }
 
-watch(() => route.params.id, (id) => id && cargar(), { immediate: true })
+// S3-T07: aviso del flujo interés → venta y refresco SIN esqueleto de carga.
+// BotonInteres y ListaInteresados emiten `actualizado` (con { mensaje? }): se vuelve a pedir el
+// detalle sin desmontar la pantalla, así el aviso (por ejemplo "El producto ya fue vendido") se lee.
+const avisoFlujo = ref('')
+
+async function refrescar() {
+  try {
+    producto.value = await obtenerDetalleProducto(route.params.id)
+  } catch {
+    // Si falla el refresco se deja lo que ya se ve; "Reintentar" sigue disponible desde cargar().
+  }
+}
+
+async function alActualizar(info) {
+  avisoFlujo.value = info?.mensaje || ''
+  await refrescar()
+}
+
+watch(() => route.params.id, (id) => { avisoFlujo.value = ''; if (id) cargar() }, { immediate: true })
 
 function volver() {
   if (window.history.state?.back) router.back()
@@ -105,6 +125,9 @@ function volver() {
       </ol>
       <span v-if="producto" class="insignia solo-pc" :class="insigniaEstado.clase">{{ insigniaEstado.texto }}</span>
     </nav>
+
+    <!-- S3-T07: resultado del flujo de interés y venta -->
+    <p v-if="avisoFlujo" class="aviso-flujo" role="status">{{ avisoFlujo }}</p>
 
     <!-- Cargando -->
     <div v-if="estado === 'cargando'" class="esqueleto" role="status" aria-live="polite">
@@ -252,6 +275,14 @@ function volver() {
                 Editar publicación
               </RouterLink>
             </div>
+
+            <!-- S3-T07 · HU-12/HU-13: interesados y confirmación de venta (solo el dueño, producto DISPONIBLE) -->
+            <ListaInteresados
+              :producto-id="producto.id"
+              :es-propietario="producto.esPropietario"
+              :estado="producto.estado"
+              @actualizado="alActualizar"
+            />
           </template>
 
           <!-- Comprador: contacto público (CA-10-01) o mensaje alternativo -->
@@ -273,6 +304,15 @@ function volver() {
                 <p>Por privacidad solo mostramos los medios de contacto que el vendedor marcó como públicos en su perfil.</p>
               </div>
             </div>
+
+            <!-- S3-T07 · HU-12: el botón decide su visibilidad con esPropietario y estado del detalle -->
+            <BotonInteres
+              :producto-id="producto.id"
+              :es-propietario="producto.esPropietario"
+              :ya-mostre-interes="producto.yaMostreInteres"
+              :estado="producto.estado"
+              @actualizado="alActualizar"
+            />
           </template>
 
           <hr />
@@ -465,4 +505,5 @@ hr { margin: 1.5rem 0; border: 0; border-top: 1px solid var(--cm-borde); }
   .vacio { margin: 1rem 0; padding: 2rem 1.25rem; }
   .vacio h1 { font-size: 1.35rem; }
 }
+.aviso-flujo { margin: 0 0 1rem; padding: 0.85rem 1rem; border-radius: 10px; background: #eef0fb; color: #2149a4; font-size: 0.9rem; font-weight: 500; }
 </style>
