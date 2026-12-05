@@ -2,6 +2,7 @@ package com.campusmarket.demo.catalogo;
 
 import com.campusmarket.demo.categoria.CategoriaController;
 import com.campusmarket.demo.producto.ProductoController;
+import com.campusmarket.demo.venta.VentaCalificacionController;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -14,7 +15,7 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import java.util.Map;
 
-@RestControllerAdvice(assignableTypes = {CategoriaController.class, ProductoController.class})
+@RestControllerAdvice(assignableTypes = {CategoriaController.class, ProductoController.class, VentaCalificacionController.class})
 public class CatalogoExceptionHandler {
 
     @ExceptionHandler(CatalogoException.class)
