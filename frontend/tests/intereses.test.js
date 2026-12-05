@@ -43,6 +43,7 @@ test('interés: error de red o desconocido deja el aviso en el botón', () => {
 
 test('venta: PRODUCTO_YA_VENDIDO comunica y refresca (CA-13-02)', () => {
   const r = resolverErrorVenta(err(409, 'PRODUCTO_YA_VENDIDO', 'El producto ya fue vendido'))
+  assert.equal(r.vendido, true)
   assert.equal(r.aviso, 'El producto ya fue vendido')
   assert.equal(r.refrescar, true)
 })

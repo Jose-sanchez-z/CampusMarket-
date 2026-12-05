@@ -60,7 +60,7 @@ export function resolverErrorVenta(err) {
   const { status, codigo, mensaje } = leer(err)
   if (status === 409 && codigo === 'PRODUCTO_YA_VENDIDO') {
     // CA-13-02: se comunica claramente y la pantalla se refresca sin romperse.
-    return { aviso: mensaje || 'Este producto ya fue vendido.', refrescar: true }
+    return { vendido: true, aviso: mensaje || 'Este producto ya fue vendido.', refrescar: true }
   }
   if (status === 409 && codigo === 'PRODUCTO_NO_DISPONIBLE') {
     return { aviso: mensaje || 'El producto no está disponible para la venta.', refrescar: true }

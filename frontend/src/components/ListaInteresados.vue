@@ -42,7 +42,7 @@ function textoContacto(c) {
 function alActualizar(info) {
   seleccionado.value = null
   emit('actualizado', info)
-  cargar()
+  if (!info?.vendido) cargar()
 }
 </script>
 

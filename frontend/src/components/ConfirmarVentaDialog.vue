@@ -27,10 +27,10 @@ async function confirmar() {
   aviso.value = ''
   try {
     await registrarVenta(props.productoId, props.comprador.id)
-    emit('actualizado', { mensaje: 'Venta registrada. El producto quedó como vendido.' })
+    emit('actualizado', { vendido: true, mensaje: 'Venta registrada. El producto quedó como vendido.' })
   } catch (err) {
     const r = resolverErrorVenta(err)
-    if (r.refrescar) emit('actualizado', { mensaje: r.aviso }) // la vista avisa y se refresca (CA-13-02)
+    if (r.refrescar) emit('actualizado', { vendido: r.vendido, mensaje: r.aviso }) // la vista avisa y se refresca (CA-13-02)
     else aviso.value = r.aviso
   } finally {
     enviando.value = false
