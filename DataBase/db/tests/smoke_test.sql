@@ -40,11 +40,16 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------
--- 1) Existencia de tablas
+-- 1) Existencia de tablas (Sprint 1 y Sprint 2)
 -- ---------------------------------------------------------------------
-SELECT pg_temp.afirmar('tabla usuarios existe',  to_regclass('public.usuarios') IS NOT NULL);
-SELECT pg_temp.afirmar('tabla tokens existe',    to_regclass('public.tokens')   IS NOT NULL);
-SELECT pg_temp.afirmar('tabla sesiones existe',  to_regclass('public.sesiones') IS NOT NULL);
+SELECT pg_temp.afirmar('tabla usuarios existe',            to_regclass('public.usuarios')            IS NOT NULL);
+SELECT pg_temp.afirmar('tabla tokens existe',              to_regclass('public.tokens')              IS NOT NULL);
+SELECT pg_temp.afirmar('tabla sesiones existe',            to_regclass('public.sesiones')            IS NOT NULL);
+SELECT pg_temp.afirmar('tabla tokens_recuperacion existe', to_regclass('public.tokens_recuperacion') IS NOT NULL);
+SELECT pg_temp.afirmar('tabla contactos existe',           to_regclass('public.contactos')           IS NOT NULL);
+SELECT pg_temp.afirmar('tabla categorias existe',          to_regclass('public.categorias')          IS NOT NULL);
+SELECT pg_temp.afirmar('tabla productos existe',           to_regclass('public.productos')           IS NOT NULL);
+SELECT pg_temp.afirmar('tabla imagenes existe',            to_regclass('public.imagenes')            IS NOT NULL);
 
 -- Para no chocar con datos sembrados, el test usa correos propios.
 -- ---------------------------------------------------------------------
@@ -173,6 +178,105 @@ SELECT pg_temp.afirmar('cascada: sin tokens ni sesiones huérfanos',
   (SELECT count(*) = 0 FROM tokens   WHERE usuario_id NOT IN (SELECT id FROM usuarios))
   AND
   (SELECT count(*) = 0 FROM sesiones WHERE usuario_id NOT IN (SELECT id FROM usuarios)));
+
+-- ---------------------------------------------------------------------
+-- 7) Restricciones, integridad y recuperación del Sprint 2 (S2-T14)
+-- ---------------------------------------------------------------------
+INSERT INTO usuarios (correo, nombre, password_hash, estado)
+VALUES ('smoke.s2@gmail.com', 'Smoke S2', '$2a$10$hashs2', 'ACTIVA');
+
+INSERT INTO categorias (nombre) VALUES ('CatSmokeS2');
+
+INSERT INTO productos (vendedor_id, categoria_id, titulo, descripcion, precio)
+SELECT u.id, c.id, 'Prod Smoke S2', 'Descripción válida S2', 15000.00
+  FROM usuarios u, categorias c
+ WHERE u.correo = 'smoke.s2@gmail.com' AND c.nombre = 'CatSmokeS2';
+
+INSERT INTO imagenes (producto_id, nombre_archivo, tipo_mime, tamano_bytes)
+SELECT p.id, 'smoke-s2-img.jpg', 'image/jpeg', 20480
+  FROM productos p WHERE p.titulo = 'Prod Smoke S2';
+
+-- (1) precio = 0 falla ck_productos_precio
+SELECT pg_temp.debe_fallar('S2 (1) precio = 0 falla ck_productos_precio',
+  $q$INSERT INTO productos (vendedor_id, categoria_id, titulo, descripcion, precio)
+     SELECT u.id, c.id, 'P0', 'Desc', 0
+       FROM usuarios u, categorias c
+      WHERE u.correo = 'smoke.s2@gmail.com' AND c.nombre = 'CatSmokeS2'$q$,
+  '23514');
+
+-- (2) estado inválido falla ck_productos_estado
+SELECT pg_temp.debe_fallar('S2 (2) estado inválido falla ck_productos_estado',
+  $q$INSERT INTO productos (vendedor_id, categoria_id, titulo, descripcion, precio, estado)
+     SELECT u.id, c.id, 'Pest', 'Desc', 1000, 'ELIMINADO'
+       FROM usuarios u, categorias c
+      WHERE u.correo = 'smoke.s2@gmail.com' AND c.nombre = 'CatSmokeS2'$q$,
+  '23514');
+
+-- (3) categoría duplicada por mayúsculas/minúsculas falla uq_categorias_nombre_ci
+SELECT pg_temp.debe_fallar('S2 (3) categoría duplicada case-insensitive falla uq_categorias_nombre_ci',
+  $q$INSERT INTO categorias (nombre) VALUES ('catsmokes2')$q$,
+  '23505');
+
+-- (4) borrar categoría con productos falla por RESTRICT (fk_productos_categoria)
+SELECT pg_temp.debe_fallar('S2 (4) borrar categoría con productos falla por RESTRICT',
+  $q$DELETE FROM categorias WHERE nombre = 'CatSmokeS2'$q$,
+  '23503');
+
+-- (4b) borrar vendedor con productos falla por RESTRICT (fk_productos_usuario en V4)
+SELECT pg_temp.debe_fallar('S2 (4b) borrar vendedor con productos falla por RESTRICT',
+  $q$DELETE FROM usuarios WHERE correo = 'smoke.s2@gmail.com'$q$,
+  '23503');
+
+-- (5) borrar producto elimina imágenes por CASCADE
+DELETE FROM productos WHERE titulo = 'Prod Smoke S2';
+SELECT pg_temp.afirmar('S2 (5) borrar producto elimina imágenes por CASCADE',
+  NOT EXISTS (SELECT 1 FROM imagenes WHERE nombre_archivo = 'smoke-s2-img.jpg'));
+
+-- (6) contacto con tipo inválido falla ck_contactos_tipo
+SELECT pg_temp.debe_fallar('S2 (6) contacto con tipo inválido falla ck_contactos_tipo',
+  $q$INSERT INTO contactos (usuario_id, tipo, valor)
+     SELECT id, 'FAX', '123456' FROM usuarios WHERE correo = 'smoke.s2@gmail.com'$q$,
+  '23514');
+
+-- (7) hash de token duplicado falla uq_tokens_rec_token_hash
+INSERT INTO tokens_recuperacion (usuario_id, token_hash, vencimiento)
+SELECT id, 'hash_smoke_duplicado_s2', now() + interval '15 minutes'
+  FROM usuarios WHERE correo = 'smoke.s2@gmail.com';
+
+SELECT pg_temp.debe_fallar('S2 (7) hash de token duplicado falla uq_tokens_rec_token_hash',
+  $q$INSERT INTO tokens_recuperacion (usuario_id, token_hash, vencimiento)
+     SELECT id, 'hash_smoke_duplicado_s2', now() + interval '15 minutes'
+       FROM usuarios WHERE correo = 'smoke.s2@gmail.com'$q$,
+  '23505');
+
+-- (8) imagen con tamaño 0 falla ck_imagenes_tamano
+INSERT INTO productos (vendedor_id, categoria_id, titulo, descripcion, precio)
+SELECT u.id, c.id, 'Prod Img Cero', 'Desc', 5000.00
+  FROM usuarios u, categorias c
+ WHERE u.correo = 'smoke.s2@gmail.com' AND c.nombre = 'CatSmokeS2';
+
+SELECT pg_temp.debe_fallar('S2 (8) imagen con tamaño 0 falla ck_imagenes_tamano',
+  $q$INSERT INTO imagenes (producto_id, nombre_archivo, tipo_mime, tamano_bytes)
+     SELECT id, 'img-cero.jpg', 'image/jpeg', 0
+       FROM productos WHERE titulo = 'Prod Img Cero'$q$,
+  '23514');
+
+-- Flujo de recuperación (HU-04): token usado no reutilizable + revocación de sesiones
+INSERT INTO sesiones (id, usuario_id, fecha_vencimiento)
+SELECT 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', id, now() + interval '7 days'
+  FROM usuarios WHERE correo = 'smoke.s2@gmail.com';
+
+UPDATE tokens_recuperacion SET usado = TRUE
+ WHERE token_hash = 'hash_smoke_duplicado_s2' AND NOT usado AND vencimiento > now();
+
+UPDATE sesiones SET revocada = TRUE
+ WHERE usuario_id = (SELECT id FROM usuarios WHERE correo = 'smoke.s2@gmail.com') AND NOT revocada;
+
+SELECT pg_temp.afirmar('S2 recuperación: token usado no reutilizable y sesiones revocadas',
+  NOT EXISTS (SELECT 1 FROM tokens_recuperacion
+               WHERE token_hash = 'hash_smoke_duplicado_s2' AND NOT usado AND vencimiento > now())
+  AND NOT EXISTS (SELECT 1 FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
+                   WHERE u.correo = 'smoke.s2@gmail.com' AND NOT s.revocada AND s.fecha_vencimiento > now()));
 
 ROLLBACK;
 \o

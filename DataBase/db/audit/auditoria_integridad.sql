@@ -136,12 +136,19 @@ hallazgos(severidad, chequeo, objeto, detalle) AS (
             ('ck_tokens_uso_coherente',     'usado <=> fecha_uso'),
             ('fk_sesiones_usuario',         'sesión pertenece a un usuario'),
             ('ck_sesiones_id_hash',         'id de sesión = SHA-256 hex')
-            -- Sprint 2 (descomentar cuando existan las tablas; ajustar nombres reales):
-            -- ,('uq_categorias_nombre',     'categoría única')
-            -- ,('ck_productos_precio',      'precio > 0')
-            -- ,('ck_productos_estado',      'estados válidos del producto')
-            -- ,('fk_productos_usuario',     'producto tiene dueño')
-            -- ,('fk_productos_categoria',   'producto tiene categoría')
+            -- Sprint 2 (S2-T13 y S2-T14):
+            ,('fk_tokens_rec_usuario',      'token de recuperación pertenece a un usuario')
+            ,('uq_tokens_rec_token_hash',   'hash de token de recuperación único')
+            ,('fk_contactos_usuario',       'contacto pertenece a un usuario')
+            ,('ck_contactos_tipo',          'tipo de contacto válido')
+            ,('uq_categorias_nombre',       'categoría única')
+            ,('ck_productos_precio',        'precio > 0')
+            ,('ck_productos_estado',        'estados válidos del producto')
+            ,('fk_productos_usuario',       'producto tiene dueño (ON DELETE RESTRICT)')
+            ,('fk_productos_categoria',     'producto tiene categoría (ON DELETE RESTRICT)')
+            ,('fk_imagenes_producto',       'imagen pertenece a un producto (ON DELETE CASCADE)')
+            ,('uq_imagenes_nombre_archivo', 'nombre de archivo de imagen único')
+            ,('ck_imagenes_tamano',         'tamaño de imagen > 0')
             -- Sprint 3:
             -- ,('ck_descuentos_porcentaje', 'rango del descuento')
             -- ,('uq_intereses_producto_comprador', 'un interés por comprador y producto')

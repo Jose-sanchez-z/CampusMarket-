@@ -1,9 +1,9 @@
-# Auditoría de integridad SQL — S4-T13 (E09)
+# Auditoría de integridad SQL — S2-T14 / S4-T13 (E09)
 
-**Estado: parte 1 de 2.** La herramienta de auditoría está lista y probada. Los resultados de este informe cubren
-**solo las tablas del Sprint 1** (`usuarios`, `tokens`, `sesiones`). Las tablas de los Sprints 2 y 3 (categorías,
-productos, imágenes, contactos, descuentos, intereses, ventas, calificaciones) todavía no existen, así que la
-auditoría completa y su cierre se hacen en el Sprint 4 (ver sección 5).
+**Estado: Sprint 1 y Sprint 2 auditados (0 ERROR, 0 AVISO).** Los resultados de este informe cubren las
+tablas de identidad del Sprint 1 (`usuarios`, `tokens`, `sesiones`) y las del Sprint 2 (`tokens_recuperacion`,
+`contactos`, `categorias`, `productos`, `imagenes`). Las tablas del Sprint 3 (`descuentos`, `intereses`,
+`ventas`, `calificaciones`) se incorporarán en el chequeo 10 y 11 cuando se ejecuten sus migraciones.
 
 ## 1. Cómo correrla
 
@@ -36,7 +36,7 @@ Se creó una tabla mal hecha a propósito (sin PK, `estado` sin CHECK, `precio` 
 `TIMESTAMP` sin zona, FK sin índice y sin nombre estándar), datos incoherentes y se borró la restricción
 `uq_usuarios_correo`. Resultado: **7 ERROR y 5 AVISO detectados, código de salida 1**. Después se restauró la base.
 
-## 4. Resultado sobre el esquema del Sprint 1 (con datos de prueba cargados)
+## 4. Resultado sobre el esquema de Sprint 1 y Sprint 2 (con V1–V4 y datos de prueba)
 
 **0 ERROR, 0 AVISO. Auditoría superada.**
 
@@ -45,10 +45,40 @@ Se creó una tabla mal hecha a propósito (sin PK, `estado` sin CHECK, `precio` 
 | `usuarios` | `usuarios_pkey (id)` | — | `uq_usuarios_correo (correo)` | 5: formato de correo, correo en minúsculas, estado, nombre no vacío, rol |
 | `tokens` | `tokens_pkey (id)` | `fk_tokens_usuario → usuarios` | — | 4: intentos ≥ 0, tipo válido, `usado ⇔ fecha_uso`, vencimiento > creación |
 | `sesiones` | `sesiones_pkey (id)` | `fk_sesiones_usuario → usuarios` | — | 2: `id` = SHA-256 hex, vencimiento > creación |
+| `tokens_recuperacion` | `tokens_recuperacion_pkey (id)` | `fk_tokens_rec_usuario → usuarios (CASCADE)` | `uq_tokens_rec_token_hash` | 1: vencimiento > creación |
+| `contactos` | `contactos_pkey (id)` | `fk_contactos_usuario → usuarios (CASCADE)` | — | 2: `tipo` válido, `valor` no vacío |
+| `categorias` | `categorias_pkey (id)` | — | `uq_categorias_nombre` (+ índice `uq_categorias_nombre_ci`) | 1: `nombre` no vacío |
+| `productos` | `productos_pkey (id)` | `fk_productos_usuario (RESTRICT)`, `fk_productos_categoria (RESTRICT)` | — | 4: título/descripción no vacíos, `precio > 0`, `estado` válido |
+| `imagenes` | `imagenes_pkey (id)` | `fk_imagenes_producto → productos (CASCADE)` | `uq_imagenes_nombre_archivo` | 3: nombre/MIME no vacíos, `tamano_bytes > 0` |
 
-**Reglas `ON DELETE`:** `tokens.fk_tokens_usuario` y `sesiones.fk_sesiones_usuario` son `CASCADE`.
-Es intencional: al borrar un usuario, sus tokens y sesiones no deben quedar huérfanos.
-(Más adelante, para categorías con productos y productos con venta, se usará `RESTRICT`: S2-T14 lo exige.)
+**Reglas `ON DELETE` verificadas (V4):**
+- `productos.fk_productos_categoria` → `ON DELETE RESTRICT` (impide borrar categoría con productos).
+- `productos.fk_productos_usuario` → `ON DELETE RESTRICT` (actualizado en `V4__integridad_sprint2.sql`; impide borrar usuario con productos).
+- `imagenes.fk_imagenes_producto` → `ON DELETE CASCADE` (al borrar un producto, se eliminan sus imágenes).
+
+**Salida de consola (`./DataBase/scripts/auditar.sh`):**
+```text
+SEVERIDAD | CHEQUEO | OBJETO | DETALLE
+----------------------------------------
+INFO | 08_FK_ON_DELETE | contactos.fk_contactos_usuario | ON DELETE CASCADE -> usuarios
+INFO | 08_FK_ON_DELETE | imagenes.fk_imagenes_producto | ON DELETE CASCADE -> productos
+INFO | 08_FK_ON_DELETE | productos.fk_productos_categoria | ON DELETE RESTRICT -> categorias
+INFO | 08_FK_ON_DELETE | productos.fk_productos_usuario | ON DELETE RESTRICT -> usuarios
+INFO | 08_FK_ON_DELETE | sesiones.fk_sesiones_usuario | ON DELETE CASCADE -> usuarios
+INFO | 08_FK_ON_DELETE | tokens.fk_tokens_usuario | ON DELETE CASCADE -> usuarios
+INFO | 08_FK_ON_DELETE | tokens_recuperacion.fk_tokens_rec_usuario | ON DELETE CASCADE -> usuarios
+INFO | 09_TABLA | categorias | 1 PK, 0 FK, 1 UNIQUE, 1 CHECK
+INFO | 09_TABLA | contactos | 1 PK, 1 FK, 0 UNIQUE, 2 CHECK
+INFO | 09_TABLA | imagenes | 1 PK, 1 FK, 1 UNIQUE, 3 CHECK
+INFO | 09_TABLA | productos | 1 PK, 2 FK, 0 UNIQUE, 4 CHECK
+INFO | 09_TABLA | sesiones | 1 PK, 1 FK, 0 UNIQUE, 2 CHECK
+INFO | 09_TABLA | tokens | 1 PK, 1 FK, 0 UNIQUE, 4 CHECK
+INFO | 09_TABLA | tokens_recuperacion | 1 PK, 1 FK, 1 UNIQUE, 1 CHECK
+INFO | 09_TABLA | usuarios | 1 PK, 0 FK, 1 UNIQUE, 5 CHECK
+----------------------------------------
+Resumen: 0 ERROR, 0 AVISO
+AUDITORÍA SUPERADA (sin ERROR).
+```
 
 **Hallazgos y decisiones del Sprint 1**
 1. `ck_sesiones_rev_coherente` (V1) rechazaba el logout del backend, que solo marca `revocada = true`. Se eliminó
