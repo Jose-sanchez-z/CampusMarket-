@@ -73,6 +73,7 @@ h3 { margin: 0; font-size: 1.15rem; line-height: 1.25; }
 }
 
 /* Celular (mockup móvil): sin descripción ni botón "Ver"; toda la tarjeta es el enlace */
+h3, .detalle { overflow-wrap: anywhere; }
 @media (max-width: 600px) {
   .solo-pc { display: none; }
   .foto { height: 144px; }

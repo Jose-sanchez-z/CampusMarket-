@@ -146,7 +146,7 @@ defineExpose({ enfocar: () => entrada.value?.focus() })
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M13.013 3H2l8 9.46V19l4 2v-8.54l.9-1.055" /><path d="m22 3-5 5" /><path d="m17 3 5 5" />
         </svg>
-        <span class="solo-pc">Limpiar</span><span class="solo-cel">Limpiar filtros</span>
+       Limpiar filtros
       </button>
 
       <button type="submit" class="boton-aplicar">
@@ -188,7 +188,7 @@ defineExpose({ enfocar: () => entrada.value?.focus() })
 .etiqueta-cel { display: none; }
 .caja { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; padding: 0 0.8rem; border-radius: 10px; background: var(--suave); color: var(--texto-suave); }
 .caja input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; color: var(--texto); }
-.borrar { display: none; width: 28px; height: 28px; border: 0; border-radius: 50%; background: #fff; color: var(--texto); font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.borrar { display: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #fff; color: var(--texto); font-size: 1.1rem; line-height: 1; cursor: pointer; }
 select {
   width: 100%; min-height: 44px; padding: 0 0.8rem; border: 1px solid var(--borde); border-radius: 10px;
   background: #fff; color: var(--texto); font: inherit;
@@ -202,7 +202,7 @@ select {
 
 .boton-limpiar, .boton-aplicar {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 44px;
-  padding: 0 1rem; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer;
+  padding: 0 1rem; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap;
 }
 .boton-limpiar { border: 1px solid var(--borde); background: #fff; color: var(--texto); }
 .boton-aplicar { border: 0; background: var(--primario); color: #fff; }
@@ -212,12 +212,13 @@ select {
 .chip-activo {
   display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.7rem; border: 1px solid var(--borde);
   border-radius: 999px; background: #fff; color: var(--texto); font: inherit; font-size: 0.8rem; cursor: pointer;
+  max-width: 100%; overflow-wrap: anywhere; text-align: left;
 }
 .limpiar-cel { display: none; }
 .solo-cel { display: none; }
 
-/* Tablet: la búsqueda ocupa una fila y el resto otra */
-@media (max-width: 1000px) {
+/* Tablet y desktop angosto: la búsqueda ocupa una fila y el resto otra */
+@media (max-width: 1100px) {
   .fila {
     grid-template-columns: 1fr 1.4fr auto auto;
     grid-template-areas: 'busqueda busqueda busqueda busqueda' 'categoria precios limpiar aplicar';
@@ -233,11 +234,11 @@ select {
   .etiqueta, .categoria-pc, .boton-aplicar { display: none; }
   .etiqueta-cel { display: block; margin-bottom: 0.25rem; font-size: 0.75rem; font-weight: 700; color: var(--texto); }
   .caja { background: #fff; }
-  .borrar { display: inline-block; }
+  .borrar { display: inline-flex; align-items: center; justify-content: center; }
   .chips-categoria { display: flex; gap: 0.5rem; overflow-x: auto; }
   .chip { flex: none; min-height: 36px; padding: 0 0.9rem; border: 0; border-radius: 999px; background: #fff; color: var(--texto); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
   .chip.activo { background: var(--primario); color: #fff; }
-  .boton-limpiar { border: 0; background: #e4e6f5; }
+  .boton-limpiar { border: 0; background: #e4e6f5; padding: 0 0.75rem; font-size: 0.85rem; }
 
   .activos { display: none; }
   /* Sin resultados: solo búsqueda y filtros activos, como en el mockup */
@@ -247,5 +248,11 @@ select {
   .compacto .etiqueta-activos { display: none; }
   .compacto .chip-activo { border: 0; background: #dfe3fb; font-weight: 700; font-size: 0.75rem; }
   .compacto .limpiar-cel { display: inline-block; border: 0; background: transparent; color: var(--primario); font: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+}
+
+/* Celulares muy angostos (360 px): el botón pasa a su propia fila para no apretar los precios */
+@media (max-width: 400px) {
+  .fila { grid-template-columns: 1fr; grid-template-areas: 'busqueda' 'chips' 'precios' 'limpiar'; }
+  .compacto .fila { grid-template-areas: 'busqueda'; }
 }
 </style>
