@@ -290,12 +290,21 @@ function volver() {
 
           <!-- Comprador: contacto público (CA-10-01) o mensaje alternativo -->
           <template v-else>
+            <!-- S3-T07 · HU-12: el botón decide su visibilidad con esPropietario y estado del detalle -->
+            <BotonInteres
+              v-if="producto.esPropietario === false && typeof producto.yaMostreInteres === 'boolean'"
+              :producto-id="producto.id"
+              :es-propietario="producto.esPropietario"
+              :ya-mostre-interes="producto.yaMostreInteres"
+              :estado="producto.estado"
+              @actualizado="alActualizar"
+            />
             <a
               v-if="contactoPrincipal"
               :href="contactoPrincipal.enlace"
               target="_blank"
               rel="noopener noreferrer"
-              class="btn primario ancho"
+              class="btn suave ancho"
             >
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg>
               {{ contactoPrincipal.boton }}
@@ -308,15 +317,9 @@ function volver() {
               </div>
             </div>
 
-            <!-- S3-T07 · HU-12: el botón decide su visibilidad con esPropietario y estado del detalle -->
-            <BotonInteres
-              v-if="producto.esPropietario === false && typeof producto.yaMostreInteres === 'boolean'"
-              :producto-id="producto.id"
-              :es-propietario="producto.esPropietario"
-              :ya-mostre-interes="producto.yaMostreInteres"
-              :estado="producto.estado"
-              @actualizado="alActualizar"
-            />
+            <p v-if="producto.estado === 'DISPONIBLE' && producto.esPropietario === false && typeof producto.yaMostreInteres === 'boolean'" class="nota">
+              Al pulsar «Estoy interesado», el vendedor verá tu solicitud en su lista de interesados para coordinar la entrega.
+            </p>
           </template>
 
           <hr />

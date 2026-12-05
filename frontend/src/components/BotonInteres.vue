@@ -44,20 +44,21 @@ async function onClick() {
 <template>
   <div v-if="visible" class="boton-interes">
     <button type="button" class="btn-interes" :disabled="registrado || enviando" :aria-busy="enviando || undefined" @click="onClick">
-      {{ registrado ? 'Ya mostraste interés' : enviando ? 'Enviando…' : 'Me interesa' }}
+      <span aria-hidden="true">★</span>
+      {{ registrado ? 'Ya mostraste interés' : enviando ? 'Enviando…' : 'Estoy interesado' }}
     </button>
     <p v-if="aviso" class="aviso" role="alert">{{ aviso }}</p>
   </div>
 </template>
 
 <style scoped>
-.boton-interes { margin-top: 0.75rem; }
+.boton-interes { margin-bottom: 0.5rem; }
 .btn-interes {
   display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 48px;
-  padding: 0 1.25rem; border: 0; border-radius: 8px; font: 600 1rem inherit; font-family: inherit;
-  background: #eef0ff; color: var(--cm-primario, #1d5cff); cursor: pointer;
+  padding: 0 1.25rem; border: 0; border-radius: 8px; font: inherit; font-weight: 600; gap: 0.5rem;
+  background: var(--cm-primario, #0050d4); color: var(--cm-sobre-primario, white); cursor: pointer;
 }
-.btn-interes:hover:not(:disabled) { background: var(--cm-primario-suave, #dfe4ff); }
+.btn-interes:hover:not(:disabled) { background: var(--cm-primario-hover, #0043b3); }
 .btn-interes:disabled { background: var(--cm-superficie-alta, #e6e8f6); color: var(--cm-texto-suave, #5b5f75); cursor: not-allowed; }
 .btn-interes:focus-visible { outline: 2px solid var(--cm-foco, #1d5cff); outline-offset: 2px; }
 .aviso { margin: 0.5rem 0 0; font-size: 0.88rem; color: #b3261e; }
