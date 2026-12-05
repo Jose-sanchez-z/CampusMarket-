@@ -112,6 +112,6 @@ public class VerificacionService {
                 RegistroService.hash(token),
                 Instant.now().plus(minutosVigencia, ChronoUnit.MINUTES)));
 
-        email.enviarToken(correo, token, minutosVigencia);
+        email.enviarToken(correo, u.getNombre(), token, minutosVigencia);
     }
 }
