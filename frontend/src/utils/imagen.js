@@ -1,11 +1,10 @@
-// S2-T08 · Validación de imagen en el cliente (HU-07).
-// Es solo comodidad: el backend vuelve a validar tipo, firma del archivo y tamaño
-// (ImagenStorageService: JPG/PNG/WEBP, máximo 5 MB; si se pasa del límite de Spring responde 413).
+// S2-T08 · Constantes y validación de imagen, centralizadas (plan de correcciones, sección 8).
+// Es solo comodidad en el cliente: el backend vuelve a validar tipo, firma del archivo y tamaño
+// (ImagenStorageService: JPG/PNG/WEBP, máximo 5 MB; si pasa el límite de Spring responde 413).
 
-export const TIPOS_IMAGEN = ['image/jpeg', 'image/png', 'image/webp']
-export const MAX_IMAGEN_MB = 5
-export const MAX_IMAGEN_BYTES = MAX_IMAGEN_MB * 1024 * 1024
 export const MAX_IMAGENES_POR_PRODUCTO = 5
+export const MAX_BYTES_IMAGEN = 5 * 1024 * 1024
+export const TIPOS_IMAGEN_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp']
 
 /**
  * @param {{ size: number, type: string } | null | undefined} archivo
@@ -13,8 +12,10 @@ export const MAX_IMAGENES_POR_PRODUCTO = 5
  */
 export function validarImagen(archivo) {
   if (!archivo) return 'Selecciona una imagen.'
-  if (archivo.size > MAX_IMAGEN_BYTES) return `La imagen no puede superar los ${MAX_IMAGEN_MB} MB.`
-  if (!archivo.size || !TIPOS_IMAGEN.includes(archivo.type)) {
+  if (archivo.size > MAX_BYTES_IMAGEN) {
+    return `La imagen no puede superar los ${MAX_BYTES_IMAGEN / (1024 * 1024)} MB.`
+  }
+  if (!archivo.size || !TIPOS_IMAGEN_PERMITIDOS.includes(archivo.type)) {
     return 'Selecciona una imagen válida en formato JPG, PNG o WEBP.'
   }
   return ''

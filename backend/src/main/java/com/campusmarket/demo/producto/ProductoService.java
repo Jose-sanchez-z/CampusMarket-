@@ -11,7 +11,7 @@ import com.campusmarket.demo.sesion.Usuario;
 import com.campusmarket.demo.sesion.UsuarioRepository;
 import com.campusmarket.demo.venta.Calificacion;
 import com.campusmarket.demo.venta.CalificacionRepository;
-import com.campusmarket.demo.venta.InteresRepository;
+import com.campusmarket.demo.interes.InteresRepository;
 import com.campusmarket.demo.venta.Venta;
 import com.campusmarket.demo.venta.VentaRepository;
 import org.springframework.stereotype.Service;
@@ -168,7 +168,6 @@ public class ProductoService {
         producto.setPrecio(precioValido);
         return enriquecerLista(List.of(productos.save(producto))).get(0);
     }
-
     @Transactional
     public ProductoResponse cambiarEstado(Long productoId, Usuario vendedor, String nuevoEstadoRaw) {
         Producto producto = verificarPropietario(productoId, vendedor);
