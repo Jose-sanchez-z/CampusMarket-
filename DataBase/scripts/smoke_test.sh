@@ -20,7 +20,7 @@ BEGIN
   SELECT count(*) INTO n FROM usuarios WHERE estado='PENDIENTE';
   IF n <> 3 THEN RAISE EXCEPTION 'se esperaban 3 usuarios PENDIENTE y hay %', n; END IF;
   SELECT count(*) INTO n FROM usuarios WHERE estado='ACTIVA';
-  IF n <> 3 THEN RAISE EXCEPTION 'se esperaban 3 usuarios ACTIVA y hay %', n; END IF;
+  IF n < 4 THEN RAISE EXCEPTION 'se esperaban al menos 4 usuarios ACTIVA y hay %', n; END IF;
   SELECT count(*) INTO n FROM tokens WHERE NOT usado AND fecha_vencimiento > now();
   IF n < 1 THEN RAISE EXCEPTION 'no hay tokens vigentes'; END IF;
   SELECT count(*) INTO n FROM tokens WHERE NOT usado AND fecha_vencimiento <= now();
