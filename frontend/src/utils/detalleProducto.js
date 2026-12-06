@@ -104,14 +104,9 @@ export function ahorro(producto) {
  *  - 'retirado': INACTIVO (solo lo ve el dueño o un admin; el resto recibe 404).
  *  - 'disponible': vista normal del comprador.
  */
-export function varianteDetalle(producto, usuario) {
+export function varianteDetalle(producto) {
   if (!producto) return null
-  // El backend (S3-T12) ya envía esPropietario; si no llega, se compara vendedorId con el usuario en sesión.
-  const esDueno =
-    typeof producto.esPropietario === 'boolean'
-      ? producto.esPropietario
-      : usuario?.id != null && producto.vendedorId != null && Number(usuario.id) === Number(producto.vendedorId)
-  if (esDueno) return 'propietario'
+  if (producto.esPropietario === true) return 'propietario'
   if (producto.estado === ESTADO_VENDIDO) return 'vendido'
   if (producto.estado === ESTADO_INACTIVO) return 'retirado'
   return 'disponible'

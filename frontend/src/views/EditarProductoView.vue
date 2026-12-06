@@ -14,7 +14,12 @@ import {
   subirImagenProducto,
   eliminarImagenProducto,
 } from '@/services/productosApi'
-import { validarImagen, TIPOS_IMAGEN, MAX_IMAGEN_MB, MAX_IMAGENES_POR_PRODUCTO } from '@/utils/imagen'
+import {
+  validarImagen,
+  TIPOS_IMAGEN_PERMITIDOS,
+  MAX_BYTES_IMAGEN,
+  MAX_IMAGENES_POR_PRODUCTO,
+} from '@/utils/imagen'
 import { esPropietario } from '@/utils/productos'
 import ConfirmarDialogo from '@/components/ConfirmarDialogo.vue'
 
@@ -153,6 +158,9 @@ const subiendoImagen = ref(false)
 const quitandoId = ref(null)
 const selectorImagen = ref(null)
 const cupoLleno = computed(() => imagenes.value.length >= MAX_IMAGENES_POR_PRODUCTO)
+const MAX_MB = MAX_BYTES_IMAGEN / (1024 * 1024)
+// El producto debe conservar al menos 1 imagen: con una sola, no se puede quitar (el backend responde 422).
+const ultimaImagen = computed(() => imagenes.value.length <= 1)
 
 const urlImagen = (img) => API_URL + img.url
 
@@ -184,7 +192,7 @@ function elegirImagen(evento) {
 
 // 413 (límite de tamaño de Spring) y 422 (tipo o contenido no permitido) llegan con { mensaje }.
 function mensajeImagen(e) {
-  if (e.status === 413 && !e.datos?.mensaje) return `La imagen supera el tamaño máximo permitido (${MAX_IMAGEN_MB} MB).`
+  if (e.status === 413 && !e.datos?.mensaje) return `La imagen supera el tamaño máximo permitido (${MAX_MB} MB).`
   return e.message
 }
 
@@ -324,18 +332,22 @@ async function confirmarRetiro() {
         <ul v-if="imagenes.length" class="miniaturas">
           <li v-for="img in imagenes" :key="img.id">
             <img :src="urlImagen(img)" alt="Foto de la publicación" />
-            <button type="button" class="btn chico" :disabled="quitandoId !== null || esVendido"
+            <button type="button" class="btn chico" :disabled="quitandoId !== null || esVendido || ultimaImagen"
+                    :aria-describedby="ultimaImagen ? 'ayuda-ultima-imagen' : undefined"
                     @click="quitarImagen(img)">
               {{ quitandoId === img.id ? 'Quitando…' : 'Quitar' }}
             </button>
           </li>
         </ul>
-        <p v-else class="ayuda">Esta publicación todavía no tiene fotos.</p>
+        <p v-if="imagenes.length && ultimaImagen" id="ayuda-ultima-imagen" class="ayuda">
+          El producto debe conservar al menos 1 imagen
+        </p>
+        <p v-else-if="!imagenes.length" class="ayuda">Esta publicación todavía no tiene fotos.</p>
 
         <div v-if="!esVendido" class="campo">
-          <input id="imagen" ref="selectorImagen" type="file" :accept="TIPOS_IMAGEN.join(',')" hidden
+          <input id="imagen" ref="selectorImagen" type="file" :accept="TIPOS_IMAGEN_PERMITIDOS.join(',')" hidden
                  :disabled="subiendoImagen || cupoLleno" @change="elegirImagen" />
-          <p id="imagen-formatos" class="ayuda">JPG, PNG o WEBP · Máximo {{ MAX_IMAGEN_MB }} MB · Hasta {{ MAX_IMAGENES_POR_PRODUCTO }} fotos</p>
+          <p id="imagen-formatos" class="ayuda">JPG, PNG o WEBP · Máximo {{ MAX_MB }} MB · Hasta {{ MAX_IMAGENES_POR_PRODUCTO }} fotos</p>
           <button type="button" class="zona-imagen" :class="{ mal: errorImagen }"
                   :disabled="subiendoImagen || cupoLleno"
                   :aria-describedby="errorImagen ? 'imagen-formatos imagen-error' : 'imagen-formatos'"
