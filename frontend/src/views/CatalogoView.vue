@@ -230,10 +230,10 @@ h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2rem); }
 .sello span { font-size: 0.75rem; color: var(--texto-suave); }
 
 .conteo { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 1rem; font-size: 1.15rem; font-weight: 700; }
-.punto-azul { width: 10px; height: 10px; border-radius: 50%; background: var(--primario); }
+.punto-azul { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--primario); }
 .solo-cel { display: none; }
 
-.cuadricula { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+.cuadricula { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
 .esqueleto { height: 400px; border-radius: 12px; background: var(--suave); animation: pulso 1.2s ease-in-out infinite; }
 @keyframes pulso { 50% { opacity: 0.5; } }
 
@@ -251,7 +251,7 @@ h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2rem); }
 }
 .ilustracion { width: 92px; height: 92px; border-radius: 16px; margin-bottom: 1.25rem; }
 .icono-error { background: #fddcd9; color: #8e1b1b; }
-h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
+h2 { margin: 0 0 0.5rem; font-size: 1.25rem; overflow-wrap: anywhere; }
 .acciones { display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap; }
 .boton {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; padding: 0 1.5rem;
@@ -260,8 +260,9 @@ h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
 .boton.secundario { background: var(--suave); color: var(--texto); }
 .vacio-cel { display: none; }
 
+/* Tablet */
 @media (max-width: 1000px) {
-  .cuadricula { grid-template-columns: repeat(2, 1fr); }
+  .cuadricula { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Celular */
@@ -271,6 +272,8 @@ h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
   .solo-cel { display: inline; }
   .conteo { font-size: 0.9rem; font-weight: 500; color: var(--texto-suave); }
   .cuadricula { gap: 0.75rem; }
+  .esqueleto { height: 300px; }
+  .aviso { margin: 1rem 0 2rem; padding: 1.5rem 1.25rem; }
   .vacio-pc { display: none; }
   .vacio-cel { display: block; padding: 1.5rem 1.25rem 1.75rem; text-align: center; background: #eef0ff; border-radius: 16px; }
   .vacio-cel h2 { font-size: 1.35rem; }
