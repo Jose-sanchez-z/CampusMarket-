@@ -1,3 +1,4 @@
+<script setup>
 // S3-T03 · Vista detalle y acceso a contacto público (HU-10), según
 // "detalle del producto(desktop).png", "detalle de producto(movil).png" y las
 // "variantes de detalle" (desktop y móvil) de Diseno/Sprint3.
