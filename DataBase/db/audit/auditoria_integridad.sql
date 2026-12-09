@@ -199,6 +199,11 @@ hallazgos(severidad, chequeo, objeto, detalle) AS (
     FROM ventas v
     JOIN productos p ON p.id = v.producto_id
    WHERE p.estado <> 'VENDIDO'
+  UNION ALL
+  SELECT 'ERROR', '11_DATOS_DESCUENTO_EN_VENDIDO', 'producto ' || p.id, 'Descuento sobre producto en estado VENDIDO'
+    FROM descuentos d
+    JOIN productos p ON p.id = d.producto_id
+   WHERE p.estado = 'VENDIDO'
 )
 SELECT severidad, chequeo, objeto, detalle
   FROM hallazgos

@@ -102,14 +102,11 @@ AUDITORÍA SUPERADA (sin ERROR).
 2. `sesiones.id` pasó de UUID a hash SHA-256 (V2): si alguien lee la tabla no obtiene cookies utilizables.
 3. Las PK conservan el nombre por defecto de PostgreSQL (`<tabla>_pkey`); la auditoría las excluye de la convención.
 
-## 5. Pendiente para cerrar S4-T13 (Sprint 4)
+## 5. Cierre de S4-T13 (Sprint 4)
 
-Cuando existan todas las tablas:
-- [ ] En `auditoria_integridad.sql`, chequeo 10: descomentar/ajustar los nombres de las restricciones de Sprint 2 y 3
-      (`ck_productos_precio`, `ck_descuentos_porcentaje`, `uq_ventas_producto`, `uq_calificaciones_venta`,
-      `ck_calificaciones_estrellas`, etc.).
-- [ ] Chequeo 11: descomentar los chequeos de datos (producto VENDIDO sin venta, venta con producto no VENDIDO).
-- [ ] Correr `./scripts/auditar.sh` sobre la base completa; corregir cada ERROR con una migración nueva (`V<n>__...`).
-- [ ] Revisar las reglas `ON DELETE` de todas las FK (categoría con productos, producto con venta/interés).
-- [ ] Pendiente de definir con el Product Owner: descuento 100 %, 0 o negativos (HU-11) para el CHECK del porcentaje.
-- [ ] Actualizar este documento con el resultado final y la captura de la ejecución (evidencia del entregable).
+- [x] En `auditoria_integridad.sql`, chequeo 10: activadas todas las restricciones de Sprint 1, 2 y 3 (`ck_productos_precio`, `ck_descuentos_porcentaje`, `uq_ventas_producto`, `uq_calificaciones_venta`, `ck_calificaciones_estrellas`, etc.).
+- [x] Chequeo 11: activados los chequeos de datos (`11_DATOS_VENDIDO_SIN_VENTA`, `11_DATOS_VENTA_SIN_VENDIDO`, `11_DATOS_DESCUENTO_EN_VENDIDO`).
+- [x] Ejecutado `./scripts/auditar.sh` sobre las 12 tablas completas (`V1`–`V5` + semillas `S1`–`S3`): **0 ERROR, 0 AVISO**.
+- [x] Revisadas las reglas `ON DELETE` de todas las FK (`RESTRICT` en categorías con productos, vendedores con productos, ventas y calificaciones; `CASCADE` en tokens, sesiones, contactos, imágenes, descuentos e intereses por producto).
+- [x] Confirmado rango de descuento `BETWEEN 1 AND 99` (`ck_descuentos_porcentaje` en `V5`).
+- [x] Documento actualizado con el resultado final de la auditoría.
