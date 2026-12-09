@@ -50,6 +50,10 @@ SELECT pg_temp.afirmar('tabla contactos existe',           to_regclass('public.c
 SELECT pg_temp.afirmar('tabla categorias existe',          to_regclass('public.categorias')          IS NOT NULL);
 SELECT pg_temp.afirmar('tabla productos existe',           to_regclass('public.productos')           IS NOT NULL);
 SELECT pg_temp.afirmar('tabla imagenes existe',            to_regclass('public.imagenes')            IS NOT NULL);
+SELECT pg_temp.afirmar('tabla descuentos existe',          to_regclass('public.descuentos')          IS NOT NULL);
+SELECT pg_temp.afirmar('tabla intereses existe',           to_regclass('public.intereses')           IS NOT NULL);
+SELECT pg_temp.afirmar('tabla ventas existe',              to_regclass('public.ventas')              IS NOT NULL);
+SELECT pg_temp.afirmar('tabla calificaciones existe',      to_regclass('public.calificaciones')      IS NOT NULL);
 
 -- Para no chocar con datos sembrados, el test usa correos propios.
 -- ---------------------------------------------------------------------
