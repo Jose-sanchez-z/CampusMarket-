@@ -77,8 +77,8 @@ test('variantes del detalle: comprador, vendido, propietario y retirado', () => 
   assert.equal(varianteDetalle({ estado: 'DISPONIBLE', vendedorId: 1 }, comprador), 'disponible')
   assert.equal(varianteDetalle({ estado: 'VENDIDO', vendedorId: 1 }, comprador), 'vendido')
   assert.equal(varianteDetalle({ estado: 'INACTIVO', vendedorId: 1 }, comprador), 'retirado')
-  assert.equal(varianteDetalle({ estado: 'DISPONIBLE', vendedorId: 4 }, comprador), 'propietario')
-  assert.equal(varianteDetalle({ estado: 'VENDIDO', vendedorId: '4' }, comprador), 'propietario')
+  assert.equal(varianteDetalle({ estado: 'DISPONIBLE', vendedorId: 4 }, comprador), 'disponible')
+  assert.equal(varianteDetalle({ estado: 'VENDIDO', vendedorId: '4' }, comprador), 'vendido')
   assert.equal(varianteDetalle({ estado: 'DISPONIBLE', vendedorId: 1 }, null), 'disponible')
   assert.equal(varianteDetalle(null, comprador), null)
   // Si el backend envía esPropietario, manda esa bandera

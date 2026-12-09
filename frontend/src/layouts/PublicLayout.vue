@@ -14,13 +14,11 @@ const { usuario, estaAutenticado, cerrarSesion } = useAuth()
 const menuAbierto = ref(false) // menú de navegación en celular
 const menuUsuario = ref(false) // menú del avatar
 
-// Enlaces del mockup. "Publicar" y "Mi Perfil" son de otras tareas: se activan solos
-// cuando exista la ruta con ese nombre ('publicar' y 'perfil'); mientras tanto no navegan.
 const enlaces = computed(() =>
   [
     { texto: 'Catálogo', nombre: 'catalogo' },
     { texto: 'Categorías', nombre: 'categorias' },
-    { texto: 'Publicar', nombre: 'publicar' },
+    { texto: 'Publicar', nombre: 'nuevo-producto' },
     { texto: 'Panel Vendedor', nombre: 'panel-vendedor' }, // S3-T04
     { texto: 'Mi Perfil', nombre: 'perfil' },
   ].map((e) => ({ ...e, existe: router.hasRoute(e.nombre), activo: route.name === e.nombre }))

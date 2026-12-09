@@ -2,6 +2,7 @@
 import { computed, ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { listarCategorias, crearProducto } from '@/services/productosApi'
+import { validarImagen, TIPOS_IMAGEN_PERMITIDOS } from '@/utils/imagen'
 
 const router = useRouter()
 
@@ -10,8 +11,6 @@ const imagen = ref(null)
 const vistaImagen = ref('')
 const selectorImagen = ref(null)
 const arrastrando = ref(false)
-const tiposImagen = ['image/jpeg', 'image/png', 'image/webp']
-const maxBytes = 5 * 1024 * 1024
 const errores = reactive({})
 const errorGeneral = ref('')
 const enviando = ref(false)
@@ -48,10 +47,9 @@ function seleccionarImagen(archivo) {
   imagen.value = null
   delete errores.imagen
 
-  if (archivo.size > maxBytes) {
-    errores.imagen = 'La imagen no puede superar los 5 MB.'
-  } else if (archivo.size === 0 || !tiposImagen.includes(archivo.type)) {
-    errores.imagen = 'Selecciona una imagen válida en formato JPG, PNG o WEBP.'
+  const error = validarImagen(archivo)
+  if (error) {
+    errores.imagen = error
   } else {
     imagen.value = archivo
     vistaImagen.value = URL.createObjectURL(archivo)
@@ -176,7 +174,7 @@ async function publicar() {
       <div class="campo">
         <label for="imagen">Fotografía del producto <span class="rq">*</span></label>
         <p id="imagen-formatos" class="ayuda">JPG, PNG o WEBP · Máximo 5 MB</p>
-        <input id="imagen" ref="selectorImagen" type="file" :accept="tiposImagen.join(',')"
+        <input id="imagen" ref="selectorImagen" type="file" :accept="TIPOS_IMAGEN_PERMITIDOS.join(',')"
                hidden :disabled="enviando" @change="alElegirImagen" />
         <button type="button" class="zona-imagen" :class="{ arrastrando, mal: errores.imagen }"
                 :disabled="enviando" :aria-describedby="errores.imagen ? 'imagen-formatos imagen-error' : 'imagen-formatos'"
