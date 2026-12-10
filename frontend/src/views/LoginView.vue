@@ -91,11 +91,7 @@ function mostrarError(e) {
         />
         <p v-if="errorCorreo" class="error-campo">{{ errorCorreo }}</p>
 
-        <div class="fila-etiqueta">
-          <label for="login-password">Contraseña</label>
-          <!-- S2-T03 (HU-04): lleva a la recuperación con el correo ya escrito -->
-          <RouterLink :to="{ name: 'recuperar-contrasena', state: { correo: correo.trim() } }" class="enlace">¿Olvidaste tu contraseña?</RouterLink>
-        </div>
+        <label for="login-password">Contraseña</label>
         <div class="campo-password">
           <input
             id="login-password"
@@ -109,6 +105,7 @@ function mostrarError(e) {
           </button>
         </div>
         <p v-if="errorPassword" class="error-campo">{{ errorPassword }}</p>
+        <RouterLink :to="{ name: 'recuperar-contrasena', state: { correo: correo.trim() } }" class="enlace">¿Olvidaste tu contraseña?</RouterLink>
 
         <button type="submit" class="boton-ingresar" :disabled="enviando">
           {{ enviando ? 'Ingresando…' : 'Iniciar sesión' }}
@@ -137,7 +134,7 @@ input {
   border-radius: 8px; background: #f3f3fc; color: inherit; font: inherit;
 }
 input[aria-invalid='true'] { border-color: #c62828; }
-.fila-etiqueta { display: flex; justify-content: space-between; align-items: baseline; }
+.enlace { justify-self: start; }
 .enlace, .pie-tarjeta a, .alerta a { color: #0050cf; font-size: 0.85rem; }
 .campo-password { position: relative; }
 .campo-password input { padding-right: 5.5rem; }
