@@ -1,0 +1,8 @@
+type: object
+required: [codigo, mensaje, campos]
+properties:
+  codigo: {type: string}
+  mensaje: {type: string}
+  campos:
+    type: object
+    additionalProperties: {type: string}

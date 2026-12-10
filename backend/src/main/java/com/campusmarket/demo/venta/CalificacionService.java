@@ -3,6 +3,8 @@ package com.campusmarket.demo.venta;
 import com.campusmarket.demo.catalogo.CatalogoException.*;
 import com.campusmarket.demo.sesion.Usuario;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DataIntegrityViolationException;
+import java.sql.SQLException;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 
@@ -52,7 +54,15 @@ public class CalificacionService {
             }
         }
 
-        Calificacion guardada = calificaciones.save(new Calificacion(ventaId, estrellas.shortValue(), comentario));
+        Calificacion guardada;
+        try {
+            guardada = calificaciones.saveAndFlush(new Calificacion(ventaId, estrellas.shortValue(), comentario));
+        } catch (DataIntegrityViolationException e) {
+            if (e.getMostSpecificCause() instanceof SQLException sql && "23505".equals(sql.getSQLState())) {
+                throw new Conflicto("CALIFICACION_DUPLICADA", "Esta venta ya fue calificada");
+            }
+            throw e;
+        }
         return new CalificacionResponse(
                 guardada.getId(),
                 guardada.getVentaId(),

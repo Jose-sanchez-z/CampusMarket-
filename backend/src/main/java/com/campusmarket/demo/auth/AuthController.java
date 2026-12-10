@@ -1,6 +1,7 @@
 package com.campusmarket.demo.auth;
 
 import com.campusmarket.demo.sesion.*;
+import com.campusmarket.demo.api.ErrorApi;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -50,10 +51,10 @@ public class AuthController {
                 usuario != null ? usuario.getPasswordHash() : hashFalso);
 
         if (usuario == null || !passwordOk) {
-            return ResponseEntity.status(401).body(new Mensaje("Credenciales incorrectas"));   // 401 Inválido
+            return ResponseEntity.status(401).body(new ErrorApi("CREDENCIALES_INVALIDAS", "Credenciales incorrectas"));   // 401 Inválido
         }
         if (!"ACTIVA".equals(usuario.getEstado())) {
-            return ResponseEntity.status(403).body(new Mensaje("Cuenta pendiente de verificación")); // CA-03-02
+            return ResponseEntity.status(403).body(new ErrorApi("CUENTA_PENDIENTE", "Cuenta pendiente de verificación")); // CA-03-02
         }
 
         String token = sesiones.crear(usuario);
