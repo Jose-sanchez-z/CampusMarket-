@@ -11,7 +11,7 @@ import com.campusmarket.demo.sesion.Usuario;
 import com.campusmarket.demo.sesion.UsuarioRepository;
 import com.campusmarket.demo.venta.Calificacion;
 import com.campusmarket.demo.venta.CalificacionRepository;
-import com.campusmarket.demo.venta.InteresRepository;
+import com.campusmarket.demo.interes.InteresRepository;
 import com.campusmarket.demo.venta.Venta;
 import com.campusmarket.demo.venta.VentaRepository;
 import org.springframework.stereotype.Service;
@@ -179,6 +179,20 @@ public class ProductoService {
         if (!ESTADOS_VALIDOS.contains(nuevoEstado)) {
             throw new IllegalArgumentException("Estado inválido. Valores permitidos: DISPONIBLE, INACTIVO, VENDIDO");
         }
+        return actualizarEstado(producto, nuevoEstado);
+    }
+
+    @Transactional
+    public ProductoResponse desactivarPorModeracion(Long productoId, String estado) {
+        if (!Producto.ESTADO_INACTIVO.equals(estado)) {
+            throw new IllegalArgumentException("La moderación solo admite el estado INACTIVO");
+        }
+        Producto producto = productos.buscarParaActualizar(productoId)
+                .orElseThrow(() -> new RecursoNoEncontrado("Producto no encontrado"));
+        return actualizarEstado(producto, Producto.ESTADO_INACTIVO);
+    }
+
+    private ProductoResponse actualizarEstado(Producto producto, String nuevoEstado) {
         String actual = producto.getEstado();
         if (Producto.ESTADO_VENDIDO.equals(actual)) {
             throw new ReglaNegocio("PRODUCTO_YA_VENDIDO", "Un producto vendido no puede cambiar de estado");
