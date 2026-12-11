@@ -44,6 +44,19 @@ class AuthSesionTest {
                 .content("{\"correo\":\"" + correo + "\",\"password\":\"" + pass + "\"}")).andReturn();
     }
 
+    @Test
+    void erroresDeCuerpoYSesionCompartenElContratoFinal() throws Exception {
+        mvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("VALIDACION_INVALIDA"))
+                .andExpect(jsonPath("$.mensaje").isString()).andExpect(jsonPath("$.campos.correo").isString());
+        mvc.perform(get("/auth/yo")).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.codigo").value("NO_AUTENTICADO")).andExpect(jsonPath("$.campos").isMap());
+        mvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content("{"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.codigo").value("SOLICITUD_INVALIDA"))
+                .andExpect(jsonPath("$.campos").isMap());
+    }
+
     @Test // CA-03-01
     void loginActivaCreaCookieHttpOnly() throws Exception {
         mvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)

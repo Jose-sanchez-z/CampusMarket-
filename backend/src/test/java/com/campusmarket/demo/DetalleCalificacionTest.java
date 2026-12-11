@@ -25,6 +25,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -86,6 +92,34 @@ class DetalleCalificacionTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getCookie("CM_SESION");
     }
+    @Test
+    void dosCalificacionesSimultaneasDanUnaCreacionYUnConflicto() throws Exception {
+        Producto producto = new Producto(vendedor.getId(), cat.getId(), "Libro", "Nuevo", BigDecimal.TEN);
+        producto.setEstado(Producto.ESTADO_VENDIDO);
+        productos.save(producto);
+        Venta venta = ventas.save(new Venta(producto.getId(), comprador.getId(), vendedor.getId()));
+        Cookie cookie = login(comprador.getCorreo());
+        var inicio = new CyclicBarrier(2);
+        Callable<Integer> calificar = () -> {
+            inicio.await(10, TimeUnit.SECONDS);
+            var respuesta = mvc.perform(post("/ventas/{id}/calificacion", venta.getId()).cookie(cookie)
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"estrellas\":5}"));
+            int estado = respuesta.andReturn().getResponse().getStatus();
+            if (estado == 409) respuesta.andExpect(jsonPath("$.codigo").value("CALIFICACION_DUPLICADA"));
+            return estado;
+        };
+        var ejecutor = Executors.newFixedThreadPool(2);
+        try {
+            var primera = ejecutor.submit(calificar);
+            var segunda = ejecutor.submit(calificar);
+            var estados = List.of(primera.get(20, TimeUnit.SECONDS), segunda.get(20, TimeUnit.SECONDS));
+            assertEquals(List.of(201, 409), estados.stream().sorted().toList());
+            assertEquals(1, calificaciones.count());
+        } finally {
+            ejecutor.shutdownNow();
+        }
+    }
+
     @Test
     void detalleOcultaContactosSinSesionYExponeSoloPublicosConSesion() throws Exception {
         Producto p = productos.save(new Producto(

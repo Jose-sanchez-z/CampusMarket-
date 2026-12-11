@@ -29,6 +29,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 /**
  * S3-T10 · CA-13-01: reversión. Si algo falla DESPUÉS de insertar la venta, no queda ni la venta
@@ -81,10 +82,12 @@ class VentaReversionTest {
         // El paso "cambiar el producto a VENDIDO" ocurre después de insertar la venta: aquí lo hacemos fallar.
         doThrow(new IllegalStateException("fallo simulado")).when(productos).save(any(Producto.class));
 
-        assertThrows(Exception.class, () ->
-                mvc.perform(post("/productos/" + producto.getId() + "/venta").cookie(cookie)
+        mvc.perform(post("/productos/" + producto.getId() + "/venta").cookie(cookie)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"compradorId\":" + comprador.getId() + "}")));
+                        .content("{\"compradorId\":" + comprador.getId() + "}"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.codigo").value("ERROR_INTERNO"))
+                .andExpect(jsonPath("$.mensaje").value("Error interno del servidor"));
 
         assertEquals(0, ventas.count(), "La venta insertada debe haberse revertido");
         assertEquals(Producto.ESTADO_DISPONIBLE, productos.findById(producto.getId()).orElseThrow().getEstado());

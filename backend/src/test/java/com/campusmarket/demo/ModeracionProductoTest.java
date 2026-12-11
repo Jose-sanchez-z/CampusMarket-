@@ -101,6 +101,33 @@ class ModeracionProductoTest {
     }
 
     @Test
+    void soloLaVentaPuedeMarcarVendidoYSoloElAdminPuedeReactivarLoModerado() throws Exception {
+        Producto libro = publicarLibro("Álgebra");
+        Cookie propietario = login(vendedor.getCorreo());
+        Cookie administrador = login(admin.getCorreo());
+        String propia = "/productos/{id}/estado";
+        String disponible = "{\"estado\":\"DISPONIBLE\"}";
+        mvc.perform(patch(propia, libro.getId()).cookie(propietario).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"estado\":\"VENDIDO\"}"))
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.codigo").value("TRANSICION_INVALIDA"));
+        mvc.perform(patch(MODERACION, libro.getId()).cookie(administrador).contentType(MediaType.APPLICATION_JSON)
+                        .content(disponible))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("PRODUCTO_NO_MODERADO"));
+        mvc.perform(patch(MODERACION, libro.getId()).cookie(administrador).contentType(MediaType.APPLICATION_JSON)
+                        .content(INACTIVAR)).andExpect(status().isOk()).andExpect(jsonPath("$.moderado").value(true));
+        mvc.perform(patch(propia, libro.getId()).cookie(propietario).contentType(MediaType.APPLICATION_JSON)
+                        .content(disponible))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("PRODUCTO_MODERADO"));
+        mvc.perform(get("/admin/productos").cookie(administrador).param("estado", "INACTIVO").param("busqueda", "ÁLG"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.contenido[0].id").value(libro.getId()));
+        mvc.perform(get("/admin/productos").cookie(propietario)).andExpect(status().isForbidden());
+        mvc.perform(patch(MODERACION, libro.getId()).cookie(administrador).contentType(MediaType.APPLICATION_JSON)
+                        .content(disponible)).andExpect(status().isOk()).andExpect(jsonPath("$.moderado").value(false));
+        mvc.perform(get("/productos/{id}", libro.getId())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("DISPONIBLE"));
+    }
+
+    @Test
     void moderacionExigeSesionAdminInclusoSiElEstudianteEsPropietario() throws Exception {
         Producto libro = publicarLibro("Manual");
         mvc.perform(patch(MODERACION, libro.getId()).contentType(MediaType.APPLICATION_JSON).content(INACTIVAR))
@@ -119,14 +146,14 @@ class ModeracionProductoTest {
         Cookie cookie = login(admin.getCorreo());
         mvc.perform(patch(MODERACION, libro.getId()).cookie(cookie).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"estado\":\"VENDIDO\"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.codigo").value("ESTADO_INVALIDO"));
         assertEquals("DISPONIBLE", productos.findById(libro.getId()).orElseThrow().getEstado());
         mvc.perform(patch(MODERACION, 99999L).cookie(cookie).contentType(MediaType.APPLICATION_JSON).content(INACTIVAR))
                 .andExpect(status().isNotFound());
         libro.setEstado(Producto.ESTADO_VENDIDO);
         productos.save(libro);
         mvc.perform(patch(MODERACION, libro.getId()).cookie(cookie).contentType(MediaType.APPLICATION_JSON).content(INACTIVAR))
-                .andExpect(status().isUnprocessableContent());
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("PRODUCTO_YA_VENDIDO"));
         assertEquals("VENDIDO", productos.findById(libro.getId()).orElseThrow().getEstado());
     }
 
