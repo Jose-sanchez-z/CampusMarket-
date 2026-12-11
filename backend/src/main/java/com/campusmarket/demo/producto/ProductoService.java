@@ -178,6 +178,20 @@ public class ProductoService {
         if (!ESTADOS_VALIDOS.contains(nuevoEstado)) {
             throw new IllegalArgumentException("Estado inválido. Valores permitidos: DISPONIBLE, INACTIVO, VENDIDO");
         }
+        return actualizarEstado(producto, nuevoEstado);
+    }
+
+    @Transactional
+    public ProductoResponse desactivarPorModeracion(Long productoId, String estado) {
+        if (!Producto.ESTADO_INACTIVO.equals(estado)) {
+            throw new IllegalArgumentException("La moderación solo admite el estado INACTIVO");
+        }
+        Producto producto = productos.buscarParaActualizar(productoId)
+                .orElseThrow(() -> new RecursoNoEncontrado("Producto no encontrado"));
+        return actualizarEstado(producto, Producto.ESTADO_INACTIVO);
+    }
+
+    private ProductoResponse actualizarEstado(Producto producto, String nuevoEstado) {
         String actual = producto.getEstado();
         if (Producto.ESTADO_VENDIDO.equals(actual)) {
             throw new ReglaNegocio("PRODUCTO_YA_VENDIDO", "Un producto vendido no puede cambiar de estado");

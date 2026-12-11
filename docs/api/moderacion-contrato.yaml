@@ -1,0 +1,54 @@
+openapi: 3.0.3
+info:
+  title: CampusMarket - Moderación de publicaciones (HU-15)
+  version: 1.0.0
+paths:
+  /admin/productos/{id}/estado:
+    patch:
+      summary: Desactivar una publicación como administrador
+      description: >
+        El producto pasa a INACTIVO y queda excluido del catálogo y de las
+        búsquedas. Repetir la operación sobre un producto inactivo devuelve 200.
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: int64}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties:
+                estado: {type: string, enum: [INACTIVO]}
+      responses:
+        '200':
+          description: Publicación desactivada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, estado]
+                properties:
+                  id: {type: integer, format: int64}
+                  estado: {type: string, enum: [INACTIVO]}
+        '400':
+          description: Cuerpo inválido o estado distinto de INACTIVO
+        '401':
+          description: Sesión ausente o inválida
+        '403':
+          description: La cuenta autenticada carece del rol ADMIN
+        '404':
+          description: Producto inexistente
+        '422':
+          description: Un producto vendido conserva su estado
+components:
+  securitySchemes:
+    cookieSesion:
+      type: apiKey
+      in: cookie
+      name: CM_SESION
