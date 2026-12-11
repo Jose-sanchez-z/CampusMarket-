@@ -1,5 +1,5 @@
 <script setup>
-// Paginador del catálogo (S3-T05), según los mockups. "pagina" empieza en 1.
+// Paginador del catálogo (S3-T05 / S3-T06), según los mockups. "pagina" empieza en 1.
 import { computed } from 'vue'
 
 const props = defineProps({
@@ -10,12 +10,15 @@ const props = defineProps({
 })
 defineEmits(['cambiar'])
 
-// Todas las páginas si son pocas; si no, una ventana de 5 alrededor de la actual
+// Todas las páginas si son pocas; si no, una ventana de 5 alrededor de la actual.
+// "lejana" marca las que en celular se ocultan: solo se ven la actual y sus vecinas.
 const numeros = computed(() => {
   const total = props.totalPaginas
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
-  const inicio = Math.min(Math.max(props.pagina - 2, 1), total - 4)
-  return Array.from({ length: 5 }, (_, i) => inicio + i)
+  const lista =
+    total <= 7
+      ? Array.from({ length: total }, (_, i) => i + 1)
+      : Array.from({ length: 5 }, (_, i) => Math.min(Math.max(props.pagina - 2, 1), total - 4) + i)
+  return lista.map((n) => ({ n, lejana: Math.abs(n - props.pagina) > 1 }))
 })
 </script>
 
@@ -29,15 +32,15 @@ const numeros = computed(() => {
     <div class="botones">
       <button type="button" class="nav" :disabled="pagina <= 1" @click="$emit('cambiar', pagina - 1)">‹ Anterior</button>
       <button
-        v-for="n in numeros"
-        :key="n"
+        v-for="item in numeros"
+        :key="item.n"
         type="button"
         class="numero"
-        :class="{ activo: n === pagina }"
-        :aria-current="n === pagina ? 'page' : undefined"
-        @click="$emit('cambiar', n)"
+        :class="{ activo: item.n === pagina, lejana: item.lejana }"
+        :aria-current="item.n === pagina ? 'page' : undefined"
+        @click="$emit('cambiar', item.n)"
       >
-        {{ n }}
+        {{ item.n }}
       </button>
       <button type="button" class="nav" :disabled="pagina >= totalPaginas" @click="$emit('cambiar', pagina + 1)">Siguiente ›</button>
     </div>
@@ -52,7 +55,7 @@ const numeros = computed(() => {
 .resumen { margin: 0; font-size: 0.85rem; color: var(--texto-suave); }
 .resumen strong { color: var(--texto); }
 .sep { display: inline-block; width: 1px; height: 14px; margin: 0 0.6rem; vertical-align: middle; background: var(--borde); }
-.botones { display: flex; align-items: center; gap: 0.4rem; }
+.botones { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .numero, .nav {
   min-height: 36px; border: 0; border-radius: 8px; background: var(--suave); color: var(--texto);
   font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
@@ -62,11 +65,14 @@ const numeros = computed(() => {
 .numero.activo { background: var(--primario); color: #fff; }
 .nav:disabled { opacity: 0.5; cursor: not-allowed; }
 
+/* Celular: sin texto de resumen, botones compactos y solo la página actual y sus vecinas */
 @media (max-width: 600px) {
   .paginador { justify-content: center; padding: 0; background: transparent; border: 0; }
-  .resumen { display: none; }
+  .resumen, .lejana { display: none; }
+  .botones { justify-content: center; gap: 0.3rem; }
   .numero, .nav { background: #fff; border: 1px solid var(--borde); min-height: 44px; }
-  .numero { min-width: 44px; }
+  .numero { min-width: 40px; }
+  .nav { padding: 0 0.5rem; font-size: 0.8rem; }
   .numero.activo { background: var(--primario); border-color: var(--primario); }
 }
 </style>
