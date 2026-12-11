@@ -1,0 +1,364 @@
+openapi: 3.0.3
+info:
+  title: CampusMarket API - Productos y Categorías (Sprint 2)
+  version: 2.1.0
+  description: |
+    Contrato cerrado de productos, imágenes y categorías de CampusMarket.
+    Todos los errores devuelven `{ "mensaje": "..." }`.
+    Nota Sprint 3 (Decisión 4): los contactos públicos del vendedor en el detalle del producto
+    (`GET /productos/{id}`) quedan diferidos para el Sprint 3.
+servers:
+  - url: http://localhost:8080
+paths:
+  /categorias:
+    get:
+      summary: Listar categorías activas
+      responses:
+        '200':
+          description: Lista de categorías activas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Categoria'
+  /admin/categorias:
+    get:
+      summary: Listar todas las categorías (rol ADMIN)
+      responses:
+        '200':
+          description: Lista completa
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+    post:
+      summary: Crear categoría (rol ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre]
+              properties:
+                nombre:
+                  type: string
+      responses:
+        '201':
+          description: Categoría creada
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /admin/categorias/{id}:
+    patch:
+      summary: Renombrar o activar/desactivar categoría (rol ADMIN)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                activa:
+                  type: boolean
+      responses:
+        '200':
+          description: Actualizada
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /productos:
+    get:
+      summary: Listar catálogo público DISPONIBLE en categorías activas
+      parameters:
+        - name: categoria
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+        - name: busqueda
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Lista de productos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Producto'
+    post:
+      summary: Publicar producto con imagen principal obligatoria (multipart/form-data)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [producto, archivo]
+              properties:
+                producto:
+                  $ref: '#/components/schemas/ProductoInput'
+                archivo:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Producto creado en estado DISPONIBLE
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '413':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /productos/mios:
+    get:
+      summary: Listar publicaciones del vendedor autenticado
+      responses:
+        '200':
+          description: Lista propia (DISPONIBLE, INACTIVO, VENDIDO)
+        '401':
+          $ref: '#/components/responses/Error'
+  /productos/{id}:
+    get:
+      summary: Obtener detalle de un producto
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Detalle del producto
+        '404':
+          $ref: '#/components/responses/Error'
+    put:
+      summary: Reemplazar los 4 campos obligatorios del producto
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoInput'
+      responses:
+        '200':
+          description: Producto actualizado
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /productos/{id}/estado:
+    patch:
+      summary: Cambiar estado (DISPONIBLE <-> INACTIVO, DISPONIBLE -> VENDIDO)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties:
+                estado:
+                  type: string
+                  enum: [DISPONIBLE, INACTIVO, VENDIDO]
+      responses:
+        '200':
+          description: Estado actualizado
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /productos/{id}/imagenes:
+    post:
+      summary: Agregar imagen al producto (máx 5, hasta 5 MB, JPG/PNG/WEBP)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '201':
+          description: Imagen creada
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '413':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /productos/{id}/imagenes/{imagenId}:
+    delete:
+      summary: Eliminar imagen (conservando al menos 1)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: imagenId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Imagen eliminada
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+components:
+  responses:
+    Error:
+      description: Error estándar
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [mensaje]
+            properties:
+              mensaje:
+                type: string
+  schemas:
+    Categoria:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        nombre:
+          type: string
+        activa:
+          type: boolean
+    Imagen:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        url:
+          type: string
+        tipoMime:
+          type: string
+        tamanoBytes:
+          type: integer
+          format: int64
+    ProductoInput:
+      type: object
+      required: [titulo, descripcion, categoriaId, precio]
+      properties:
+        titulo:
+          type: string
+        descripcion:
+          type: string
+        categoriaId:
+          type: integer
+          format: int64
+        precio:
+          type: number
+    Producto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        titulo:
+          type: string
+        descripcion:
+          type: string
+        precio:
+          type: number
+        precioFinal:
+          type: number
+        estado:
+          type: string
+          enum: [DISPONIBLE, INACTIVO, VENDIDO]
+        categoriaId:
+          type: integer
+          format: int64
+        categoriaNombre:
+          type: string
+        vendedorId:
+          type: integer
+          format: int64
+        vendedorNombre:
+          type: string
+        imagenPrincipal:
+          type: string
+          nullable: true
+        imagenes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Imagen'
+        fechaCreacion:
+          type: string
+          format: date-time
