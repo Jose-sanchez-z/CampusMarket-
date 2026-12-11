@@ -20,6 +20,12 @@
 //  - El token son 43 caracteres (no 6 casillas): un solo campo, pegable.
 //  - Vigencia de 30 min; botón "Cambiar contraseña" (antes "...y entrar").
 //  - Celular: el checklist no muestra caracteres de la clave ("(C)", "(2025)").
+// S4-T03:
+//  - Solo el 400 con codigo TOKEN_INVALIDO es "código vencido". Otros 400
+//    (p. ej. "password cannot be more than 72 bytes" con tildes/ñ) se mostraban
+//    como código vencido aunque el código estaba bien.
+//  - Mensajes de sin conexión, 429 y 5xx unificados (utils/erroresAuth.js).
+//  - Al terminar, el login trae el correo y el aviso "Tu contraseña se actualizó".
 // =====================================================================
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -28,6 +34,7 @@ import { confirmarRecuperacion, solicitarRecuperacion } from '@/services/authSer
 import { reglasPassword, formularioValido, PASSWORD_MAX } from '@/utils/validaciones'
 import { normalizarToken, validarNuevaContrasena, nivelPassword, reglasMovil } from '@/utils/recuperacion'
 import { useEsMovil } from '@/composables/useEsMovil'
+import { mensajeErrorApi, MENSAJES } from '@/utils/erroresAuth'
 import { tiempoRestante, formatearTiempo } from '@/utils/codigo'
 import logo from '@/assets/img/logo-claro.png'
 import '@/assets/styles/recuperacion.css'
@@ -77,8 +84,9 @@ const TEXTOS = {
   vencidoBoton: 'Solicitar nuevo código',
   politica: `La contraseña debe tener entre ${PASSWORD_MIN} y ${PASSWORD_MAX} caracteres.`,
   // Respaldo si el 429 llega sin cuerpo; normalmente se muestra el mensaje del backend.
-  demasiados: 'Demasiados intentos. Intenta de nuevo más tarde',
-  sinConexion: 'Ocurrió una interrupción temporal de conexión. Por favor reintenta en unos instantes.',
+  demasiados: MENSAJES.demasiados,
+  sinConexion: MENSAJES.sinConexion,
+  bytes: `La contraseña es demasiado larga: las tildes y la ñ cuentan doble (máximo ${PASSWORD_MAX}).`,
   // Éxito
   exitoTitulo: 'Contraseña restablecida con éxito',
   exitoTexto: 'Por tu seguridad cerramos todas tus sesiones abiertas. Inicia sesión con tu nueva contraseña.',
@@ -222,7 +230,17 @@ async function guardar() {
     estado.value = 'exito'
     iniciarRedireccion()
   } catch (error) {
-    if (error?.status === 400) {
+    const codigo = error?.datos?.codigo
+    if (error?.status === 400 && codigo && codigo !== 'TOKEN_INVALIDO') {
+      // S4-T03: 400 que no es del token (campos vacíos o contraseña de más de 72 bytes).
+      if (error.datos?.campos?.token) {
+        errores.value.token = 'Pega el código que te enviamos al correo.'
+        tokenRef.value?.focus()
+      } else {
+        errores.value.password = /72 bytes/i.test(error.datos?.mensaje || '') ? TEXTOS.bytes : TEXTOS.politica
+        passwordRef.value?.focus()
+      }
+    } else if (error?.status === 400) {
       // CA-04-03: token inválido, vencido o usado. La contraseña NO cambió.
       // Se muestra el mensaje exacto del backend ("Token inválido o vencido").
       mensajeVencido.value = error.datos?.mensaje || TEXTOS.vencidoTitulo
@@ -231,11 +249,9 @@ async function guardar() {
       // Política de contraseña: el token no se gastó, puede corregir y reintentar.
       errores.value.password = error.datos?.mensaje || TEXTOS.politica
       passwordRef.value?.focus()
-    } else if (error?.status === 429) {
-      // Bloqueo por exceso de códigos incorrectos desde la misma IP (HTTP 429).
-      errorGeneral.value = error.datos?.mensaje || TEXTOS.demasiados
     } else {
-      errorGeneral.value = TEXTOS.sinConexion
+      // 429 (bloqueo por códigos incorrectos desde la IP), sin conexión o 5xx.
+      errorGeneral.value = mensajeErrorApi(error)
     }
   } finally {
     guardando.value = false
@@ -272,8 +288,8 @@ async function pedirCodigoNuevo() {
     bloqueoReenvio.value = SEGUNDOS_BLOQUEO_REENVIO
     await nextTick()
     tokenRef.value?.focus()
-  } catch {
-    errorGeneral.value = TEXTOS.sinConexion
+  } catch (error) {
+    errorGeneral.value = mensajeErrorApi(error)
   } finally {
     reenviando.value = false
   }
@@ -298,7 +314,7 @@ function atras() {
 
 function irAlLogin() {
   window.clearInterval(temporizadorRedireccion)
-  router.replace({ name: 'login' })
+  router.replace({ name: 'login', state: { correo: correo.value, aviso: 'contrasena' } })
 }
 </script>
 

@@ -11,6 +11,16 @@
 //    sesión (no se guarda nada en localStorage/sessionStorage).
 //  - CA-01-02: si el correo ya existe (409) se muestra un mensaje claro y
 //    no se crea otra cuenta.
+// S4-T03 (corrección de formularios y errores):
+//  - Los errores por campo del backend llegan en `campos` (ErroresApi), no en
+//    `errores`: antes nunca se pintaban. Se traducen a español (el backend los
+//    manda en inglés: "must not be blank").
+//  - El backend solo acepta @gmail.com (campusmarket.correo.dominio): el 400
+//    "Debes usar un correo válido de gmail.com" se muestra bajo el correo.
+//  - Contraseñas con tildes/ñ de más de 72 bytes se frenan en el cliente
+//    (el backend respondía "password cannot be more than 72 bytes").
+//  - Mensajes de sin conexión, 429 y 5xx unificados (utils/erroresAuth.js) y
+//    sin códigos HTTP en pantalla (revisión UX S2-T02).
 // S1-T07: la vista usa los componentes de '@/components/ui' en lugar de
 // estilos propios; aquí solo queda el estilo específico del registro
 // (y los ajustes de la vista de celular).
@@ -28,6 +38,7 @@ import {
   CORREO_MAX
 } from '@/utils/validaciones'
 import { BaseAlert, BaseButton, BaseCard, BaseInput, FormField } from '@/components/ui'
+import { mensajeErrorApi, erroresDeCampo, MENSAJES } from '@/utils/erroresAuth'
 import logo from '@/assets/img/logo-claro.png'
 import { useEsMovil } from '@/composables/useEsMovil'
 
@@ -35,6 +46,7 @@ const router = useRouter()
 
 // Vacío = se acepta cualquier correo válido (Gmail, Hotmail, institucional...).
 // Si el equipo decide exigir un dominio, basta con ponerlo en el .env.
+// S4-T03: el .env trae gmail.com, igual que campusmarket.correo.dominio del backend.
 const DOMINIO = (import.meta.env.VITE_DOMINIO_INSTITUCIONAL || '').trim().replace(/^@/, '')
 const PASSWORD_MIN = Number(import.meta.env.VITE_PASSWORD_MIN) || 8
 const CAMPOS = ['nombre', 'correo', 'password', 'confirmacion', 'terminos']
@@ -63,11 +75,12 @@ const TEXTOS = {
   boton: 'Crear cuenta y solicitar token de verificación',
   botonCargando: 'Creando tu cuenta…',
   botonBloqueado: 'Crear cuenta',
-  botonConflicto: 'Crear cuenta (Conflicto de Identidad Activo)',
+  botonConflicto: 'Crear cuenta (usa otro correo para continuar)',
   pieTexto: '¿Ya tienes cuenta?',
   pieEnlace: 'Iniciar sesión',
   // Conflicto 409 ("error al crear cuenta.png")
-  conflictoTitulo: 'Conflicto de Registro (HTTP 409 Conflict)',
+  // S4-T03: sin "(HTTP 409 Conflict)" en pantalla (revisión UX S2-T02, "Cero HTTP").
+  conflictoTitulo: 'Este correo ya tiene una cuenta',
   conflictoTexto:
     'Este correo electrónico ya está registrado en CampusMarket. Inicia sesión o recupera tu contraseña.',
   conflictoIniciar: 'Iniciar sesión con este correo',
@@ -239,36 +252,29 @@ async function enfocarPrimerError() {
   refs[campo]?.value?.focus()
 }
 
-/** Aplica errores por campo si el backend los devuelve en un 400. */
-function aplicarErroresDeCampo(datos) {
-  const lista = datos?.errores
-  if (!lista) return false
-  const pares = Array.isArray(lista)
-    ? lista.map((e) => [e.campo, e.mensaje])
-    : Object.entries(lista)
-  let aplicado = false
-  for (const [campo, mensaje] of pares) {
-    if (campo in errores && mensaje) {
-      errores[campo] = mensaje
-      aplicado = true
-    }
-  }
-  return aplicado
+// Errores por campo del backend (RegistroRequest) -> mensaje en español de la pantalla.
+const CAMPOS_BACKEND = {
+  nombre: { campo: 'nombre', mensaje: 'Escribe tu nombre completo.' },
+  correo: { campo: 'correo', mensaje: 'El formato del correo no es válido.' },
+  password: { campo: 'password', mensaje: 'La contraseña debe tener entre 8 y 72 caracteres.' }
 }
 
-function mensajePorEstado(error) {
-  switch (error?.status) {
-    case 0:
-      return 'No pudimos conectar con el servidor. Verifica tu conexión e intenta de nuevo.'
-    case 400:
-      return error.datos?.mensaje
-        ? `Revisa los datos ingresados: ${error.datos.mensaje}`
-        : 'Revisa los datos ingresados e intenta de nuevo.'
-    case 429:
-      return 'Hiciste demasiados intentos. Espera unos minutos e intenta de nuevo.'
-    default:
-      return `Ocurrió un error inesperado${error?.status ? ` (código ${error.status})` : ''}. Intenta de nuevo en unos minutos.`
+/**
+ * S4-T03: pasa a los campos los 400 del backend.
+ *  - VALIDACION_INVALIDA trae `campos` (mensajes en inglés, se traducen).
+ *  - SOLICITUD_INVALIDA trae solo `mensaje`: dominio del correo o límite de bytes.
+ * Devuelve true si algún campo quedó marcado.
+ */
+function aplicarErroresDeCampo(datos) {
+  const porCampo = erroresDeCampo(datos, CAMPOS_BACKEND)
+  const mensaje = String(datos?.mensaje || '')
+  if (/correo válido de/i.test(mensaje)) {
+    porCampo.correo = `Usa tu correo @${DOMINIO || 'gmail.com'}: es el único que acepta CampusMarket.`
+  } else if (/72 bytes/i.test(mensaje)) {
+    porCampo.password = 'La contraseña es demasiado larga: las tildes y la ñ cuentan doble (máximo 72).'
   }
+  for (const [campo, texto] of Object.entries(porCampo)) errores[campo] = texto
+  return Object.keys(porCampo).length > 0
 }
 
 async function enviar() {
@@ -316,7 +322,8 @@ async function enviar() {
       correoRef.value?.focus()
     } else {
       const porCampo = error?.status === 400 && aplicarErroresDeCampo(error.datos)
-      errorApi.value = { tipo: 'general', mensaje: mensajePorEstado(error) }
+      // Con errores por campo, la alerta solo pide revisarlos (el detalle va bajo cada campo).
+      errorApi.value = { tipo: 'general', mensaje: porCampo ? MENSAJES.datos : mensajeErrorApi(error) }
       if (porCampo) await enfocarPrimerError()
     }
   } finally {
@@ -355,8 +362,8 @@ async function enviar() {
             <BaseButton size="xs" :to="{ name: 'login', query: { correo: form.correo } }">
               {{ T.conflictoIniciar }}
             </BaseButton>
-            <!-- La recuperación de contraseña se construye en S2-T03; por ahora lleva al login. -->
-            <BaseButton size="xs" variant="secondary" :to="{ name: 'login', query: { correo: form.correo } }">
+            <!-- S4-T03: lleva a la recuperación (S2-T03) con el correo escrito; antes iba al login. -->
+            <BaseButton size="xs" variant="secondary" :to="{ name: 'recuperar-contrasena', state: { correo: form.correo } }">
               {{ T.conflictoOlvido }}
             </BaseButton>
           </template>

@@ -14,7 +14,10 @@
 //  - Sin códigos técnicos en pantalla (directriz del diseño).
 // Ajustes frente al mockup, por orden del Scrum Master (se manda el backend):
 //  - El código vence en 30 min (no 15) y es un texto largo, no un enlace.
-//  - Se acepta cualquier correo (decisión del Sprint 1), no solo @gmail.com.
+//  - S4-T03: el dominio sale de VITE_DOMINIO_INSTITUCIONAL (gmail.com, igual
+//    que el registro del backend); las cuentas solo pueden ser de ese dominio.
+//  - S4-T03: "sin conexión" ya no se usa para los 5xx; mensajes unificados
+//    en utils/erroresAuth.js.
 //  - Celular: "Enviamos las instrucciones a" pasa a "Si el correo está
 //    registrado, enviamos el código a" para no confirmar que la cuenta existe.
 // =====================================================================
@@ -25,6 +28,7 @@ import { solicitarRecuperacion } from '@/services/authService'
 import { validarCorreo, normalizarCorreo, CORREO_MAX } from '@/utils/validaciones'
 import { formatearTiempo, tiempoRestante } from '@/utils/codigo'
 import { useEsMovil } from '@/composables/useEsMovil'
+import { mensajeErrorApi, MENSAJES } from '@/utils/erroresAuth'
 import logo from '@/assets/img/logo-claro.png'
 import '@/assets/styles/recuperacion.css'
 
@@ -65,7 +69,7 @@ const TEXTOS = {
     'Revisa tu carpeta de spam, promociones o correo no deseado. Por seguridad solo se envían 3 códigos por hora a un mismo correo.',
   // Errores
   formato: 'Ingresa un correo electrónico válido.',
-  sinConexion: 'Ocurrió una interrupción temporal de conexión. Por favor reintenta en unos instantes.',
+  sinConexion: MENSAJES.sinConexion,
   // Accesibilidad
   atras: 'Volver'
 }
@@ -143,8 +147,8 @@ async function pedirCodigo(destino) {
       errorCorreo.value = TEXTOS.formato
       if (estado.value === 'enviado') estado.value = 'inicial'
     } else {
-      // Sin conexión o error inesperado: mensaje amigable, sin códigos técnicos.
-      errorGeneral.value = TEXTOS.sinConexion
+      // Sin conexión, 429 o 5xx: mensaje unificado, sin códigos técnicos.
+      errorGeneral.value = mensajeErrorApi(error)
     }
     return false
   } finally {

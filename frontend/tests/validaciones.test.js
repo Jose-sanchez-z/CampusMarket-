@@ -52,9 +52,9 @@ test('con dominio configurado: correo institucional válido', () => {
 })
 
 test('con dominio configurado: correo de otro dominio es rechazado', () => {
-  assert.match(validarCorreo('ctorres@gmail.com', DOMINIO), /institucional/)
-  assert.match(validarCorreo('ctorres@unipamplona.edu.co.fake.com', DOMINIO), /institucional/)
-  assert.match(validarCorreo('ctorres@fakeunipamplona.edu.co', DOMINIO), /institucional/)
+  assert.match(validarCorreo('ctorres@gmail.com', DOMINIO), /Usa tu correo @unipamplona\.edu\.co/)
+  assert.match(validarCorreo('ctorres@unipamplona.edu.co.fake.com', DOMINIO), /Usa tu correo @/)
+  assert.match(validarCorreo('ctorres@fakeunipamplona.edu.co', DOMINIO), /Usa tu correo @/)
 })
 
 test('correo con formato inválido es rechazado', () => {
