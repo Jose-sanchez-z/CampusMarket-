@@ -11,7 +11,7 @@ import logo from '@/assets/img/logo-claro.png'
 // Dominio de correo: Gmail (decisión del equipo; el diseño original dice .edu).
 const TEXTOS = {
   insignia: 'CampusMarket 2026',
-  titulo: 'Compra y venta segura entre estudiantes',
+  titulo: 'El punto de encuentro para comprar y vender.',
   descripcion:
     'El marketplace universitario verificado para intercambiar tecnología, libros técnicos y suministros con validación oficial y puntos de entrega vigilados en campus.',
   crearCuenta: 'Crear cuenta universitaria',
@@ -37,7 +37,7 @@ const ESTADISTICAS = [
         <BaseButton :to="{ name: 'registro' }" icon="arrow_forward">
           {{ TEXTOS.crearCuenta }}
         </BaseButton>
-        <BaseButton :to="{ name: 'login' }" variant="secondary">
+        <BaseButton class="login-movil" :to="{ name: 'login' }" variant="secondary">
           {{ TEXTOS.iniciarSesion }}
         </BaseButton>
       </div>
@@ -62,6 +62,10 @@ const ESTADISTICAS = [
 </template>
 
 <style scoped>
+/* En móvil se oculta el encabezado que contiene el acceso principal. */
+@media (min-width: 600.01px) {
+  .bienvenida__acciones .login-movil { display: none; }
+}
 .bienvenida {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
