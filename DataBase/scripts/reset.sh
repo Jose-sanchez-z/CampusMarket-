@@ -1,33 +1,23 @@
 #!/usr/bin/env bash
-# Levanta la base DESDE CERO con un solo comando (criterio de S1-T13).
+# Deja la base DESDE CERO con un solo comando (borra TODO y vuelve a desplegar).
 #   ./scripts/reset.sh            -> esquema limpio + migraciones
 #   ./scripts/reset.sh --seed     -> además carga datos de prueba
 #
-# Conexión (por defecto la del docker-compose). Se puede sobreescribir con:
+# Solo para desarrollo. Se niega a correr con ENVIRONMENT=prod o contra un servidor que no sea local
+# (para forzarlo a propósito: FORCE_RESET=si).
+# Conexión (por defecto la del docker-compose):
 #   DATABASE_URL="postgresql://usuario:clave@host:5432/base" ./scripts/reset.sh
 set -euo pipefail
+# shellcheck disable=SC1091
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+need psql
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DATABASE_URL="${DATABASE_URL:-postgresql://campus:campus@localhost:5432/campusmarket}"
-PSQL=(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q)
-
-cd "$ROOT"
-
-echo ">> Borrando esquema public..."
-"${PSQL[@]}" -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
-
-echo ">> Aplicando migraciones..."
-for f in $(ls db/migration/V*.sql | sort -V); do
-  echo "   - $(basename "$f")"
-  "${PSQL[@]}" -f "$f"
-done
-
-if [[ "${1:-}" == "--seed" ]]; then
-  echo ">> Cargando datos de prueba..."
-  for f in $(ls db/seeds/*.sql | sort -V); do
-    echo "   - $(basename "$f")"
-    "${PSQL[@]}" -f "$f"
-  done
+[[ "$ENVIRONMENT" == prod ]] && die "reset.sh borra toda la base; no se permite con ENVIRONMENT=prod."
+if [[ "${FORCE_RESET:-no}" != si && ! "$DATABASE_URL" =~ (localhost|127\.0\.0\.1|host=/) ]]; then
+  die "La base no parece local. reset.sh la borraría por completo. Si es a propósito: FORCE_RESET=si ./scripts/reset.sh"
 fi
 
-echo ">> Listo."
+info "Borrando esquema public..."
+psql_q -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+
+exec "$ROOT/scripts/deploy.sh" "$@"
