@@ -1,6 +1,7 @@
 package com.campusmarket.demo.auth;
 
 import com.campusmarket.demo.sesion.*;
+import com.campusmarket.demo.api.ErrorApi;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -59,7 +60,8 @@ public class AuthController {
         // 429 antes de comprobar la clave: con el límite alcanzado ni la contraseña correcta entra
         if (limiter.bloqueado(claveCorreo, MAX_FALLOS_LOGIN_CORREO, VENTANA_LOGIN)
                 || limiter.bloqueado(claveIp, MAX_FALLOS_LOGIN_IP, VENTANA_LOGIN)) {
-            return ResponseEntity.status(429).body(new Mensaje("Demasiados intentos. Intenta de nuevo más tarde"));
+            return ResponseEntity.status(429).body(
+                    new ErrorApi("DEMASIADOS_INTENTOS", "Demasiados intentos. Intenta de nuevo más tarde"));
         }
 
         var usuario = usuarios.findByCorreo(correo).orElse(null);
@@ -70,10 +72,10 @@ public class AuthController {
         if (usuario == null || !passwordOk) {
             limiter.registrar(claveCorreo);
             limiter.registrar(claveIp);
-            return ResponseEntity.status(401).body(new Mensaje("Credenciales incorrectas"));   // 401 Inválido
+            return ResponseEntity.status(401).body(new ErrorApi("CREDENCIALES_INVALIDAS", "Credenciales incorrectas"));   // 401 Inválido
         }
         if (!"ACTIVA".equals(usuario.getEstado())) {
-            return ResponseEntity.status(403).body(new Mensaje("Cuenta pendiente de verificación")); // CA-03-02
+            return ResponseEntity.status(403).body(new ErrorApi("CUENTA_PENDIENTE", "Cuenta pendiente de verificación")); // CA-03-02
         }
 
         limiter.limpiar(claveCorreo); // un acceso correcto reinicia el contador de esa cuenta

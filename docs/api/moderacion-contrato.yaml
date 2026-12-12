@@ -1,14 +1,29 @@
 openapi: 3.0.3
 info:
   title: CampusMarket - Moderación de publicaciones (HU-15)
-  version: 1.0.0
+  version: 2.0.0
 paths:
+  /admin/productos:
+    get:
+      summary: Buscar publicaciones en todos los estados
+      security: [{cookieSesion: []}]
+      parameters:
+        - {in: query, name: busqueda, schema: {type: string}}
+        - {in: query, name: estado, schema: {type: string, enum: [DISPONIBLE, INACTIVO, VENDIDO]}}
+        - {in: query, name: pagina, schema: {type: integer, minimum: 0, default: 0}}
+        - {in: query, name: tamano, schema: {type: integer, minimum: 1, maximum: 48, default: 15}}
+      responses:
+        '200': {description: Página administrativa de productos}
+        '400': {description: Parámetro de tipo incorrecto}
+        '401': {description: Sesión inválida}
+        '403': {description: Rol insuficiente}
+        '422': {description: Estado o paginación inválidos}
   /admin/productos/{id}/estado:
     patch:
-      summary: Desactivar una publicación como administrador
+      summary: Desactivar o reactivar por moderación
       description: >
         El producto pasa a INACTIVO y queda excluido del catálogo y de las
-        búsquedas. Repetir la operación sobre un producto inactivo devuelve 200.
+        búsquedas. DISPONIBLE reactiva una publicación previamente moderada.
       security:
         - cookieSesion: []
       parameters:
@@ -24,28 +39,32 @@ paths:
               type: object
               required: [estado]
               properties:
-                estado: {type: string, enum: [INACTIVO]}
+                estado: {type: string, enum: [INACTIVO, DISPONIBLE]}
+                motivo: {type: string, maxLength: 300}
       responses:
         '200':
-          description: Publicación desactivada
+          description: Producto actualizado
           content:
             application/json:
               schema:
                 type: object
-                required: [id, estado]
+                required: [id, estado, moderado]
                 properties:
+                  moderado: {type: boolean}
                   id: {type: integer, format: int64}
-                  estado: {type: string, enum: [INACTIVO]}
+                  estado: {type: string, enum: [INACTIVO, DISPONIBLE]}
         '400':
-          description: Cuerpo inválido o estado distinto de INACTIVO
+          description: Cuerpo ilegible o ausente
         '401':
           description: Sesión ausente o inválida
         '403':
           description: La cuenta autenticada carece del rol ADMIN
         '404':
           description: Producto inexistente
+        '409':
+          description: Producto vendido o reactivación de un producto no moderado
         '422':
-          description: Un producto vendido conserva su estado
+          description: Estado o motivo inválido
 components:
   securitySchemes:
     cookieSesion:
