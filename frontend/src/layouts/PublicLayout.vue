@@ -18,7 +18,8 @@ const enlaces = computed(() =>
   [
     { texto: 'Catálogo', nombre: 'catalogo' },
     { texto: 'Categorías', nombre: 'categorias' },
-    { texto: 'Publicar', nombre: 'nuevo-producto' },
+    ...(usuario.value?.rol === 'ADMIN' ? [{ texto: 'Moderación', nombre: 'admin-productos' }] : []),
+    { texto: 'Publicar', nombre: 'publicar' },
     { texto: 'Panel Vendedor', nombre: 'panel-vendedor' }, // S3-T04
     { texto: 'Mi Perfil', nombre: 'perfil' },
   ].map((e) => ({ ...e, existe: router.hasRoute(e.nombre), activo: route.name === e.nombre }))
