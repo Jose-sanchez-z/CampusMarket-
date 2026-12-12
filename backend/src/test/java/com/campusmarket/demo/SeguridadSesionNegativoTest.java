@@ -125,20 +125,53 @@ class SeguridadSesionNegativoTest extends SeguridadBase {
                 .andExpect(cookie().httpOnly("CM_SESION", true));
     }
 
-    /**
-     * HALLAZGO H-02 (Media): /auth/login no limita intentos fallidos. Esta prueba DOCUMENTA el comportamiento actual.
-     * Cuando se implemente el límite, cambiar la última aserción a 429 y quitar la anotación del informe.
-     */
+    // ---------------------------------------------------------------- H-02 (corregido en S4-T10)
+
+    private int intentarLogin(String correo, String clave, String ip) throws Exception {
+        return mvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .with(r -> { r.setRemoteAddr(ip); return r; })
+                        .content("{\"correo\":\"" + correo + "\",\"password\":\"" + clave + "\"}"))
+                .andReturn().getResponse().getStatus();
+    }
+
     @Test
-    void loginSinLimiteDeIntentosFallidos_documentaHallazgoH02() throws Exception {
-        Usuario u = estudiante("sx");
-        int ultimo = 0;
-        for (int i = 0; i < 12; i++) {
-            ultimo = mvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
-                            .with(r -> { r.setRemoteAddr("10.77.0.1"); return r; })
-                            .content("{\"correo\":\"" + u.getCorreo() + "\",\"password\":\"mala" + i + "\"}"))
-                    .andReturn().getResponse().getStatus();
+    void loginTrasCincoFallosDa429AunConLaClaveCorrecta() throws Exception {
+        Usuario u = estudiante("lx");
+        String ip = ipNueva();
+        for (int i = 0; i < 5; i++) assertEquals(401, intentarLogin(u.getCorreo(), "mala" + i, ip));
+        assertEquals(429, intentarLogin(u.getCorreo(), "mala5", ip));
+        assertEquals(429, intentarLogin(u.getCorreo(), CLAVE, ip), "Bloqueada: ni la clave correcta debe entrar");
+    }
+
+    @Test
+    void elBloqueoPorCorreoNoAfectaACuentasDistintas() throws Exception {
+        Usuario victima = estudiante("lv");
+        Usuario otra = estudiante("lo");
+        for (int i = 0; i < 5; i++) intentarLogin(victima.getCorreo(), "mala" + i, ipNueva());
+        assertEquals(429, intentarLogin(victima.getCorreo(), CLAVE, ipNueva()));
+        assertEquals(200, intentarLogin(otra.getCorreo(), CLAVE, ipNueva()), "Otra cuenta sigue funcionando");
+    }
+
+    @Test
+    void unAccesoCorrectoReiniciaElContadorDeFallos() throws Exception {
+        Usuario u = estudiante("lr");
+        String ip = ipNueva();
+        for (int i = 0; i < 4; i++) assertEquals(401, intentarLogin(u.getCorreo(), "mala" + i, ip));
+        assertEquals(200, intentarLogin(u.getCorreo(), CLAVE, ip));
+        for (int i = 0; i < 4; i++) assertEquals(401, intentarLogin(u.getCorreo(), "otra" + i, ip));
+        assertEquals(200, intentarLogin(u.getCorreo(), CLAVE, ip), "Tras el reinicio aún quedan intentos");
+    }
+
+    @Test
+    void correoInexistenteTambienSeLimitaYNoRevelaSiExiste() throws Exception {
+        String fantasma = "fantasma" + siguiente() + "@uni.edu";
+        Usuario real = estudiante("lq");
+        int ultimoFantasma = 0, ultimoReal = 0;
+        for (int i = 0; i < 6; i++) {
+            ultimoFantasma = intentarLogin(fantasma, "mala" + i, ipNueva());
+            ultimoReal = intentarLogin(real.getCorreo(), "mala" + i, ipNueva());
         }
-        assertEquals(401, ultimo, "Si ahora da 429, el límite ya existe: actualizar esta prueba y el informe");
+        assertEquals(429, ultimoFantasma);
+        assertEquals(429, ultimoReal, "Mismo comportamiento exista o no la cuenta");
     }
 }

@@ -26,37 +26,59 @@ public class AuthController {
     // Hash válido de relleno: gasta el mismo tiempo cuando el correo no existe (evita enumerar usuarios)
     private final String hashFalso;
 
+    // S4-T10 / H-02: límite de intentos fallidos de login (misma política que la verificación)
+    private static final Duration VENTANA_LOGIN = Duration.ofMinutes(15);
+    private static final int MAX_FALLOS_LOGIN_CORREO = 5;
+    private static final int MAX_FALLOS_LOGIN_IP = 20;
+
     private final UsuarioRepository usuarios;
     private final SesionService sesiones;
     private final PasswordEncoder encoder;
+    private final IntentosLimiter limiter;
     private final boolean cookieSecure;
     private final String cookieSameSite;
 
     public AuthController(UsuarioRepository usuarios, SesionService sesiones, PasswordEncoder encoder,
+                          IntentosLimiter limiter,
                           @Value("${app.cookie.secure:false}") boolean cookieSecure,
                           @Value("${app.cookie.samesite:Lax}") String cookieSameSite) {
         this.usuarios = usuarios;
         this.sesiones = sesiones;
         this.encoder = encoder;
+        this.limiter = limiter;
         this.hashFalso = encoder.encode("relleno-anti-enumeracion");
         this.cookieSecure = cookieSecure;
         this.cookieSameSite = cookieSameSite;
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest body) {
-        var usuario = usuarios.findByCorreo(body.correo().trim().toLowerCase()).orElse(null);
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest body, HttpServletRequest req) {
+        String correo = body.correo().trim().toLowerCase();
+        String claveCorreo = "l:" + correo;
+        String claveIp = "lip:" + req.getRemoteAddr();
+
+        // 429 antes de comprobar la clave: con el límite alcanzado ni la contraseña correcta entra
+        if (limiter.bloqueado(claveCorreo, MAX_FALLOS_LOGIN_CORREO, VENTANA_LOGIN)
+                || limiter.bloqueado(claveIp, MAX_FALLOS_LOGIN_IP, VENTANA_LOGIN)) {
+            return ResponseEntity.status(429).body(
+                    new ErrorApi("DEMASIADOS_INTENTOS", "Demasiados intentos. Intenta de nuevo más tarde"));
+        }
+
+        var usuario = usuarios.findByCorreo(correo).orElse(null);
 
         boolean passwordOk = encoder.matches(body.password(),
                 usuario != null ? usuario.getPasswordHash() : hashFalso);
 
         if (usuario == null || !passwordOk) {
+            limiter.registrar(claveCorreo);
+            limiter.registrar(claveIp);
             return ResponseEntity.status(401).body(new ErrorApi("CREDENCIALES_INVALIDAS", "Credenciales incorrectas"));   // 401 Inválido
         }
         if (!"ACTIVA".equals(usuario.getEstado())) {
             return ResponseEntity.status(403).body(new ErrorApi("CUENTA_PENDIENTE", "Cuenta pendiente de verificación")); // CA-03-02
         }
 
+        limiter.limpiar(claveCorreo); // un acceso correcto reinicia el contador de esa cuenta
         String token = sesiones.crear(usuario);
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie(token, sesiones.getDuracion()).toString()) // CA-03-01
