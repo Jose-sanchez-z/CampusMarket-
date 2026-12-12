@@ -1,0 +1,495 @@
+{
+  "fecha": "2026-12-12T22:43:46.478Z",
+  "web": "http://localhost:5173",
+  "api": "http://localhost:8080",
+  "resultados": [
+    {
+      "id": "CR-01-01",
+      "hu": "HU-01",
+      "titulo": "Validaciones del registro en el cliente (dominio, coincidencia y términos) sin llamar a la API",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1964
+    },
+    {
+      "id": "CR-01-02",
+      "hu": "HU-01",
+      "titulo": "Correo duplicado → 409 con mensaje comprensible (sin \"HTTP\")",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1247
+    },
+    {
+      "id": "CR-01-03",
+      "hu": "HU-01",
+      "titulo": "Registro válido → 202 y pantalla \"Registro exitoso\"",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 931
+    },
+    {
+      "id": "CR-02-01",
+      "hu": "HU-02",
+      "titulo": "Código incorrecto → 422 con mensaje",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1222
+    },
+    {
+      "id": "CR-02-02",
+      "hu": "HU-02",
+      "titulo": "Reenviar código → 200 y llega un correo nuevo",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 150
+    },
+    {
+      "id": "CR-02-03",
+      "hu": "HU-02",
+      "titulo": "Código correcto del correo → 200 y cuenta activada",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1412
+    },
+    {
+      "id": "CR-03-01",
+      "hu": "HU-03",
+      "titulo": "Credenciales incorrectas → 401 sin códigos técnicos",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1472
+    },
+    {
+      "id": "CR-03-02",
+      "hu": "HU-03",
+      "titulo": "Cuenta pendiente → 403 con \"Verificar ahora\"",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 744
+    },
+    {
+      "id": "CR-03-03",
+      "hu": "HU-03",
+      "titulo": "Login de la cuenta recién verificada → 200 y catálogo con su nombre",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 940
+    },
+    {
+      "id": "CR-03-04",
+      "hu": "HU-03",
+      "titulo": "Cerrar sesión → 200, vuelve al login y las rutas privadas piden sesión",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 746
+    },
+    {
+      "id": "CR-04-01",
+      "hu": "HU-04",
+      "titulo": "Solicitar recuperación → 200 genérico y pantalla de correo enviado",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1607
+    },
+    {
+      "id": "CR-04-02",
+      "hu": "HU-04",
+      "titulo": "Código de recuperación inválido → 400 con mensaje",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1228
+    },
+    {
+      "id": "CR-04-03",
+      "hu": "HU-04",
+      "titulo": "Token del correo + nueva contraseña → 200 y login con la clave nueva",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1537
+    },
+    {
+      "id": "CR-05-01",
+      "hu": "HU-05",
+      "titulo": "Editar el nombre → PATCH /usuarios/yo 200 y la cabecera se actualiza",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1208
+    },
+    {
+      "id": "CR-05-02",
+      "hu": "HU-05",
+      "titulo": "Dato de contacto inválido → aviso en el campo, sin petición",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 531
+    },
+    {
+      "id": "CR-05-03",
+      "hu": "HU-05",
+      "titulo": "Agregar WhatsApp público y correo privado → 201; la vista pública solo muestra el público",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 932
+    },
+    {
+      "id": "CR-06-01",
+      "hu": "HU-06",
+      "titulo": "Categorías activas con su número de productos y enlace al catálogo filtrado",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 811
+    },
+    {
+      "id": "CR-07-01",
+      "hu": "HU-07",
+      "titulo": "El menú \"Publicar\" abre el formulario de publicación",
+      "resultado": "FALLA",
+      "nota": "\"Publicar\" lleva a http://localhost:5173/catalogo",
+      "ms": 1271
+    },
+    {
+      "id": "CR-07-02",
+      "hu": "HU-07",
+      "titulo": "Publicar sin datos y con un archivo que no es imagen → avisos, sin petición",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1136
+    },
+    {
+      "id": "CR-07-03",
+      "hu": "HU-07",
+      "titulo": "Publicar con foto → 201 DISPONIBLE y aparece en el catálogo",
+      "resultado": "FALLA",
+      "nota": "No aparece la confirmación \"Producto publicado\"",
+      "ms": 1305
+    },
+    {
+      "id": "CR-08-01",
+      "hu": "HU-08",
+      "titulo": "Editar el precio de la publicación propia → PUT 200 y se ve el nuevo precio",
+      "resultado": "FALLA",
+      "nota": "No aparece la confirmación \"Cambios guardados\"",
+      "ms": 764
+    },
+    {
+      "id": "CR-08-02",
+      "hu": "HU-08",
+      "titulo": "Abrir la edición de una publicación ajena → no deja editar",
+      "resultado": "FALLA",
+      "nota": "Vuelve al catálogo sin explicar que no tiene permiso",
+      "ms": 1146
+    },
+    {
+      "id": "CR-08-03",
+      "hu": "HU-08",
+      "titulo": "Retirar una publicación propia → PATCH estado INACTIVO 200 y sale del catálogo",
+      "resultado": "FALLA",
+      "nota": "No aparece la confirmación del retiro",
+      "ms": 934
+    },
+    {
+      "id": "CR-09-01",
+      "hu": "HU-09",
+      "titulo": "Búsqueda por texto → solo coincidencias DISPONIBLE",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1160
+    },
+    {
+      "id": "CR-09-02",
+      "hu": "HU-09",
+      "titulo": "Categoría + rango de precio (sobre precio final) → resultados correctos",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1195
+    },
+    {
+      "id": "CR-09-03",
+      "hu": "HU-09",
+      "titulo": "Rango de precio invertido → aviso, sin resultados falsos",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1304
+    },
+    {
+      "id": "CR-09-04",
+      "hu": "HU-09",
+      "titulo": "Búsqueda sin coincidencias → estado vacío",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1140
+    },
+    {
+      "id": "CR-09-05",
+      "hu": "HU-09",
+      "titulo": "Paginación de 12 en 12 sin repetir artículos",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1138
+    },
+    {
+      "id": "CR-10-01",
+      "hu": "HU-10",
+      "titulo": "Detalle con descuento: precio final 68.000, WhatsApp público y sin el correo privado",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 718
+    },
+    {
+      "id": "CR-10-02",
+      "hu": "HU-10",
+      "titulo": "Detalle del producto nuevo: el comprador ve solo el contacto público de Rita",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 610
+    },
+    {
+      "id": "CR-10-03",
+      "hu": "HU-10",
+      "titulo": "Producto inexistente → pantalla \"no disponible\"",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1067
+    },
+    {
+      "id": "CR-11-01",
+      "hu": "HU-11",
+      "titulo": "Porcentaje fuera de 1–99 (110) → aviso, sin guardar",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1290
+    },
+    {
+      "id": "CR-11-02",
+      "hu": "HU-11",
+      "titulo": "Descuento de 20 % → PUT 200; precio final 72.000 sin tocar el base (90.000)",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 623
+    },
+    {
+      "id": "CR-11-03",
+      "hu": "HU-11",
+      "titulo": "Quitar el descuento → DELETE 204 y vuelve al precio base",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 150
+    },
+    {
+      "id": "CR-12-01",
+      "hu": "HU-12",
+      "titulo": "\"Estoy interesado\" → 201 y el botón queda \"Ya mostraste interés\"",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1488
+    },
+    {
+      "id": "CR-12-02",
+      "hu": "HU-12",
+      "titulo": "El vendedor ve a Carlos en \"Interesados\" y no tiene botón de interés",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 697
+    },
+    {
+      "id": "CR-13-01",
+      "hu": "HU-13",
+      "titulo": "Marcar como vendido a Carlos → 201 y la publicación queda VENDIDO",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1049
+    },
+    {
+      "id": "CR-13-02",
+      "hu": "HU-13",
+      "titulo": "El producto vendido sale del catálogo y su detalle muestra \"Publicación cerrada\"",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1608
+    },
+    {
+      "id": "CR-14-01",
+      "hu": "HU-14",
+      "titulo": "Enviar la calificación sin estrellas → \"Elige de 1 a 5\", sin petición",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 945
+    },
+    {
+      "id": "CR-14-02",
+      "hu": "HU-14",
+      "titulo": "Calificar con 5 estrellas y comentario → 201 y agradecimiento",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 828
+    },
+    {
+      "id": "CR-14-03",
+      "hu": "HU-14",
+      "titulo": "Al volver a abrir una compra ya calificada → \"Ya calificaste\", sin formulario",
+      "resultado": "FALLA",
+      "nota": "No dice \"Ya calificaste esta compra\"",
+      "ms": 602
+    },
+    {
+      "id": "CR-14-04",
+      "hu": "HU-14",
+      "titulo": "Compra de las semillas ya calificada (Mouse, Luis) → \"Ya calificaste\"",
+      "resultado": "FALLA",
+      "nota": "Se ofrece calificar una compra ya calificada",
+      "ms": 618
+    },
+    {
+      "id": "CR-15-01",
+      "hu": "HU-15",
+      "titulo": "Un estudiante no ve \"Moderación\" y /admin/productos lo devuelve al catálogo",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 597
+    },
+    {
+      "id": "CR-06-02",
+      "hu": "HU-06",
+      "titulo": "ADMIN: controles para crear y desactivar categorías (POST/PATCH /admin/categorias, mockup HU-06 \"Vista ADMIN\")",
+      "resultado": "FALLA",
+      "nota": "El ADMIN no tiene controles para crear ni desactivar categorías: la pantalla de gestión de S2-T06 no existe en el frontend",
+      "ms": 643
+    },
+    {
+      "id": "CR-15-02",
+      "hu": "HU-15",
+      "titulo": "ADMIN desactiva el Balón con motivo → 200 INACTIVO moderado y sale del catálogo",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1090
+    },
+    {
+      "id": "CR-15-03",
+      "hu": "HU-15",
+      "titulo": "ADMIN reactiva el Balón → 200 DISPONIBLE",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 177
+    },
+    {
+      "id": "CM-01",
+      "hu": "HU-01",
+      "titulo": "Celular · registro con validaciones",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1420
+    },
+    {
+      "id": "CM-02",
+      "hu": "HU-02",
+      "titulo": "Celular · código de verificación",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1101
+    },
+    {
+      "id": "CM-03",
+      "hu": "HU-03",
+      "titulo": "Celular · login con credenciales incorrectas",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1085
+    },
+    {
+      "id": "CM-04",
+      "hu": "HU-04",
+      "titulo": "Celular · recuperar contraseña",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1183
+    },
+    {
+      "id": "CM-05",
+      "hu": "HU-05",
+      "titulo": "Celular · perfil y contactos",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 674
+    },
+    {
+      "id": "CM-06",
+      "hu": "HU-06",
+      "titulo": "Celular · menú y categorías",
+      "resultado": "FALLA",
+      "nota": "En el menú del celular \"Publicar\" no lleva al formulario",
+      "ms": 966
+    },
+    {
+      "id": "CM-07",
+      "hu": "HU-07",
+      "titulo": "Celular · formulario de publicación",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 989
+    },
+    {
+      "id": "CM-08",
+      "hu": "HU-08",
+      "titulo": "Celular · editar publicación",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 647
+    },
+    {
+      "id": "CM-09",
+      "hu": "HU-09",
+      "titulo": "Celular · catálogo filtrado por categoría",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 689
+    },
+    {
+      "id": "CM-11",
+      "hu": "HU-11",
+      "titulo": "Celular · panel del vendedor con descuento",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 666
+    },
+    {
+      "id": "CM-12",
+      "hu": "HU-12",
+      "titulo": "Celular · vendedor con lista de interesados",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 699
+    },
+    {
+      "id": "CM-13",
+      "hu": "HU-13",
+      "titulo": "Celular · compra ya calificada de las semillas (Mouse)",
+      "resultado": "FALLA",
+      "nota": "Se ofrece calificar de nuevo",
+      "ms": 651
+    },
+    {
+      "id": "CM-10",
+      "hu": "HU-10",
+      "titulo": "Celular · detalle con descuento y WhatsApp",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 647
+    },
+    {
+      "id": "CM-14",
+      "hu": "HU-14",
+      "titulo": "Celular · calificar la compra pendiente (Teclado)",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1323
+    },
+    {
+      "id": "CM-15",
+      "hu": "HU-15",
+      "titulo": "Celular · panel de moderación",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 909
+    }
+  ]
+}

@@ -1,10 +1,15 @@
 <script setup>
 // Tarjeta de producto del catálogo, según los mockups "catalogo con filtro" (desktop y móvil).
 // El precio final ya viene calculado por el backend; aquí solo se da formato.
-import { computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 
 const props = defineProps({ producto: { type: Object, required: true } })
 defineEmits(['ver'])
+
+// S4-T04: si el archivo de la foto no existe (p. ej. base recién sembrada), se deja el fondo
+// de la tarjeta en lugar del ícono de imagen rota con el texto alternativo encima.
+const fotoRota = ref(false)
+watch(() => props.producto.imagen, () => { fotoRota.value = false })
 
 const formato = (n) =>
   '$' + new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0, useGrouping: 'always' }).format(n)
@@ -15,7 +20,7 @@ const precioBase = computed(() => formato(props.producto.precioBase))
 <template>
   <article class="tarjeta" @click="$emit('ver', producto)">
     <div class="foto">
-      <img v-if="producto.imagen" :src="producto.imagen" :alt="producto.titulo" loading="lazy" />
+      <img v-if="producto.imagen && !fotoRota" :src="producto.imagen" :alt="producto.titulo" loading="lazy" @error="fotoRota = true" />
       <span v-if="producto.descuento" class="dcto">-{{ producto.descuento }}%<span class="solo-pc"> DCTO</span></span>
     </div>
 
