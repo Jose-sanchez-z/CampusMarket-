@@ -122,6 +122,13 @@ const routes = [
     meta: { publica: false, layout: 'publico', titulo: 'Panel del vendedor' },
   },
   {
+    // S4-T05 (HU-15): interfaz de moderación (exclusiva para rol ADMIN).
+    path: '/admin/productos',
+    name: 'admin-productos',
+    component: () => import('@/views/AdminProductosView.vue'),
+    meta: { publica: false, layout: 'publico', rolRequerido: 'ADMIN', titulo: 'Moderación' },
+  },
+  {
     path: '/:pathMatch(.*)*',
     redirect: { name: 'bienvenida' },
   },
@@ -134,8 +141,12 @@ const router = createRouter({
 
 // S1-T05: protección de rutas según el estado de autenticación.
 router.beforeEach(async (to) => {
-  const { estaAutenticado, restaurarSesion } = useAuth()
+  const { estaAutenticado, usuario, restaurarSesion } = useAuth()
   await restaurarSesion() // pregunta al backend solo la primera vez
+  // S4-T05 (CA-15-02): si requiere rol ADMIN y no está autenticado o su rol !== 'ADMIN', redirige a /catalogo.
+  if (to.meta.rolRequerido && (!estaAutenticado.value || usuario.value?.rol !== to.meta.rolRequerido)) {
+    return { name: 'catalogo' }
+  }
   // Ruta privada sin sesión: se envía al login.
   if (!to.meta.publica && !estaAutenticado.value) return { name: 'login' }
   // Con sesión iniciada no tiene sentido ver bienvenida, registro ni login.
