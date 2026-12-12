@@ -1,19 +1,20 @@
 # Levanta PostgreSQL local para el equipo:  docker compose up -d
-# Las migraciones se aplican con scripts/reset.sh (o con Flyway desde Spring Boot).
+# Lee DataBase/.env (copia .env.example): DB_NAME, DB_USER, DB_PASSWORD y, opcional, DB_PORT.
+# La clave NO se escribe aquí. Las migraciones se aplican con scripts/deploy.sh (o scripts/deploy_local.sh).
 services:
   db:
     image: postgres:16
     container_name: campusmarket-db
     environment:
-      POSTGRES_DB: campusmarket
-      POSTGRES_USER: campus
-      POSTGRES_PASSWORD: campus
+      POSTGRES_DB: ${DB_NAME:?Define DB_NAME en DataBase/.env}
+      POSTGRES_USER: ${DB_USER:?Define DB_USER en DataBase/.env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en DataBase/.env}
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - campusmarket_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U campus -d campusmarket"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 3s
       timeout: 3s
       retries: 10

@@ -2,18 +2,28 @@
 
 PostgreSQL 13+ · migraciones compatibles con Flyway · Sprint 1 (S1-T13 y S1-T14).
 
-## Levantar la base desde cero (un solo comando)
+## Levantar todo desde cero (S4-T14)
 
 ```bash
-docker compose up -d                 # Postgres 16 en localhost:5432 (campus / campus / campusmarket)
-./scripts/reset.sh                   # esquema limpio + migraciones
-./scripts/reset.sh --seed            # lo mismo + datos de prueba
-./scripts/smoke_test.sh              # reset + semillas + todas las pruebas (exit != 0 si algo falla)
+cp .env.example .env                 # y completa DB_NAME, DB_USER, DB_PASSWORD (no se sube a Git)
+docker compose up -d                 # Postgres 16 con esas credenciales
+./scripts/deploy_local.sh --desde-cero --demo   # migra, carga el demo, levanta backend y frontend, smoke test
 ```
 
-Otra base: `DATABASE_URL="postgresql://user:pass@host:5432/db" ./scripts/reset.sh`
+Guía completa (backup, restauración, smoke test, problemas frecuentes): [`docs/devops/despliegue_y_backup.md`](../docs/devops/despliegue_y_backup.md).
 
-> `reset.sh` **borra el esquema `public`**. Solo para desarrollo.
+| Script | Para qué |
+|---|---|
+| `deploy_local.sh` | Valida variables → migra → (demo) → levanta backend y frontend → smoke test. `--parar` / `--estado` |
+| `deploy.sh` | Solo migraciones pendientes (sirve también en producción). `--check` solo informa |
+| `reset.sh` | **Borra** el esquema y recrea desde las migraciones (solo local) |
+| `seed_demo.sql` | Dataset oficial de demostración (lo carga `deploy_local.sh --demo`) |
+| `backup_bd.sh` / `restore_bd.sh` | Respaldo y restauración de la base **y** de la carpeta de imágenes |
+| `restore_test.sh` | Prueba que un respaldo se puede restaurar, sin tocar la base real |
+| `smoke_test.sh` | BD + endpoints críticos. `--solo-bd`, `--con-demo`, `--completo` |
+| `auditar.sh` | Auditoría de integridad (S4-T13) |
+
+> `reset.sh` y `--completo` **borran la base**. Solo desarrollo; se niegan con `ENVIRONMENT=prod`.
 
 ## Estructura
 
@@ -22,7 +32,9 @@ db/migration/V1__usuarios_tokens_sesiones.sql   S1-T13  tablas base
 db/migration/V2__sesiones_id_hash_token.sql     S1-T13  sesiones.id = hash SHA-256 (pedido de E08)
 db/seeds/S1_datos_prueba.sql                    S1-T14  datos de prueba
 db/tests/smoke_test.sql                         S1-T14  restricciones + flujo HU-01..03
-scripts/reset.sh | smoke_test.sh
+scripts/                                        despliegue, respaldo y smoke test (ver tabla arriba)
+demo/imagenes/                                  imágenes del dataset de demostración
+.env.example                                    variables requeridas (copiar como .env)
 docker-compose.yml
 ```
 
