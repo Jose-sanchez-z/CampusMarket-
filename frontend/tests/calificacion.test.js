@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   estadoFormulario, etiquetaEstrellas, contadorComentario,
-  validarCalificacion, resolverErrorCalificacion, LIMITE_COMENTARIO,
+  validarCalificacion, resolverErrorCalificacion, LIMITE_COMENTARIO, calificacionPrevia,
 } from '../src/utils/calificacion.js'
 
 const err = (status, codigo, mensaje, campos) => ({ status, datos: { codigo, mensaje, ...(campos ? { campos } : {}) } })
@@ -12,6 +12,19 @@ test('visibilidad: solo VENDIDO con miVenta y sin calificar muestra el formulari
   assert.equal(estadoFormulario({ miVenta: { id: 4, yaCalifique: true }, estado: 'VENDIDO' }), 'yaCalifico')
   assert.equal(estadoFormulario({ miVenta: null, estado: 'VENDIDO' }), 'oculto')
   assert.equal(estadoFormulario({ miVenta: { id: 4, yaCalifique: false }, estado: 'DISPONIBLE' }), 'oculto')
+})
+
+test('S4-T04: usa miVenta.calificada, el campo que envía el backend (contrato del detalle)', () => {
+  const venta = { id: 1, fecha: '2026-12-12T22:28:45Z', calificada: true, estrellas: 5, comentario: 'Excelente' }
+  assert.equal(estadoFormulario({ miVenta: venta, estado: 'VENDIDO' }), 'yaCalifico')
+  assert.equal(estadoFormulario({ miVenta: { ...venta, calificada: false, estrellas: null, comentario: null }, estado: 'VENDIDO' }), 'formulario')
+})
+
+test('S4-T04: calificación previa para mostrar lo que ya dejó el comprador', () => {
+  assert.deepEqual(calificacionPrevia({ calificada: true, estrellas: 4, comentario: '  Bien  ' }), { estrellas: 4, comentario: 'Bien' })
+  assert.deepEqual(calificacionPrevia({ calificada: true, estrellas: 5, comentario: null }), { estrellas: 5, comentario: '' })
+  assert.equal(calificacionPrevia({ calificada: false, estrellas: null }), null)
+  assert.equal(calificacionPrevia(null), null)
 })
 
 test('etiquetas de las estrellas y contador', () => {

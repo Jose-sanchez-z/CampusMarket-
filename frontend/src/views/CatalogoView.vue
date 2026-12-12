@@ -8,6 +8,7 @@ import FiltrosCatalogo from '@/components/FiltrosCatalogo.vue'
 import PaginadorCatalogo from '@/components/PaginadorCatalogo.vue'
 import { listarProductos } from '@/services/productosService'
 import { listarCategorias } from '@/services/categoriasService'
+import { avisoCatalogo, sinAviso } from '@/utils/avisosCatalogo'
 
 const route = useRoute()
 const router = useRouter()
@@ -30,6 +31,12 @@ const filtros = computed(() => ({
   precioMax: numero(route.query.precioMax),
 }))
 const pagina = computed(() => Math.max(1, parseInt(texto(route.query.pagina), 10) || 1))
+
+// S4-T04: aviso al volver de publicar, editar o retirar (o de un acceso rechazado).
+const aviso = computed(() => avisoCatalogo(route.query))
+function cerrarAviso() {
+  router.replace({ query: sinAviso(route.query) })
+}
 
 // Solo se escriben en la dirección los filtros que tienen valor
 const aConsulta = (f) => {
@@ -91,7 +98,7 @@ function limpiar() {
 }
 
 function irAPagina(n, reemplazar = false) {
-  const query = { ...route.query }
+  const query = sinAviso(route.query)
   if (n > 1) query.pagina = String(n)
   else delete query.pagina
   if (reemplazar) router.replace({ query })
@@ -109,7 +116,8 @@ function ver(p) {
   if (router.hasRoute('detalle-producto')) router.push({ name: 'detalle-producto', params: { id: p.id } })
 }
 
-watch(() => route.fullPath, () => {
+// Cerrar el aviso solo cambia la dirección: no hace falta volver a pedir el catálogo.
+watch(() => JSON.stringify(sinAviso(route.query)), () => {
   if (route.name === 'catalogo') cargar()
 })
 onMounted(() => {
@@ -132,6 +140,13 @@ onMounted(() => {
         </svg>
         <div><strong>Transacciones transparentes</strong><span>Precios directos en COP</span></div>
       </div>
+    </div>
+
+    <div v-if="aviso" class="aviso-ruta" :class="{ 'aviso-ruta--error': aviso.error }" :role="aviso.error ? 'alert' : 'status'">
+      <svg v-if="aviso.error" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 8v4" /><path d="M12 16h.01" /></svg>
+      <svg v-else viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></svg>
+      <span>{{ aviso.texto }}</span>
+      <button type="button" class="aviso-ruta__cerrar" aria-label="Cerrar aviso" @click="cerrarAviso">×</button>
     </div>
 
     <FiltrosCatalogo
@@ -228,6 +243,12 @@ h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2rem); }
 .sello div { display: flex; flex-direction: column; line-height: 1.25; }
 .sello strong { font-size: 0.8rem; color: var(--texto); }
 .sello span { font-size: 0.75rem; color: var(--texto-suave); }
+
+.aviso-ruta { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 1rem; padding: 0.85rem 1rem; border: 1px solid #16a34a; border-radius: 10px; background: #dcfce7; color: #166534; font-size: 0.9rem; }
+.aviso-ruta--error { border-color: #dc2626; background: #fee2e2; color: #991b1b; }
+.aviso-ruta svg { flex: none; }
+.aviso-ruta span { flex: 1; }
+.aviso-ruta__cerrar { flex: none; border: 0; background: transparent; color: inherit; font-size: 1.25rem; line-height: 1; cursor: pointer; padding: 0 0.25rem; }
 
 .conteo { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 1rem; font-size: 1.15rem; font-weight: 700; }
 .punto-azul { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--primario); }

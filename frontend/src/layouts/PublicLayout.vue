@@ -19,7 +19,7 @@ const enlaces = computed(() =>
     { texto: 'Catálogo', nombre: 'catalogo' },
     { texto: 'Categorías', nombre: 'categorias' },
     ...(usuario.value?.rol === 'ADMIN' ? [{ texto: 'Moderación', nombre: 'admin-productos' }] : []),
-    { texto: 'Publicar', nombre: 'publicar' },
+    { texto: 'Publicar', nombre: 'nuevo-producto' }, // S4-T04: la ruta se llama 'nuevo-producto' (antes el enlace quedaba en "#")
     { texto: 'Panel Vendedor', nombre: 'panel-vendedor' }, // S3-T04
     { texto: 'Mi Perfil', nombre: 'perfil' },
   ].map((e) => ({ ...e, existe: router.hasRoute(e.nombre), activo: route.name === e.nombre }))
