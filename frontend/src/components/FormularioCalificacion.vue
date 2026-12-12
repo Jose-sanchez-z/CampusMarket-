@@ -1,6 +1,6 @@
 <script setup>
 // S3-T08 · HU-14. Formulario para que el comprador califique su compra, una sola vez.
-// Props: miVenta ({ id, yaCalifique, ... } o null) y estado del producto. Emite `actualizado`.
+// Props: miVenta ({ id, fecha, calificada, estrellas, comentario } o null) y estado del producto. Emite `actualizado`.
 // Se oculta si el producto no está VENDIDO o no hay miVenta; la API también rechaza (403) a quien no participó.
 import { ref, computed, watch } from 'vue'
 import { calificarVenta } from '@/services/calificacionApi'
@@ -11,6 +11,7 @@ import {
   contadorComentario,
   validarCalificacion,
   resolverErrorCalificacion,
+  calificacionPrevia,
 } from '@/utils/calificacion'
 
 const props = defineProps({
@@ -20,6 +21,7 @@ const props = defineProps({
 const emit = defineEmits(['actualizado'])
 
 const vista = computed(() => estadoFormulario(props))
+const previa = computed(() => calificacionPrevia(props.miVenta))
 
 const estrellas = ref(0)
 const comentario = ref('')
@@ -74,7 +76,14 @@ async function enviar() {
 <template>
   <section v-if="vista !== 'oculto'" class="calificacion" aria-label="Calificar la compra">
     <p v-if="gracias" class="mensaje ok" role="status">Gracias por tu calificación</p>
-    <p v-else-if="vista === 'yaCalifico' || yaLocal" class="mensaje" role="status">Ya calificaste esta compra</p>
+    <div v-else-if="vista === 'yaCalifico' || yaLocal" class="mensaje" role="status">
+      <p class="mensaje__titulo">Ya calificaste esta compra</p>
+      <!-- S4-T04: se muestra lo que el comprador ya dejó (miVenta.estrellas y miVenta.comentario) -->
+      <p v-if="previa" class="mensaje__estrellas" :aria-label="etiquetaEstrellas(previa.estrellas)">
+        <span v-for="n in ESTRELLAS" :key="n" aria-hidden="true" :class="{ activa: n <= previa.estrellas }">★</span>
+      </p>
+      <p v-if="previa?.comentario" class="mensaje__comentario">“{{ previa.comentario }}”</p>
+    </div>
 
     <form v-else novalidate @submit.prevent="enviar">
       <h2>Califica tu compra</h2>
@@ -122,6 +131,10 @@ async function enviar() {
 h2 { margin: 0 0 0.75rem; font-size: 1.05rem; }
 .mensaje { margin: 0; padding: 0.9rem 1rem; border-radius: 10px; background: #f4f4fb; color: var(--cm-texto-suave, #5b5f75); font-size: 0.9rem; font-weight: 500; }
 .mensaje.ok { background: #e8f6ee; color: #1b6b3a; }
+.mensaje p { margin: 0; }
+.mensaje__estrellas { margin-top: 0.35rem !important; font-size: 1.25rem; letter-spacing: 0.1rem; color: #c7c9d9; }
+.mensaje__estrellas .activa { color: #f5a623; }
+.mensaje__comentario { margin-top: 0.25rem !important; font-style: italic; font-weight: 400; }
 fieldset { border: 0; margin: 0 0 1rem; padding: 0; min-width: 0; }
 legend { padding: 0; margin-bottom: 0.4rem; font-size: 0.88rem; font-weight: 600; }
 .grupo { display: flex; gap: 0.15rem; }
