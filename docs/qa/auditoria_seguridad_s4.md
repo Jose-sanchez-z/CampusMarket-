@@ -65,6 +65,7 @@ Regla: cualquier fuga de contacto privado o salto de rol ADMIN es Crítica y se 
 | H-05 | Baja | Productos ajenos: unos endpoints dan 403 (editar, retirar) y otros 404 (descuento). Inconsistencia que, además, permite distinguir "existe pero ajeno" de "no existe". | Unificar en 404 (o en 403) para todos los endpoints de propietario. |
 | H-06 | Baja | Códigos distintos para token inválido: verificación 422 y recuperación 400. | Unificar en el contrato. |
 | H-09 | Baja | `CategoriaProductoTest` (línea 141) está desactualizado: `GET /productos` devuelve ahora un objeto paginado (`contenido`, `pagina`, ...) y el test cuenta `$.length()`. No es una vulnerabilidad, es una prueba rota. | Cambiar a `$.contenido.length()`. Lo corrige su autor. |
+| H-10 | Baja | **Código distinto según la capa.** La evidencia de E08 indica que una imagen de más de 5 MiB da 422 en MockMvc, pero en HTTP real el servidor puede aplicar el límite multipart y responder 413 antes de llegar al servicio. El contrato dice 422. | Alinear contrato y comportamiento real (o documentar el 413). Verificar con una prueba HTTP real. |
 | H-07 | Baja | Umbral de fallos en recuperación es 10/IP, el plan de correcciones decía 5. | Decisión pendiente con José. |
 
 ## 4. Conclusión
