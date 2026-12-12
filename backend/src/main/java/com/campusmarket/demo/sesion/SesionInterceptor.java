@@ -1,5 +1,7 @@
 package com.campusmarket.demo.sesion;
 
+import com.campusmarket.demo.api.ErrorApi;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -22,9 +24,12 @@ public class SesionInterceptor implements HandlerInterceptor {
     private final SesionService sesionService;
     private final UsuarioRepository usuarios;
 
-    public SesionInterceptor(SesionService sesionService, UsuarioRepository usuarios) {
+    private final ObjectMapper json;
+
+    public SesionInterceptor(SesionService sesionService, UsuarioRepository usuarios, ObjectMapper json) {
         this.sesionService = sesionService;
         this.usuarios = usuarios;
+        this.json = json;
     }
 
     @Override
@@ -47,11 +52,11 @@ public class SesionInterceptor implements HandlerInterceptor {
         if (req_ == null) return true; // endpoint público
 
         if (usuario.isEmpty()) {
-            error(res, 401, "No autenticado");
+            error(res, 401, "NO_AUTENTICADO", "No autenticado");
             return false;
         }
         if (!req_.rol().isBlank() && !req_.rol().equals(usuario.get().getRol())) {
-            error(res, 403, "No tienes permisos para esta acción");
+            error(res, 403, "ACCESO_DENEGADO", "No tienes permisos para esta acción");
             return false;
         }
         return true;
@@ -65,10 +70,10 @@ public class SesionInterceptor implements HandlerInterceptor {
         return null;
     }
 
-    private static void error(HttpServletResponse res, int status, String mensaje) throws java.io.IOException {
+    private void error(HttpServletResponse res, int status, String codigo, String mensaje) throws java.io.IOException {
         res.setStatus(status);
         res.setContentType("application/json");
         res.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        res.getWriter().write("{\"mensaje\":\"" + mensaje + "\"}");
+        json.writeValue(res.getWriter(), new ErrorApi(codigo, mensaje));
     }
 }

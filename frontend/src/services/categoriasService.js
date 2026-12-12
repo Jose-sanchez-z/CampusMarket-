@@ -22,7 +22,12 @@ export async function obtenerCategorias() {
   if (SIMULADA) return simulado()
 
   const [categorias, respuesta] = await Promise.all([listarCategorias(), peticion('/productos')])
-  const productos = Array.isArray(respuesta.datos) ? respuesta.datos : []
+  const primera = respuesta.datos
+  const productos = Array.isArray(primera) ? primera : [...primera.contenido]
+  for (let pagina = 1; pagina < primera.totalPaginas; pagina++) {
+    const { datos } = await peticion(`/productos?pagina=${pagina}`)
+    productos.push(...datos.contenido)
+  }
 
   const conteo = {}
   for (const p of productos) conteo[p.categoriaId] = (conteo[p.categoriaId] ?? 0) + 1

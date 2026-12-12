@@ -15,7 +15,7 @@ info:
     **Privacidad (CA-05-02):** los contactos son privados por defecto. Un contacto privado solo lo ve su dueño
     en `GET /usuarios/yo`; nunca sale en respuestas públicas.
 
-    **Formato de error:** `{ "mensaje": "texto" }`.
+    **Errores:** todos incluyen `codigo`, `mensaje` y el objeto `campos`. Ver contrato_final_api.md.
 servers:
   - url: http://localhost:8080
     description: Entorno local
@@ -58,7 +58,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Perfil' }
-        '400': { description: Cuerpo ausente o JSON inválido., content: { application/json: { schema: { $ref: '#/components/schemas/Mensaje' } } } }
+        '400': { description: Cuerpo ausente o JSON inválido., content: { application/json: { schema: { $ref: './error-api.yaml' } } } }
         '401': { $ref: '#/components/responses/NoAutenticado' }
         '422': { $ref: '#/components/responses/Invalido' }
   /usuarios/yo/contactos:
@@ -92,7 +92,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Contacto' }
-        '400': { description: Cuerpo ausente o JSON inválido., content: { application/json: { schema: { $ref: '#/components/schemas/Mensaje' } } } }
+        '400': { description: Cuerpo ausente o JSON inválido., content: { application/json: { schema: { $ref: './error-api.yaml' } } } }
         '401': { $ref: '#/components/responses/NoAutenticado' }
         '422': { $ref: '#/components/responses/Invalido' }
   /usuarios/yo/contactos/{id}:
@@ -142,22 +142,18 @@ components:
       description: Sin sesión válida.
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Mensaje' }
+          schema: { $ref: './error-api.yaml' }
     NoEncontrado:
       description: El contacto no existe o no pertenece al usuario en sesión.
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Mensaje' }
+          schema: { $ref: './error-api.yaml' }
     Invalido:
       description: Dato inválido (campo no autorizado, tipo no permitido o formato incorrecto).
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Mensaje' }
+          schema: { $ref: './error-api.yaml' }
   schemas:
-    Mensaje:
-      type: object
-      properties:
-        mensaje: { type: string, example: Contacto no encontrado }
     Contacto:
       type: object
       properties:

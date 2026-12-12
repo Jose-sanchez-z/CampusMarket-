@@ -13,7 +13,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.MimeMessagePreparator;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
+import jakarta.mail.internet.MimeMultipart;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -26,8 +28,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -87,13 +87,21 @@ class AuthRecuperacionContratoTest {
 
     /** El correo se envía en otro hilo: se espera hasta 3 s y se extrae el token del texto. */
     private List<String> tokensEnviados(int cantidad) {
-        ArgumentCaptor<SimpleMailMessage> captor = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        ArgumentCaptor<MimeMessagePreparator> captor = ArgumentCaptor.forClass(MimeMessagePreparator.class);
         verify(mailSender, timeout(3000).times(cantidad)).send(captor.capture());
-        Pattern p = Pattern.compile("es: (\\S+)");
-        return captor.getAllValues().stream().map(m -> {
-            Matcher mt = p.matcher(m.getText());
-            assertTrue(mt.find(), "El correo debe contener el token");
-            return mt.group(1);
+        return captor.getAllValues().stream().map(preparador -> {
+            var mensaje = new JavaMailSenderImpl().createMimeMessage();
+            try {
+                preparador.prepare(mensaje);
+                mensaje.saveChanges();
+                MimeMultipart partes = (MimeMultipart) mensaje.getContent();
+                String token = partes.getBodyPart(0).getContent().toString().lines().skip(1).findFirst().orElseThrow();
+                assertTrue(partes.getBodyPart(1).isMimeType("text/html"));
+                assertTrue(partes.getBodyPart(1).getContent().toString().contains(token));
+                return token;
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
         }).toList();
     }
 
@@ -123,7 +131,7 @@ class AuthRecuperacionContratoTest {
         MockHttpServletResponse r = solicitar("nadie@uni.edu", "10.20.0.2");
         assertEquals(200, r.getStatus());
         assertEquals(GENERICO, r.getContentAsString(StandardCharsets.UTF_8));
-        verify(mailSender, after(500).never()).send(any(SimpleMailMessage.class));
+        verify(mailSender, after(500).never()).send(any(MimeMessagePreparator.class));
     }
 
     @Test
@@ -132,7 +140,7 @@ class AuthRecuperacionContratoTest {
         MockHttpServletResponse r = solicitar("r3@uni.edu", "10.20.0.3");
         assertEquals(200, r.getStatus());
         assertEquals(GENERICO, r.getContentAsString(StandardCharsets.UTF_8));
-        verify(mailSender, after(500).never()).send(any(SimpleMailMessage.class));
+        verify(mailSender, after(500).never()).send(any(MimeMessagePreparator.class));
     }
 
     @Test
@@ -144,7 +152,7 @@ class AuthRecuperacionContratoTest {
             assertEquals(GENERICO, r.getContentAsString(StandardCharsets.UTF_8));
         }
         // límite: 3 por hora y por correo; la cuarta no envía nada
-        verify(mailSender, after(1000).times(3)).send(any(SimpleMailMessage.class));
+        verify(mailSender, after(1000).times(3)).send(any(MimeMessagePreparator.class));
     }
 
     // ---------- CA-04-02 ----------

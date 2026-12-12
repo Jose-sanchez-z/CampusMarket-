@@ -16,7 +16,7 @@ info:
     **Una sola venta por producto (CA-13-02):** si dos peticiones llegan a la vez para el mismo producto, una
     responde 201 y la otra 409 `PRODUCTO_YA_VENDIDO`.
 
-    **Formato de error:** `{ "codigo": "CODIGO", "mensaje": "texto" }`. Los errores de sesión (401) traen solo `mensaje`.
+    **Errores:** todos incluyen `codigo`, `mensaje` y el objeto `campos`. Ver contrato_final_api.md.
 servers:
   - url: http://localhost:8080
     description: Entorno local
@@ -69,12 +69,15 @@ paths:
               example:
                 codigo: SOLICITUD_INVALIDA
                 mensaje: Cuerpo de la petición inválido
+                campos: {}
         '401':
           description: Sin sesión válida.
           content:
             application/json:
               example:
+                codigo: NO_AUTENTICADO
                 mensaje: No autenticado
+                campos: {}
         '404':
           description: El producto no existe o no es del usuario en sesión.
           content:
@@ -83,6 +86,7 @@ paths:
               example:
                 codigo: RECURSO_NO_ENCONTRADO
                 mensaje: Producto no encontrado
+                campos: {}
         '409':
           description: El producto ya fue vendido o no está disponible.
           content:
@@ -94,11 +98,13 @@ paths:
                   value:
                     codigo: PRODUCTO_YA_VENDIDO
                     mensaje: El producto ya fue vendido
+                    campos: {}
                 productoNoDisponible:
                   summary: El producto está INACTIVO
                   value:
                     codigo: PRODUCTO_NO_DISPONIBLE
                     mensaje: El producto no está disponible para la venta
+                    campos: {}
         '422':
           description: Comprador inválido o sin interés registrado.
           content:
@@ -110,16 +116,19 @@ paths:
                   value:
                     codigo: COMPRADOR_INVALIDO
                     mensaje: El comprador es obligatorio
+                    campos: {}
                 compradorIgualAlVendedor:
                   summary: El comprador es el propio vendedor
                   value:
                     codigo: COMPRADOR_INVALIDO
                     mensaje: El comprador no puede ser el vendedor
+                    campos: {}
                 compradorSinInteres:
                   summary: El comprador no mostró interés
                   value:
                     codigo: COMPRADOR_SIN_INTERES
                     mensaje: El comprador no ha mostrado interés en este producto
+                    campos: {}
 components:
   securitySchemes:
     cookieSesion:
@@ -128,10 +137,7 @@ components:
       name: CM_SESION
   schemas:
     Error:
-      type: object
-      properties:
-        codigo: { type: string, example: PRODUCTO_YA_VENDIDO }
-        mensaje: { type: string, example: El producto ya fue vendido }
+      $ref: './error-api.yaml'
     VentaCreada:
       type: object
       properties:

@@ -9,7 +9,6 @@
 // - El botón "Estoy interesado" y la lista de interesados del mockup son de S3-T07 (E06).
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
-import { useAuth } from '@/stores/auth'
 import { obtenerDetalleProducto } from '@/services/productosService'
 import { formatearCOP } from '@/utils/descuentos'
 import { iniciales } from '@/utils/contactos'
@@ -21,10 +20,12 @@ import {
   haceCuanto,
   mensajeErrorDetalle,
 } from '@/utils/detalleProducto'
+import BotonInteres from '@/components/BotonInteres.vue'
+import ListaInteresados from '@/components/ListaInteresados.vue'
+import FormularioCalificacion from '@/components/FormularioCalificacion.vue'
 
 const route = useRoute()
 const router = useRouter()
-const { usuario } = useAuth()
 
 const estado = ref('cargando') // cargando | listo | no-encontrado | error
 const error = ref('')
@@ -32,7 +33,7 @@ const producto = ref(null)
 const fotoActual = ref(0)
 const fotosRotas = ref(new Set())
 
-const variante = computed(() => varianteDetalle(producto.value, usuario.value))
+const variante = computed(() => varianteDetalle(producto.value))
 const contactos = computed(() => contactosParaVista(producto.value))
 const contactoPrincipal = computed(() => contactos.value.find((c) => c.enlace) ?? null)
 const descuento = computed(() => porcentajeDescuento(producto.value))
@@ -80,7 +81,30 @@ async function cargar() {
   }
 }
 
-watch(() => route.params.id, (id) => id && cargar(), { immediate: true })
+// S3-T07: aviso del flujo interés → venta y refresco SIN esqueleto de carga.
+// BotonInteres y ListaInteresados emiten `actualizado` (con { mensaje? }): se vuelve a pedir el
+// detalle sin desmontar la pantalla, así el aviso (por ejemplo "El producto ya fue vendido") se lee.
+const avisoFlujo = ref('')
+
+async function refrescar() {
+  const id = route.params.id
+  try {
+    const detalle = await obtenerDetalleProducto(id)
+    if (route.params.id === id) producto.value = detalle
+  } catch (e) {
+    if (route.params.id !== id) return
+    error.value = mensajeErrorDetalle(e)
+    estado.value = 'error'
+  }
+}
+
+async function alActualizar(info) {
+  if (info?.vendido && producto.value) producto.value.estado = 'VENDIDO'
+  avisoFlujo.value = info?.mensaje || ''
+  await refrescar()
+}
+
+watch(() => route.params.id, (id) => { avisoFlujo.value = ''; if (id) cargar() }, { immediate: true })
 
 function volver() {
   if (window.history.state?.back) router.back()
@@ -105,6 +129,9 @@ function volver() {
       </ol>
       <span v-if="producto" class="insignia solo-pc" :class="insigniaEstado.clase">{{ insigniaEstado.texto }}</span>
     </nav>
+
+    <!-- S3-T07: resultado del flujo de interés y venta -->
+    <p v-if="avisoFlujo" class="aviso-flujo" role="status">{{ avisoFlujo }}</p>
 
     <!-- Cargando -->
     <div v-if="estado === 'cargando'" class="esqueleto" role="status" aria-live="polite">
@@ -230,6 +257,14 @@ function volver() {
                 <p>Este artículo ya fue vendido y la publicación está cerrada. No es posible contactar al vendedor por este medio.</p>
               </div>
             </div>
+
+            <!-- S3-T08 · HU-14: calificación del comprador (slot calificacion). El dueño no califica; la API también lo rechaza (403) -->
+            <FormularioCalificacion
+              v-if="!producto.esPropietario"
+              :mi-venta="producto.miVenta"
+              :estado="producto.estado"
+              @actualizado="alActualizar"
+            />
             <RouterLink :to="{ name: 'catalogo', query: producto.categoriaId ? { categoria: String(producto.categoriaId) } : {} }" class="btn suave ancho">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z" /></svg>
               Explorar productos similares en el catálogo
@@ -252,16 +287,33 @@ function volver() {
                 Editar publicación
               </RouterLink>
             </div>
+
+            <!-- S3-T07 · HU-12/HU-13: interesados y confirmación de venta (solo el dueño, producto DISPONIBLE) -->
+            <ListaInteresados
+              :producto-id="producto.id"
+              :es-propietario="producto.esPropietario"
+              :estado="producto.estado"
+              @actualizado="alActualizar"
+            />
           </template>
 
           <!-- Comprador: contacto público (CA-10-01) o mensaje alternativo -->
           <template v-else>
+            <!-- S3-T07 · HU-12: el botón decide su visibilidad con esPropietario y estado del detalle -->
+            <BotonInteres
+              v-if="producto.esPropietario === false && typeof producto.yaMostreInteres === 'boolean'"
+              :producto-id="producto.id"
+              :es-propietario="producto.esPropietario"
+              :ya-mostre-interes="producto.yaMostreInteres"
+              :estado="producto.estado"
+              @actualizado="alActualizar"
+            />
             <a
               v-if="contactoPrincipal"
               :href="contactoPrincipal.enlace"
               target="_blank"
               rel="noopener noreferrer"
-              class="btn primario ancho"
+              class="btn suave ancho"
             >
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg>
               {{ contactoPrincipal.boton }}
@@ -273,6 +325,10 @@ function volver() {
                 <p>Por privacidad solo mostramos los medios de contacto que el vendedor marcó como públicos en su perfil.</p>
               </div>
             </div>
+
+            <p v-if="producto.estado === 'DISPONIBLE' && producto.esPropietario === false && typeof producto.yaMostreInteres === 'boolean'" class="nota">
+              Al pulsar «Estoy interesado», el vendedor verá tu solicitud en su lista de interesados para coordinar la entrega.
+            </p>
           </template>
 
           <hr />
@@ -465,4 +521,5 @@ hr { margin: 1.5rem 0; border: 0; border-top: 1px solid var(--cm-borde); }
   .vacio { margin: 1rem 0; padding: 2rem 1.25rem; }
   .vacio h1 { font-size: 1.35rem; }
 }
+.aviso-flujo { margin: 0 0 1rem; padding: 0.85rem 1rem; border-radius: 10px; background: #eef0fb; color: #2149a4; font-size: 0.9rem; font-weight: 500; }
 </style>

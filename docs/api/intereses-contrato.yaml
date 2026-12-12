@@ -14,7 +14,7 @@ info:
     **Privacidad (CA-05-02):** en la lista de interesados cada comprador trae solo sus contactos marcados como
     públicos. Un contacto privado nunca sale.
 
-    **Formato de error:** `{ "codigo": "CODIGO", "mensaje": "texto" }`. Los errores de sesión (401) traen solo `mensaje`.
+    **Errores:** todos incluyen `codigo`, `mensaje` y el objeto `campos`. Ver contrato_final_api.md.
 servers:
   - url: http://localhost:8080
     description: Entorno local
@@ -57,6 +57,7 @@ paths:
               example:
                 codigo: VENDEDOR_NO_PUEDE_INTERESARSE
                 mensaje: No puedes mostrar interés en tu propio producto
+                campos: {}
         '404':
           description: El producto no existe o está INACTIVO.
           content:
@@ -65,6 +66,7 @@ paths:
               example:
                 codigo: RECURSO_NO_ENCONTRADO
                 mensaje: Producto no encontrado
+                campos: {}
         '409':
           description: El producto no está disponible o el interés ya existe.
           content:
@@ -76,11 +78,13 @@ paths:
                   value:
                     codigo: PRODUCTO_NO_DISPONIBLE
                     mensaje: El producto ya no está disponible
+                    campos: {}
                 interesDuplicado:
                   summary: Ya mostraste interés
                   value:
                     codigo: INTERES_DUPLICADO
                     mensaje: Ya registraste interés en este producto
+                    campos: {}
     get:
       tags: [Intereses]
       summary: Ver los interesados en mi producto (solo el dueño)
@@ -116,6 +120,7 @@ paths:
               example:
                 codigo: RECURSO_NO_ENCONTRADO
                 mensaje: Producto no encontrado
+                campos: {}
 components:
   securitySchemes:
     cookieSesion:
@@ -128,13 +133,12 @@ components:
       content:
         application/json:
           example:
+            codigo: NO_AUTENTICADO
             mensaje: No autenticado
+            campos: {}
   schemas:
     Error:
-      type: object
-      properties:
-        codigo: { type: string, example: INTERES_DUPLICADO }
-        mensaje: { type: string, example: Ya registraste interés en este producto }
+      $ref: './error-api.yaml'
     InteresCreado:
       type: object
       properties:

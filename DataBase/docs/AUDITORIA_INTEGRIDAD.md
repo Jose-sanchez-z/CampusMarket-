@@ -1,9 +1,9 @@
-# Auditoría de integridad SQL — S2-T14 / S4-T13 (E09)
+# Auditoría de integridad SQL — S2-T14 / S3-T14 / S4-T13 (E09)
 
-**Estado: Sprint 1 y Sprint 2 auditados (0 ERROR, 0 AVISO).** Los resultados de este informe cubren las
-tablas de identidad del Sprint 1 (`usuarios`, `tokens`, `sesiones`) y las del Sprint 2 (`tokens_recuperacion`,
-`contactos`, `categorias`, `productos`, `imagenes`). Las tablas del Sprint 3 (`descuentos`, `intereses`,
-`ventas`, `calificaciones`) se incorporarán en el chequeo 10 y 11 cuando se ejecuten sus migraciones.
+**Estado: Sprints 1, 2 y 3 auditados (0 ERROR, 0 AVISO).** Los resultados de este informe cubren todas
+las tablas del sistema: Sprint 1 (`usuarios`, `tokens`, `sesiones`), Sprint 2 (`tokens_recuperacion`,
+`contactos`, `categorias`, `productos`, `imagenes`) y Sprint 3 (`descuentos`, `intereses`, `ventas`,
+`calificaciones`), incluyendo la verificación de coherencia `producto VENDIDO ⇔ venta`.
 
 ## 1. Cómo correrla
 
@@ -36,7 +36,7 @@ Se creó una tabla mal hecha a propósito (sin PK, `estado` sin CHECK, `precio` 
 `TIMESTAMP` sin zona, FK sin índice y sin nombre estándar), datos incoherentes y se borró la restricción
 `uq_usuarios_correo`. Resultado: **7 ERROR y 5 AVISO detectados, código de salida 1**. Después se restauró la base.
 
-## 4. Resultado sobre el esquema de Sprint 1 y Sprint 2 (con V1–V4 y datos de prueba)
+## 4. Resultado sobre el esquema completo (V1–V5 y datos de prueba S1–S3)
 
 **0 ERROR, 0 AVISO. Auditoría superada.**
 
@@ -50,31 +50,47 @@ Se creó una tabla mal hecha a propósito (sin PK, `estado` sin CHECK, `precio` 
 | `categorias` | `categorias_pkey (id)` | — | `uq_categorias_nombre` (+ índice `uq_categorias_nombre_ci`) | 1: `nombre` no vacío |
 | `productos` | `productos_pkey (id)` | `fk_productos_usuario (RESTRICT)`, `fk_productos_categoria (RESTRICT)` | — | 4: título/descripción no vacíos, `precio > 0`, `estado` válido |
 | `imagenes` | `imagenes_pkey (id)` | `fk_imagenes_producto → productos (CASCADE)` | `uq_imagenes_nombre_archivo` | 3: nombre/MIME no vacíos, `tamano_bytes > 0` |
+| `descuentos` | `descuentos_pkey (producto_id)` | `fk_descuentos_producto → productos (CASCADE)` | — | 1: `porcentaje BETWEEN 1 AND 99` |
+| `intereses` | `intereses_pkey (id)` | `fk_intereses_producto (CASCADE)`, `fk_intereses_comprador (RESTRICT)` | `uq_intereses_producto_comprador` | — |
+| `ventas` | `ventas_pkey (id)` | `fk_ventas_producto (RESTRICT)`, `fk_ventas_comprador (RESTRICT)`, `fk_ventas_vendedor (RESTRICT)` | `uq_ventas_producto` | 1: `comprador_id <> vendedor_id` |
+| `calificaciones` | `calificaciones_pkey (id)` | `fk_calificaciones_venta → ventas (RESTRICT)` | `uq_calificaciones_venta` | 1: `estrellas BETWEEN 1 AND 5` |
 
-**Reglas `ON DELETE` verificadas (V4):**
+**Reglas `ON DELETE` verificadas (V4–V5):**
 - `productos.fk_productos_categoria` → `ON DELETE RESTRICT` (impide borrar categoría con productos).
-- `productos.fk_productos_usuario` → `ON DELETE RESTRICT` (actualizado en `V4__integridad_sprint2.sql`; impide borrar usuario con productos).
+- `productos.fk_productos_usuario` → `ON DELETE RESTRICT` (impide borrar usuario con productos).
 - `imagenes.fk_imagenes_producto` → `ON DELETE CASCADE` (al borrar un producto, se eliminan sus imágenes).
+- `ventas` (`producto_id`, `comprador_id`, `vendedor_id`) y `calificaciones` (`venta_id`) → `ON DELETE RESTRICT`.
 
 **Salida de consola (`./DataBase/scripts/auditar.sh`):**
 ```text
 SEVERIDAD | CHEQUEO | OBJETO | DETALLE
 ----------------------------------------
+INFO | 08_FK_ON_DELETE | calificaciones.fk_calificaciones_venta | ON DELETE RESTRICT -> ventas
 INFO | 08_FK_ON_DELETE | contactos.fk_contactos_usuario | ON DELETE CASCADE -> usuarios
+INFO | 08_FK_ON_DELETE | descuentos.fk_descuentos_producto | ON DELETE CASCADE -> productos
 INFO | 08_FK_ON_DELETE | imagenes.fk_imagenes_producto | ON DELETE CASCADE -> productos
+INFO | 08_FK_ON_DELETE | intereses.fk_intereses_comprador | ON DELETE RESTRICT -> usuarios
+INFO | 08_FK_ON_DELETE | intereses.fk_intereses_producto | ON DELETE CASCADE -> productos
 INFO | 08_FK_ON_DELETE | productos.fk_productos_categoria | ON DELETE RESTRICT -> categorias
 INFO | 08_FK_ON_DELETE | productos.fk_productos_usuario | ON DELETE RESTRICT -> usuarios
 INFO | 08_FK_ON_DELETE | sesiones.fk_sesiones_usuario | ON DELETE CASCADE -> usuarios
 INFO | 08_FK_ON_DELETE | tokens.fk_tokens_usuario | ON DELETE CASCADE -> usuarios
 INFO | 08_FK_ON_DELETE | tokens_recuperacion.fk_tokens_rec_usuario | ON DELETE CASCADE -> usuarios
+INFO | 08_FK_ON_DELETE | ventas.fk_ventas_comprador | ON DELETE RESTRICT -> usuarios
+INFO | 08_FK_ON_DELETE | ventas.fk_ventas_producto | ON DELETE RESTRICT -> productos
+INFO | 08_FK_ON_DELETE | ventas.fk_ventas_vendedor | ON DELETE RESTRICT -> usuarios
+INFO | 09_TABLA | calificaciones | 1 PK, 1 FK, 1 UNIQUE, 1 CHECK
 INFO | 09_TABLA | categorias | 1 PK, 0 FK, 1 UNIQUE, 1 CHECK
 INFO | 09_TABLA | contactos | 1 PK, 1 FK, 0 UNIQUE, 2 CHECK
+INFO | 09_TABLA | descuentos | 1 PK, 1 FK, 0 UNIQUE, 1 CHECK
 INFO | 09_TABLA | imagenes | 1 PK, 1 FK, 1 UNIQUE, 3 CHECK
+INFO | 09_TABLA | intereses | 1 PK, 2 FK, 1 UNIQUE, 0 CHECK
 INFO | 09_TABLA | productos | 1 PK, 2 FK, 0 UNIQUE, 4 CHECK
 INFO | 09_TABLA | sesiones | 1 PK, 1 FK, 0 UNIQUE, 2 CHECK
 INFO | 09_TABLA | tokens | 1 PK, 1 FK, 0 UNIQUE, 4 CHECK
 INFO | 09_TABLA | tokens_recuperacion | 1 PK, 1 FK, 1 UNIQUE, 1 CHECK
 INFO | 09_TABLA | usuarios | 1 PK, 0 FK, 1 UNIQUE, 5 CHECK
+INFO | 09_TABLA | ventas | 1 PK, 3 FK, 1 UNIQUE, 1 CHECK
 ----------------------------------------
 Resumen: 0 ERROR, 0 AVISO
 AUDITORÍA SUPERADA (sin ERROR).
@@ -86,14 +102,11 @@ AUDITORÍA SUPERADA (sin ERROR).
 2. `sesiones.id` pasó de UUID a hash SHA-256 (V2): si alguien lee la tabla no obtiene cookies utilizables.
 3. Las PK conservan el nombre por defecto de PostgreSQL (`<tabla>_pkey`); la auditoría las excluye de la convención.
 
-## 5. Pendiente para cerrar S4-T13 (Sprint 4)
+## 5. Cierre de S4-T13 (Sprint 4)
 
-Cuando existan todas las tablas:
-- [ ] En `auditoria_integridad.sql`, chequeo 10: descomentar/ajustar los nombres de las restricciones de Sprint 2 y 3
-      (`ck_productos_precio`, `ck_descuentos_porcentaje`, `uq_ventas_producto`, `uq_calificaciones_venta`,
-      `ck_calificaciones_estrellas`, etc.).
-- [ ] Chequeo 11: descomentar los chequeos de datos (producto VENDIDO sin venta, venta con producto no VENDIDO).
-- [ ] Correr `./scripts/auditar.sh` sobre la base completa; corregir cada ERROR con una migración nueva (`V<n>__...`).
-- [ ] Revisar las reglas `ON DELETE` de todas las FK (categoría con productos, producto con venta/interés).
-- [ ] Pendiente de definir con el Product Owner: descuento 100 %, 0 o negativos (HU-11) para el CHECK del porcentaje.
-- [ ] Actualizar este documento con el resultado final y la captura de la ejecución (evidencia del entregable).
+- [x] En `auditoria_integridad.sql`, chequeo 10: activadas todas las restricciones de Sprint 1, 2 y 3 (`ck_productos_precio`, `ck_descuentos_porcentaje`, `uq_ventas_producto`, `uq_calificaciones_venta`, `ck_calificaciones_estrellas`, etc.).
+- [x] Chequeo 11: activados los chequeos de datos (`11_DATOS_VENDIDO_SIN_VENTA`, `11_DATOS_VENTA_SIN_VENDIDO`, `11_DATOS_DESCUENTO_EN_VENDIDO`).
+- [x] Ejecutado `./scripts/auditar.sh` sobre las 12 tablas completas (`V1`–`V5` + semillas `S1`–`S3`): **0 ERROR, 0 AVISO**.
+- [x] Revisadas las reglas `ON DELETE` de todas las FK (`RESTRICT` en categorías con productos, vendedores con productos, ventas y calificaciones; `CASCADE` en tokens, sesiones, contactos, imágenes, descuentos e intereses por producto).
+- [x] Confirmado rango de descuento `BETWEEN 1 AND 99` (`ck_descuentos_porcentaje` en `V5`).
+- [x] Documento actualizado con el resultado final de la auditoría.

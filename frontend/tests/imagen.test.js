@@ -2,18 +2,29 @@
 // Ejecutar con: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { validarImagen, MAX_IMAGEN_BYTES, TIPOS_IMAGEN } from '../src/utils/imagen.js'
+import {
+  validarImagen,
+  MAX_BYTES_IMAGEN,
+  MAX_IMAGENES_POR_PRODUCTO,
+  TIPOS_IMAGEN_PERMITIDOS,
+} from '../src/utils/imagen.js'
 import { esPropietario } from '../src/utils/productos.js'
 
+test('las constantes coinciden con el contrato cerrado (5 imágenes, 5 MB, JPEG/PNG/WEBP)', () => {
+  assert.equal(MAX_IMAGENES_POR_PRODUCTO, 5)
+  assert.equal(MAX_BYTES_IMAGEN, 5242880)
+  assert.deepEqual(TIPOS_IMAGEN_PERMITIDOS, ['image/jpeg', 'image/png', 'image/webp'])
+})
+
 test('acepta JPEG, PNG y WEBP dentro del límite', () => {
-  for (const type of TIPOS_IMAGEN) {
+  for (const type of TIPOS_IMAGEN_PERMITIDOS) {
     assert.equal(validarImagen({ size: 1024, type }), '')
   }
-  assert.equal(validarImagen({ size: MAX_IMAGEN_BYTES, type: 'image/png' }), '')
+  assert.equal(validarImagen({ size: MAX_BYTES_IMAGEN, type: 'image/png' }), '')
 })
 
 test('rechaza una imagen que pasa el tamaño máximo', () => {
-  assert.match(validarImagen({ size: MAX_IMAGEN_BYTES + 1, type: 'image/jpeg' }), /5 MB/)
+  assert.match(validarImagen({ size: MAX_BYTES_IMAGEN + 1, type: 'image/jpeg' }), /5 MB/)
 })
 
 test('rechaza tipos no permitidos y archivos vacíos', () => {

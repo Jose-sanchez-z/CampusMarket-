@@ -14,8 +14,6 @@ const { usuario, estaAutenticado, cerrarSesion } = useAuth()
 const menuAbierto = ref(false) // menú de navegación en celular
 const menuUsuario = ref(false) // menú del avatar
 
-// Enlaces del mockup. "Publicar" y "Mi Perfil" son de otras tareas: se activan solos
-// cuando exista la ruta con ese nombre ('publicar' y 'perfil'); mientras tanto no navegan.
 const enlaces = computed(() =>
   [
     { texto: 'Catálogo', nombre: 'catalogo' },

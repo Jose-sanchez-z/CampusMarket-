@@ -35,6 +35,20 @@ public class Producto {
     @Column(nullable = false, length = 15)
     private String estado = ESTADO_DISPONIBLE;
 
+    @Column(nullable = false)
+    private boolean moderado;
+
+    @Column(name = "motivo_moderacion", length = 300)
+    private String motivoModeracion;
+
+    public boolean isModerado() { return moderado; }
+
+    public void moderar(boolean desactivar, String motivo) {
+        moderado = desactivar;
+        motivoModeracion = desactivar ? motivo : null;
+        estado = desactivar ? ESTADO_INACTIVO : ESTADO_DISPONIBLE;
+    }
+
     @Column(name = "fecha_creacion", nullable = false)
     private Instant fechaCreacion = Instant.now();
 

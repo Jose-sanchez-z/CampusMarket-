@@ -15,8 +15,7 @@ info:
     **CORS:** el backend permite el origen del frontend (por defecto http://localhost:5173)
     con credenciales.
 
-    **Formato de error:** `{ "mensaje": "texto" }`. Los errores de validación de campos (400)
-    los genera Spring y su cuerpo puede traer más detalles.
+    **Errores:** todos incluyen `codigo`, `mensaje` y el objeto `campos`. Ver contrato_final_api.md.
 servers:
   - url: http://localhost:8080
     description: Entorno local
@@ -47,8 +46,8 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Mensaje' }
               example: { mensaje: Código enviado }
-        '400': { description: Datos inválidos, content: { application/json: { schema: { $ref: '#/components/schemas/Mensaje' } } } }
-        '409': { description: Correo ya registrado, content: { application/json: { schema: { $ref: '#/components/schemas/Mensaje' } } } }
+        '400': { description: Datos inválidos, content: { application/json: { schema: { $ref: './error-api.yaml' } } } }
+        '409': { description: Correo ya registrado, content: { application/json: { schema: { $ref: './error-api.yaml' } } } }
   /auth/verificar:
     post:
       tags: [Registro y verificación]
@@ -70,8 +69,8 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Mensaje' }
               example: { mensaje: Cuenta activada }
-        '400': { description: Token vencido o usado, content: { application/json: { schema: { $ref: '#/components/schemas/Mensaje' } } } }
-        '422': { description: Token vencido o usado, content: { application/json: { schema: { $ref: '#/components/schemas/Mensaje' } } } }
+        '400': { description: Token vencido o usado, content: { application/json: { schema: { $ref: './error-api.yaml' } } } }
+        '422': { description: Token vencido o usado, content: { application/json: { schema: { $ref: './error-api.yaml' } } } }
   /auth/reenviartoken:
     post:
       tags: [Registro y verificación]
@@ -92,7 +91,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Mensaje' }
               example: { mensaje: Nuevo código enviado }
-        '429': { description: Exceso de intentos o de reenvíos, content: { application/json: { schema: { $ref: '#/components/schemas/Mensaje' } } } }
+        '429': { description: Exceso de intentos o de reenvíos, content: { application/json: { schema: { $ref: './error-api.yaml' } } } }
   /auth/login:
     post:
       tags: [Sesión]
@@ -122,14 +121,14 @@ paths:
           description: Credenciales incorrectas (no revela si el correo existe).
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Mensaje' }
-              example: { mensaje: Credenciales incorrectas }
+              schema: { $ref: './error-api.yaml' }
+              example: { codigo: CREDENCIALES_INVALIDAS, mensaje: Credenciales incorrectas, campos: {} }
         '403':
           description: Cuenta PENDIENTE (aún no verificada). Se ofrece ir a verificar.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Mensaje' }
-              example: { mensaje: Cuenta pendiente de verificación }
+              schema: { $ref: './error-api.yaml' }
+              example: { codigo: CUENTA_PENDIENTE, mensaje: Cuenta pendiente de verificación, campos: {} }
   /auth/yo:
     get:
       tags: [Sesión]
@@ -146,8 +145,8 @@ paths:
           description: Sin sesión, sesión vencida o revocada.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Mensaje' }
-              example: { mensaje: No autenticado }
+              schema: { $ref: './error-api.yaml' }
+              example: { codigo: NO_AUTENTICADO, mensaje: No autenticado, campos: {} }
   /auth/logout:
     post:
       tags: [Sesión]
@@ -165,7 +164,7 @@ paths:
           description: No autenticado.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Mensaje' }
+              schema: { $ref: './error-api.yaml' }
   /auth/recuperacion/solicitar:
     post:
       tags: [Recuperación de contraseña]
@@ -191,7 +190,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Mensaje' }
               example: { mensaje: Si el correo está registrado, te enviamos un token de recuperación }
-        '400': { description: Correo vacío o con formato inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Mensaje' } } } }
+        '400': { description: Correo vacío o con formato inválido, content: { application/json: { schema: { $ref: './error-api.yaml' } } } }
   /auth/recuperacion/confirmar:
     post:
       tags: [Recuperación de contraseña]
@@ -222,15 +221,15 @@ paths:
           description: Token inválido, vencido o ya usado (o campos vacíos). La contraseña no se modifica.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Mensaje' }
-              example: { mensaje: Token inválido o vencido }
+              schema: { $ref: './error-api.yaml' }
+              example: { codigo: TOKEN_INVALIDO, mensaje: Token inválido o vencido, campos: {} }
         '422':
           description: La nueva contraseña no cumple la política (8 a 72 caracteres). El token NO se consume.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Mensaje' }
-              example: { mensaje: La contraseña debe tener entre 8 y 72 caracteres }
-        '429': { description: Demasiados intentos fallidos desde esa IP, content: { application/json: { schema: { $ref: '#/components/schemas/Mensaje' } } } }
+              schema: { $ref: './error-api.yaml' }
+              example: { codigo: PASSWORD_INVALIDO, mensaje: La contraseña debe tener entre 8 y 72 caracteres, campos: {} }
+        '429': { description: Demasiados intentos fallidos desde esa IP, content: { application/json: { schema: { $ref: './error-api.yaml' } } } }
 components:
   securitySchemes:
     cookieSesion:
