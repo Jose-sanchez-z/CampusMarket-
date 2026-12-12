@@ -138,11 +138,11 @@ class CategoriaProductoTest {
 
         mvc.perform(get("/productos").param("categoria", libros.getId().toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1));
+                .andExpect(jsonPath("$.contenido.length()").value(1));
 
         mvc.perform(get("/productos").param("categoria", ropa.getId().toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.contenido.length()").value(0));
     }
 
     @Test

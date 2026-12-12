@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recuperación de contraseña - CampusMarket</title>
+</head>
+<body style="margin:0;background-color:#f4f6f9;font-family:'Segoe UI',Tahoma,sans-serif;color:#1f2937">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f4f6f9">
+  <tr><td align="center" style="padding:32px 16px">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background-color:white;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.06)">
+      <tr><td align="center" bgcolor="#1e293b" style="background-image:linear-gradient(135deg,#1e293b,#334155);padding:28px 24px;color:white">
+        <h1 style="margin:0;font-size:24px">Campus<span style="color:#fbbf24">Market</span></h1>
+        <p style="margin:6px 0 0;font-size:13px">Seguridad de la cuenta</p>
+      </td></tr>
+      <tr><td style="padding:32px 28px">
+        <h2 style="margin:0 0 12px;font-size:20px;color:#111827">Recuperación de contraseña 🔐</h2>
+        <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4b5563">Hola <strong th:text="${nombre}"></strong>, recibimos una solicitud para restablecer la contraseña de tu cuenta en <strong>CampusMarket</strong>. Copia y pega el siguiente token de seguridad para continuar.</p>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="table-layout:fixed;margin-bottom:24px">
+          <tr><td align="center" style="background-color:#fffbeb;border:2px dashed #f59e0b;border-radius:12px;padding:20px 16px">
+            <strong style="display:block;font-size:11px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px;color:#92400e">Token de recuperación</strong>
+            <div style="font-family:'Courier New',monospace;font-size:26px;font-weight:bold;letter-spacing:4px;color:#92400e;word-break:break-all;user-select:all" th:text="${token}"></div>
+          </td></tr>
+        </table>
+        <p style="background-color:#fef2f2;border-left:4px solid #ef4444;padding:12px 14px;color:#991b1b;font-size:13px"><strong>Importante:</strong> Nunca compartas este token con nadie. El equipo de CampusMarket jamás te lo pedirá.</p>
+        <p style="text-align:center;font-size:13px;color:#6b7280">Este token vence en <strong><span th:text="${minutos}"></span> minutos</strong>.</p>
+        <p style="text-align:center;font-size:13px;color:#6b7280">Si no pediste cambiar tu contraseña, puedes ignorar este mensaje.</p>
+      </td></tr>
+      <tr><td align="center" style="background-color:#f9fafb;padding:18px 24px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:12px">
+        © 2026 CampusMarket · Mensaje automático, por favor no respondas a este correo.
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

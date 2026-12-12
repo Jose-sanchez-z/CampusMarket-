@@ -74,7 +74,7 @@ public class RegistroService {
                 Instant.now().plus(minutosVigencia, ChronoUnit.MINUTES));
         tokens.save(t);
 
-        email.enviarToken(correo, token, minutosVigencia);
+        email.enviarToken(correo, u.getNombre(), token, minutosVigencia);
     }
 
     /** Código numérico de 6 dígitos (como en el contrato: "123456"). */

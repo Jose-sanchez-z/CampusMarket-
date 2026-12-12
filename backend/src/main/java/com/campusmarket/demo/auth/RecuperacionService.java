@@ -93,7 +93,7 @@ public class RecuperacionService {
         // es parecido exista o no el correo. Nunca se registra el token en logs.
         CompletableFuture.runAsync(() -> {
             try {
-                mailer.enviar(correo, token, minutosVigencia);
+                mailer.enviar(correo, u.getNombre(), token, minutosVigencia);
             } catch (RuntimeException e) {
                 log.warn("No se pudo enviar el correo de recuperación ({})", e.getClass().getSimpleName());
             }

@@ -369,6 +369,11 @@ input:disabled { opacity: 0.6; }
 .fila-etiqueta { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
 .enlace, .pie-tarjeta a { color: #0050cf; font-size: 0.85rem; font-weight: 600; }
 .enlace--derecha { display: block; margin-top: 0.5rem; text-align: right; }
+input[aria-invalid='true'] { border-color: #c62828; }
+.enlace { justify-self: start; }
+.enlace, .pie-tarjeta a, .alerta a { color: #0050cf; font-size: 0.85rem; }
+.campo-password { position: relative; }
+.campo-password input { padding-right: 5.5rem; }
 .ver {
   position: absolute; right: 0.25rem; width: 44px; height: 44px; display: inline-flex;
   align-items: center; justify-content: center; border: 0; border-radius: 8px;

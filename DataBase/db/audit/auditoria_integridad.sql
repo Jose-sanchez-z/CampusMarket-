@@ -149,12 +149,20 @@ hallazgos(severidad, chequeo, objeto, detalle) AS (
             ,('fk_imagenes_producto',       'imagen pertenece a un producto (ON DELETE CASCADE)')
             ,('uq_imagenes_nombre_archivo', 'nombre de archivo de imagen único')
             ,('ck_imagenes_tamano',         'tamaño de imagen > 0')
-            -- Sprint 3:
-            -- ,('ck_descuentos_porcentaje', 'rango del descuento')
-            -- ,('uq_intereses_producto_comprador', 'un interés por comprador y producto')
-            -- ,('uq_ventas_producto',       'una sola venta por producto')
-            -- ,('uq_calificaciones_venta',  'una calificación por venta')
-            -- ,('ck_calificaciones_estrellas', 'estrellas entre 1 y 5')
+            -- Sprint 3 (S3-T13 y S3-T14):
+            ,('fk_descuentos_producto',         'descuento pertenece a un producto (CASCADE)')
+            ,('ck_descuentos_porcentaje',       'rango del descuento (1..99)')
+            ,('fk_intereses_producto',          'interés pertenece a un producto (CASCADE)')
+            ,('fk_intereses_comprador',         'interés pertenece a un comprador (RESTRICT)')
+            ,('uq_intereses_producto_comprador','un interés por comprador y producto')
+            ,('fk_ventas_producto',             'venta pertenece a un producto (RESTRICT)')
+            ,('fk_ventas_comprador',            'venta tiene comprador (RESTRICT)')
+            ,('fk_ventas_vendedor',             'venta tiene vendedor (RESTRICT)')
+            ,('uq_ventas_producto',             'una sola venta por producto')
+            ,('ck_ventas_partes',               'comprador distinto de vendedor')
+            ,('fk_calificaciones_venta',        'calificación pertenece a una venta (RESTRICT)')
+            ,('uq_calificaciones_venta',        'una calificación por venta')
+            ,('ck_calificaciones_estrellas',    'estrellas entre 1 y 5')
          ) AS e(nombre, regla)
    WHERE NOT EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conname = e.nombre)
 
@@ -180,14 +188,22 @@ hallazgos(severidad, chequeo, objeto, detalle) AS (
    WHERE NOT t.usado AND t.fecha_vencimiento > now()
    GROUP BY t.usuario_id, t.tipo
   HAVING count(*) > 1
-  -- Sprint 2/3 (descomentar y ajustar cuando existan las tablas):
-  -- UNION ALL
-  -- SELECT 'ERROR','11_DATOS_VENDIDO_SIN_VENTA','producto '||p.id,'Producto VENDIDO sin venta'
-  --   FROM productos p WHERE p.estado='VENDIDO'
-  --    AND NOT EXISTS (SELECT 1 FROM ventas v WHERE v.producto_id=p.id)
-  -- UNION ALL
-  -- SELECT 'ERROR','11_DATOS_VENTA_SIN_VENDIDO','venta '||v.id,'Venta cuyo producto no está VENDIDO'
-  --   FROM ventas v JOIN productos p ON p.id=v.producto_id WHERE p.estado<>'VENDIDO'
+  -- Sprint 2/3 (S3-T14): coherencia producto VENDIDO <=> venta
+  UNION ALL
+  SELECT 'ERROR', '11_DATOS_VENDIDO_SIN_VENTA', 'producto ' || p.id, 'Producto VENDIDO sin venta'
+    FROM productos p
+   WHERE p.estado = 'VENDIDO'
+     AND NOT EXISTS (SELECT 1 FROM ventas v WHERE v.producto_id = p.id)
+  UNION ALL
+  SELECT 'ERROR', '11_DATOS_VENTA_SIN_VENDIDO', 'venta ' || v.id, 'Venta cuyo producto no está VENDIDO'
+    FROM ventas v
+    JOIN productos p ON p.id = v.producto_id
+   WHERE p.estado <> 'VENDIDO'
+  UNION ALL
+  SELECT 'ERROR', '11_DATOS_DESCUENTO_EN_VENDIDO', 'producto ' || p.id, 'Descuento sobre producto en estado VENDIDO'
+    FROM descuentos d
+    JOIN productos p ON p.id = d.producto_id
+   WHERE p.estado = 'VENDIDO'
 )
 SELECT severidad, chequeo, objeto, detalle
   FROM hallazgos
