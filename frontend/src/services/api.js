@@ -9,6 +9,10 @@
 
 export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '')
 
+// S4-T03: si el servidor no responde en este tiempo se corta la petición y se
+// trata como "sin conexión" (status 0). Antes el botón quedaba cargando para siempre.
+export const TIEMPO_MAXIMO_MS = Number(import.meta.env.VITE_API_TIEMPO_MAXIMO_MS) || 15000
+
 /** Error de la API con el código HTTP y el cuerpo de la respuesta. */
 export class ApiError extends Error {
   constructor(status, datos, mensaje) {
@@ -35,12 +39,20 @@ async function leerCuerpo(respuesta) {
  * @throws {ApiError} si la respuesta no es 2xx o no hubo conexión
  */
 export async function peticion(ruta, { metodo = 'GET', cuerpo } = {}) {
-  const esFormulario = cuerpo instanceof FormData
+  const esFormulario = typeof FormData !== 'undefined' && cuerpo instanceof FormData
+  // S4-T03: sin red no se intenta la petición (respuesta inmediata en vez de esperar).
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new ApiError(0, { codigo: 'SIN_CONEXION' }, 'No hay conexión a internet.')
+  }
+  const control = new AbortController()
+  // Las subidas de imágenes (FormData) pueden tardar más: a ellas no se les pone límite.
+  const temporizador = esFormulario ? null : setTimeout(() => control.abort(), TIEMPO_MAXIMO_MS)
   let respuesta
   try {
     respuesta = await fetch(`${API_URL}${ruta}`, {
       method: metodo,
       credentials: 'include',
+      signal: control.signal,
       headers: {
         Accept: 'application/json',
         ...(cuerpo !== undefined && !esFormulario ? { 'Content-Type': 'application/json' } : {})
@@ -48,7 +60,10 @@ export async function peticion(ruta, { metodo = 'GET', cuerpo } = {}) {
       body: esFormulario || cuerpo === undefined ? cuerpo : JSON.stringify(cuerpo)
     })
   } catch {
-    throw new ApiError(0, null, 'No fue posible conectar con el servidor.')
+    const codigo = control.signal.aborted ? 'TIEMPO_AGOTADO' : 'SIN_CONEXION'
+    throw new ApiError(0, { codigo }, 'No fue posible conectar con el servidor.')
+  } finally {
+    clearTimeout(temporizador)
   }
 
   const datos = await leerCuerpo(respuesta)

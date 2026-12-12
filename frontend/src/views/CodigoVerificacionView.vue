@@ -31,6 +31,8 @@ import {
   formatearTiempo
 } from '@/utils/codigo'
 import { useEsMovil } from '@/composables/useEsMovil'
+// S4-T03: mensajes de sin conexión, 429 y 5xx iguales en todas las pantallas de acceso.
+import { mensajeErrorApi, MENSAJES } from '@/utils/erroresAuth'
 import logo from '@/assets/img/logo-claro.png'
 
 const route = useRoute()
@@ -80,7 +82,7 @@ const TEXTOS = {
   // Mensajes propios (estados que el mockup no dibuja)
   faltanDigitos: 'Ingresa los 6 dígitos del código.',
   reenviado: 'Te enviamos un nuevo código. Revisa tu correo (también la carpeta de spam).',
-  sinConexion: 'No pudimos conectar con el servidor. Verifica tu conexión e intenta de nuevo.',
+  sinConexion: MENSAJES.sinConexion,
   sinCorreoTitulo: 'No sabemos a qué correo enviamos tu código',
   sinCorreoTexto: 'Vuelve al registro para solicitar un código nuevo.',
   sinCorreoBoton: 'Volver al registro',
@@ -264,14 +266,12 @@ async function verificar() {
     if (error?.status === 422) {
       // CA-02-02: incorrecto, vencido o usado. Si ya pasó el tiempo, es vencido.
       estado.value = restante.value === 0 ? 'expirado' : 'incorrecto'
-    } else if (error?.status === 429) {
-      estado.value = 'normal'
-      errorGeneral.value = error.datos?.mensaje || 'Demasiados intentos. Intenta de nuevo más tarde.'
     } else if (error?.status === 400) {
       estado.value = 'incorrecto'
     } else {
+      // 429, sin conexión, tiempo agotado o 5xx: el código escrito se conserva para reintentar.
       estado.value = 'normal'
-      errorGeneral.value = error?.status === 0 ? TEXTOS.sinConexion : mensajeInesperado(error)
+      errorGeneral.value = mensajeErrorApi(error)
     }
   }
 }
@@ -305,19 +305,11 @@ async function reenviar() {
     await nextTick()
     enfocar(0)
   } catch (error) {
-    if (error?.status === 429) {
-      errorGeneral.value = error.datos?.mensaje || 'Demasiados intentos. Intenta de nuevo más tarde.'
-      bloqueoReenvio.value = SEGUNDOS_BLOQUEO_REENVIO
-    } else {
-      errorGeneral.value = error?.status === 0 ? TEXTOS.sinConexion : mensajeInesperado(error)
-    }
+    errorGeneral.value = mensajeErrorApi(error)
+    if (error?.status === 429) bloqueoReenvio.value = SEGUNDOS_BLOQUEO_REENVIO
   } finally {
     reenviando.value = false
   }
-}
-
-function mensajeInesperado(error) {
-  return `Ocurrió un error inesperado${error?.status ? ` (código ${error.status})` : ''}. Intenta de nuevo en unos minutos.`
 }
 
 /** Botón principal: verifica, salvo en "incorrecto" (escritorio) y "expirado", donde reenvía. */
@@ -349,7 +341,8 @@ function volver() {
 
 function irAlLogin() {
   window.clearTimeout(temporizadorRedireccion)
-  router.push({ name: 'login', query: { correo: correo.value } })
+  // S4-T03: el login muestra "Tu cuenta quedó verificada" y trae el correo escrito.
+  router.push({ name: 'login', query: { correo: correo.value }, state: { aviso: 'verificada' } })
 }
 
 // Tarjeta del usuario en el éxito (P5): iniciales del nombre o del correo.
@@ -937,6 +930,42 @@ const iniciales = computed(() => {
   color: var(--cm-primario);
   font-size: 13px;
   font-weight: 700;
+}
+
+/* S4-T03: los botones de esta pantalla usan la clase .cm-boton, cuyo estilo
+   global se movió dentro de BaseButton (scoped) en S1-T07; desde entonces se
+   veían como botones grises del navegador. Se recupera aquí el estilo del diseño. */
+.cm-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cm-esp-xs);
+  min-height: 44px;
+  padding: var(--cm-esp-md);
+  border: none;
+  border-radius: var(--cm-radio-lg);
+  background: var(--cm-primario);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: var(--cm-label-lg);
+  line-height: 20px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.cm-boton .material-symbols-outlined { font-size: 18px; }
+.cm-boton:hover:not(:disabled) { background: var(--cm-primario-hover); }
+.cm-boton:focus-visible { outline: 3px solid var(--cm-foco); outline-offset: 2px; }
+.cm-boton:disabled {
+  background: var(--cm-superficie-alta);
+  color: var(--cm-texto-suave);
+  cursor: not-allowed;
+}
+.cm-boton--cargando:disabled {
+  background: var(--cm-primario);
+  color: #ffffff;
+  opacity: 0.85;
+  cursor: progress;
 }
 
 .codigo__boton {
