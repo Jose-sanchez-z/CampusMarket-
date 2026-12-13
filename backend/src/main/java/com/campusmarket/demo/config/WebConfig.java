@@ -13,19 +13,24 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
 
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
     private final SesionInterceptor sesionInterceptor;
-    private final String origenFrontend;
+    private final String[] origenes;
     private final String directorioImagenes;
 
     public WebConfig(SesionInterceptor sesionInterceptor,
                      @Value("${app.cors.origen:http://localhost:5173}") String origenFrontend,
                      @Value("${app.imagenes.directorio:uploads/imagenes}") String directorioImagenes) {
         this.sesionInterceptor = sesionInterceptor;
-        this.origenFrontend = origenFrontend;
+        this.origenes = Arrays.stream(origenFrontend.split(","))
+                .map(String::trim).filter(origen -> !origen.isEmpty()).toArray(String[]::new);
+        if (origenes.length == 0 || origenFrontend.contains("*")) {
+            throw new IllegalArgumentException("Configura orígenes CORS exactos, sin comodines");
+        }
         this.directorioImagenes = directorioImagenes;
     }
 
@@ -37,7 +42,7 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
-                .allowedOrigins(origenFrontend)
+                .allowedOrigins(origenes)
                 .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                 .allowCredentials(true);
     }
