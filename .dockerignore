@@ -1,0 +1,12 @@
+.git
+**/node_modules
+frontend
+docs
+**/target
+backend/uploads
+DataBase/*
+!DataBase/demo/
+DataBase/backups
+**/.env
+**/.env.*
+**/application-local.properties
