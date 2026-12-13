@@ -2,6 +2,7 @@ package com.campusmarket.demo.venta;
 
 import com.campusmarket.demo.catalogo.CatalogoException.RecursoNoEncontrado;
 import com.campusmarket.demo.interes.InteresRepository;
+import com.campusmarket.demo.producto.ImagenStorageService;
 import com.campusmarket.demo.producto.Producto;
 import com.campusmarket.demo.producto.ProductoRepository;
 import com.campusmarket.demo.producto.ProductoService;
@@ -30,7 +31,7 @@ public class VentaService {
             Short descuento = compra.getPorcentaje();
             BigDecimal precio = ProductoService.calcularPrecioFinal(compra.getPrecioBase(),
                     descuento == null ? null : descuento.intValue());
-            String imagen = compra.getArchivo() == null ? null : "/imagenes/" + compra.getArchivo();
+            String imagen = ImagenStorageService.urlImagen(compra.getArchivo());
             return new CompraDto(compra.getId(), compra.getProductoId(), compra.getTituloProducto(),
                     precio, imagen, compra.getVendedorNombre(), compra.getFechaVenta(),
                     compra.getEstrellas() != null, compra.getEstrellas());
