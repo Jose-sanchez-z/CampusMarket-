@@ -5,6 +5,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import tools.jackson.databind.ObjectMapper;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -15,7 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** Almacenamiento local seguro de imágenes con validación de firma MIME (S2-T12). */
+/** Almacenamiento local o remoto de imágenes con validación de firma MIME (S2-T12). */
 @Service
 public class ImagenStorageService {
 
@@ -30,9 +32,17 @@ public class ImagenStorageService {
     public record ArchivoGuardado(String nombreArchivo, String tipoMime, long tamanoBytes) {}
 
     private final Path raiz;
+    private final Cloudinary cloudinary;
 
-    public ImagenStorageService(@Value("${app.imagenes.directorio:uploads/imagenes}") String directorio) {
+    public ImagenStorageService(@Value("${app.imagenes.directorio:uploads/imagenes}") String directorio,
+                                @Value("${campusmarket.cloudinary.url:}") String url, ObjectMapper json) {
+        this.cloudinary = url.isBlank() ? null : new Cloudinary(url.trim(), json);
         this.raiz = Paths.get(directorio).toAbsolutePath().normalize();
+    }
+
+    public static String urlImagen(String nombre) {
+        if (nombre == null || nombre.startsWith("https://")) return nombre;
+        return "/imagenes/" + nombre;
     }
 
     public ArchivoGuardado guardar(MultipartFile archivo) {
@@ -55,9 +65,11 @@ public class ImagenStorageService {
             throw new ReglaNegocio("El contenido del archivo no corresponde a una imagen válida (JPG, PNG o WEBP)");
         }
 
-        String nombreSeguro = UUID.randomUUID() + "." + extSegura;
-
         try {
+            if (cloudinary != null) {
+                return new ArchivoGuardado(cloudinary.subir(archivo, extSegura), mimeReal, archivo.getSize());
+            }
+            String nombreSeguro = UUID.randomUUID() + "." + extSegura;
             Files.createDirectories(raiz);
             Path destino = raiz.resolve(nombreSeguro).normalize();
             if (!destino.startsWith(raiz)) {
@@ -77,11 +89,19 @@ public class ImagenStorageService {
             return;
         }
         try {
+            if (nombreArchivo.startsWith("https://")) {
+                if (cloudinary == null) throw new IllegalStateException("Cloudinary no está configurado");
+                cloudinary.eliminar(nombreArchivo);
+                return;
+            }
             Path destino = raiz.resolve(nombreArchivo).normalize();
             if (destino.startsWith(raiz)) {
                 Files.deleteIfExists(destino);
             }
         } catch (IOException ignored) {
+            if (nombreArchivo.startsWith("https://")) {
+                throw new IllegalStateException("No se pudo eliminar la imagen en Cloudinary", ignored);
+            }
             // No bloquear la operación si el archivo físico ya no estaba en disco
         }
     }

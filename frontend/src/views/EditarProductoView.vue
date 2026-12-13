@@ -5,7 +5,6 @@
 import { computed, ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
-import { API_URL } from '@/services/api'
 import {
   listarCategorias,
   obtenerProducto,
@@ -17,6 +16,7 @@ import {
 } from '@/services/productosApi'
 import {
   validarImagen,
+  urlImagenAbsoluta,
   TIPOS_IMAGEN_PERMITIDOS,
   MAX_BYTES_IMAGEN,
   MAX_IMAGENES_POR_PRODUCTO,
@@ -168,8 +168,7 @@ const imagenesRotas = ref(new Set())
 const urlImagen = (img) => {
   const ruta = img?.url
   if (!ruta) return ''
-  if (/^(https?:|data:|blob:)/.test(ruta)) return ruta
-  return API_URL + (ruta.startsWith('/') ? '' : '/') + ruta
+  return urlImagenAbsoluta(ruta)
 }
 function marcarImagenRota(imgId) {
   imagenesRotas.value = new Set(imagenesRotas.value).add(imgId)

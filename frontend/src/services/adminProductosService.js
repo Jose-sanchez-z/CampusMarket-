@@ -8,7 +8,8 @@
 // Respaldo simulado: activa VITE_ADMIN_SIMULADO=true (o VITE_API_SIMULADA=true),
 // o cambia FORZAR_SIMULADO a true para probar la UI sin backend E08.
 // =====================================================================
-import { API_URL, ApiError, peticion } from './api'
+import { urlImagenAbsoluta as urlImagenAdmin } from '@/utils/imagen'
+import { ApiError, peticion } from './api'
 export { obtenerMensajeErrorModeracion } from '@/utils/moderacion'
 
 const FORZAR_SIMULADO = false
@@ -17,11 +18,7 @@ const SIMULADO =
   import.meta.env.VITE_ADMIN_SIMULADO === 'true' ||
   import.meta.env.VITE_API_SIMULADA === 'true'
 
-export function urlImagenAdmin(ruta) {
-  if (!ruta) return null
-  if (/^(https?:|data:|blob:)/.test(ruta)) return ruta
-  return API_URL + (ruta.startsWith('/') ? '' : '/') + ruta
-}
+export { urlImagenAdmin }
 
 /**
  * Consulta el listado administrativo de publicaciones con paginación 0-indexed.

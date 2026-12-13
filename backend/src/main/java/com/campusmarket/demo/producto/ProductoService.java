@@ -39,7 +39,7 @@ public class ProductoService {
 
     public record ImagenDto(Long id, String url, String tipoMime, Long tamanoBytes) {
         static ImagenDto desde(ImagenProducto img) {
-            return new ImagenDto(img.getId(), "/imagenes/" + img.getNombreArchivo(), img.getTipoMime(), img.getTamanoBytes());
+            return new ImagenDto(img.getId(), ImagenStorageService.urlImagen(img.getNombreArchivo()), img.getTipoMime(), img.getTamanoBytes());
         }
     }
 

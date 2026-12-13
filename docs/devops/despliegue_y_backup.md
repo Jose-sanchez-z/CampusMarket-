@@ -28,7 +28,7 @@ cp .env.example .env     # abre .env y completa DB_NAME, DB_USER, DB_PASSWORD
 | `BACKUP_DIR` / `BACKUP_RETENTION` | no | Carpeta de respaldos / cuántos conservar | `DataBase/backups` / `7` |
 | `IMAGENES_DIR` | no | Carpeta de imágenes que sube el backend | `backend/uploads/imagenes` |
 | `BACKEND_PORT` / `FRONTEND_PORT` | no | Puertos | `8080` / `5173` |
-| `MAIL_USERNAME` / `MAIL_PASSWORD` | no | Correo del backend (si no, usa `application.properties`) | — |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` | no | SMTP local. Define ambos para enviar correos por Gmail | — |
 
 Si falta una requerida, **todos los scripts se detienen** y dicen cuál falta. `.env` está en `.gitignore`: no lo subas.
 `deploy_local.sh` le pasa al backend esos valores como `SPRING_DATASOURCE_URL/USERNAME/PASSWORD`, que tienen prioridad sobre `application.properties`; así la base del backend y la de los scripts es siempre la misma.
@@ -153,5 +153,5 @@ No destruye nada (pruebas en transacciones con ROLLBACK): sirve también en prod
 
 ## 8. Pendientes que no son de BD (avisar a los dueños)
 
-1. **Claves publicadas en el repositorio (urgente).** `backend/src/main/resources/application.properties` contiene la clave de PostgreSQL (`spring.datasource.password`) y la contraseña de aplicación de Gmail (`spring.mail.password`), y el repositorio es público. Hay que **rotar ambas** y reemplazarlas por variables, por ejemplo `spring.datasource.password=${DB_PASSWORD}` y `spring.mail.password=${MAIL_PASSWORD}` (cambio del backend, E07/E06). Mientras tanto `deploy_local.sh` ya sobrescribe la base por variables de entorno, pero el valor viejo sigue en el historial de Git.
+1. **Credenciales del backend.** Las contraseñas de PostgreSQL y Gmail ya se retiraron de `application.properties`. Rota ambas porque las versiones anteriores siguen en el historial público. Para uso local, `deploy_local.sh` toma `DB_*`, `MAIL_USERNAME` y `MAIL_PASSWORD` de tu entorno o de `DataBase/.env`. Si arrancas desde IntelliJ, abre **Run → Edit Configurations → Environment variables** y define `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` y `SPRING_DATASOURCE_PASSWORD` antes de iniciar. Para SMTP añade `SPRING_MAIL_USERNAME` y `SPRING_MAIL_PASSWORD`. Guarda la configuración solo en tu equipo. Para Brevo y Neon sigue la [guía de nube](despliegue_nube.md).
 2. El backend no usa Flyway (no está en `pom.xml`): las migraciones se aplican solo con `deploy.sh`/`deploy_local.sh`.
