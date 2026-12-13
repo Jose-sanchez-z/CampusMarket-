@@ -144,7 +144,13 @@ async function enviar() {
   try {
     await iniciarSesion({ correo: correo.value, password: password.value })
     password.value = ''
-    await router.push({ name: 'inicio' })
+    const redir =
+      typeof route.query.redirect === 'string' &&
+      route.query.redirect.startsWith('/') &&
+      !route.query.redirect.startsWith('//')
+        ? route.query.redirect
+        : null
+    await router.push(redir || { name: 'inicio' })
   } catch (e) {
     await mostrarError(e)
   } finally {

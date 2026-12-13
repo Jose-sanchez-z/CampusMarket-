@@ -9,6 +9,7 @@
 // - El botón "Estoy interesado" y la lista de interesados del mockup son de S3-T07 (E06).
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
+import { useAuth } from '@/stores/auth'
 import { obtenerDetalleProducto } from '@/services/productosService'
 import { formatearCOP } from '@/utils/descuentos'
 import { iniciales } from '@/utils/contactos'
@@ -26,6 +27,7 @@ import FormularioCalificacion from '@/components/FormularioCalificacion.vue'
 
 const route = useRoute()
 const router = useRouter()
+const { esAdmin } = useAuth()
 
 const estado = ref('cargando') // cargando | listo | no-encontrado | error
 const error = ref('')
@@ -58,7 +60,12 @@ const ESTADOS = {
   VENDIDO: { texto: 'Producto vendido', clase: 'vendido' },
   INACTIVO: { texto: 'Publicación retirada', clase: 'retirado' },
 }
-const insigniaEstado = computed(() => ESTADOS[producto.value?.estado] ?? { texto: producto.value?.estado, clase: '' })
+const insigniaEstado = computed(() => {
+  if (producto.value?.estado === 'INACTIVO' && producto.value?.moderado) {
+    return { texto: 'Desactivada por moderación', clase: 'retirado' }
+  }
+  return ESTADOS[producto.value?.estado] ?? { texto: producto.value?.estado, clase: '' }
+})
 
 async function cargar() {
   estado.value = 'cargando'
@@ -205,7 +212,7 @@ function volver() {
               :aria-pressed="i === fotoActual"
               @click="fotoActual = i"
             >
-              <img :src="f.url" alt="" @error="fotoRota(f.url)" />
+              <img :src="f.url" alt="" loading="lazy" @error="fotoRota(f.url)" />
             </button>
           </li>
         </ul>
@@ -273,7 +280,14 @@ function volver() {
 
           <!-- Variante 2: vista del propietario -->
           <template v-else-if="variante === 'propietario'">
-            <p class="nota">
+            <div v-if="producto.moderado" class="cerrada-aviso" role="status">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
+              <div>
+                <strong>Publicación desactivada por moderación</strong>
+                <p>Un administrador desactivó esta publicación. No aparece en el catálogo público y solo un administrador puede reactivarla.</p>
+              </div>
+            </div>
+            <p v-else class="nota">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
               <span>Así ven los compradores tu publicación. <strong>{{ insigniaEstado.texto }}.</strong></span>
             </p>
@@ -295,6 +309,26 @@ function volver() {
               :estado="producto.estado"
               @actualizado="alActualizar"
             />
+          </template>
+
+          <!-- Variante 3: publicación inactiva o moderada vista por administrador -->
+          <template v-else-if="variante === 'retirado'">
+            <div class="cerrada-aviso" role="status">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
+              <div>
+                <strong>{{ producto.moderado ? 'Publicación desactivada por moderación' : 'Publicación retirada' }}</strong>
+                <p>
+                  {{
+                    producto.moderado
+                      ? 'Este artículo fue desactivado por un administrador y no es visible en el catálogo público.'
+                      : 'Este artículo fue retirado por su vendedor y no está disponible en el catálogo.'
+                  }}
+                </p>
+              </div>
+            </div>
+            <RouterLink v-if="esAdmin" :to="{ name: 'admin-productos' }" class="btn suave ancho">
+              Volver al panel de moderación
+            </RouterLink>
           </template>
 
           <!-- Comprador: contacto público (CA-10-01) o mensaje alternativo -->
@@ -384,10 +418,10 @@ function volver() {
 .visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Barra superior */
-.migas { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--cm-borde); font-size: 0.9rem; }
+.migas { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem 1rem; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--cm-borde); font-size: 0.9rem; }
 .volver { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 1rem 0.35rem 0; border: 0; border-right: 1px solid var(--cm-borde);
   background: none; color: var(--azul); font: inherit; font-weight: 600; cursor: pointer; }
-.ruta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0; padding: 0; list-style: none; color: var(--cm-texto-suave); min-width: 0; }
+.ruta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0; padding: 0; list-style: none; color: var(--cm-texto-suave); min-width: 0; overflow-wrap: anywhere; }
 .ruta li + li::before { content: '/'; margin-right: 0.4rem; }
 .ruta a { color: var(--cm-texto-suave); text-decoration: none; }
 .ruta a:hover { color: var(--cm-primario); }
@@ -402,7 +436,8 @@ function volver() {
 
 /* Distribución */
 .contenido { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); gap: 2rem; align-items: start; }
-.lateral { display: grid; gap: 1.5rem; }
+.galeria, .lateral { display: grid; gap: 1.5rem; min-width: 0; }
+.galeria { gap: 0; }
 
 /* Galería */
 .foto-principal { position: relative; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; background: var(--cm-campo); }
@@ -427,19 +462,19 @@ function volver() {
 .entrega p { margin: 0; font-size: 0.85rem; line-height: 1.6; color: var(--cm-texto-suave); }
 
 /* Información */
-.info { padding: 1.5rem; }
-.info-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.categoria { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--azul); }
+.info { padding: 1.5rem; min-width: 0; }
+.info-cabecera { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.categoria { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--azul); overflow-wrap: anywhere; }
 .publicado { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; color: var(--cm-texto-suave); white-space: nowrap; }
-.info h1 { margin: 0.75rem 0 1rem; font-size: 2rem; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; }
+.info h1 { margin: 0.75rem 0 1rem; font-size: clamp(1.5rem, 3.2vw, 2rem); line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; }
 .caja-precio { padding: 1rem 1.1rem; border-radius: 12px; background: #eef0ff; margin-bottom: 1.25rem; }
 .precios { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.25rem 1rem; }
-.final { font-size: 2.3rem; font-weight: 800; color: var(--azul); line-height: 1.1; }
+.final { font-size: clamp(1.5rem, 3.4vw, 2.3rem); font-weight: 800; color: var(--azul); line-height: 1.1; overflow-wrap: anywhere; }
 .caja-precio.cerrada .final { color: var(--cm-texto); }
 .tachado { font-size: 1.1rem; font-weight: 600; color: var(--cm-texto-suave); }
 .ahorro { display: inline-block; margin: 0.6rem 0 0; padding: 0.15rem 0.7rem; border-radius: 999px; background: #c2410c; color: #fff; font-size: 0.78rem; font-weight: 700; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 48px; padding: 0 1.25rem; border: 0;
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 48px; padding: 0.6rem 1rem; border: 0;
   border-radius: 10px; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; text-align: center; }
 .btn.ancho { width: 100%; }
 .btn.primario { background: var(--azul); color: #fff; }
@@ -463,16 +498,17 @@ hr { margin: 1.5rem 0; border: 0; border-top: 1px solid var(--cm-borde); }
 .descripcion p { margin: 0; color: var(--cm-texto-suave); line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
 
 /* Vendedor */
-.vendedor { padding: 1.5rem; }
-.vendedor-cabecera { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.vendedor { padding: 1.5rem; min-width: 0; }
+.vendedor-cabecera { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
 .vendedor-cabecera h2 { margin: 0; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cm-texto-suave); }
 .activo { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--cm-primario-suave); color: var(--cm-primario); font-size: 0.75rem; font-weight: 700; }
-.persona { display: flex; align-items: center; gap: 1rem; }
+.persona { display: flex; align-items: center; gap: 1rem; min-width: 0; }
+.persona > div { min-width: 0; overflow-wrap: anywhere; }
 .avatar { flex: 0 0 56px; height: 56px; display: grid; place-items: center; border-radius: 12px; background: var(--azul); color: #fff; font-weight: 800; font-size: 1.1rem; }
 .nombre { margin: 0; font-size: 1.2rem; font-weight: 700; }
 .sub { margin: 0.15rem 0 0; font-size: 0.85rem; color: var(--cm-texto-suave); }
 .contactos { display: grid; gap: 0.5rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
-.contactos li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.7rem 0.9rem; border-radius: 10px; background: #f4f4fb; font-size: 0.9rem; }
+.contactos li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.35rem 1rem; padding: 0.7rem 0.9rem; border-radius: 10px; background: #f4f4fb; font-size: 0.9rem; }
 .contactos .tipo { color: var(--cm-texto-suave); }
 .contactos a { color: var(--cm-primario); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
 .seguro { display: flex; gap: 0.6rem; align-items: flex-start; margin: 1rem 0 0; padding: 0.75rem; border-radius: 10px; background: #eef0ff; font-size: 0.8rem; color: var(--cm-texto-suave); }
@@ -497,6 +533,12 @@ hr { margin: 1.5rem 0; border: 0; border-top: 1px solid var(--cm-borde); }
 .boton-esq { height: 48px; }
 @keyframes brillo { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .bloque { animation: none; } }
+
+/* Tablet (768 px): acciones apiladas para no apretar botones */
+@media (max-width: 960px) {
+  .contenido { gap: 1.25rem; }
+  .acciones { grid-template-columns: 1fr; }
+}
 
 /* Celular (mockup "detalle de producto(movil)") */
 @media (max-width: 767px) {

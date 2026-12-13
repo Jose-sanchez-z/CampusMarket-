@@ -92,5 +92,8 @@ test('otros errores del contrato: 409 vendido, 404 ajeno, 404 sin descuento, sin
     mensajeErrorDescuento({ status: 404, datos: { codigo: 'DESCUENTO_NO_ENCONTRADO', mensaje: 'El producto no tiene un descuento activo' } }),
     'El producto no tiene un descuento activo'
   )
+  assert.match(mensajeErrorDescuento({ status: 404, datos: { codigo: 'DESCUENTO_NO_ENCONTRADO' } }), /descuento activo/)
+  assert.equal(mensajeErrorDescuento({ status: 401, datos: { mensaje: 'No autenticado' } }), 'No autenticado')
+  assert.equal(mensajeErrorDescuento({ status: 403, datos: { mensaje: 'No tienes permisos para esta acción' } }), 'No tienes permisos para esta acción')
   assert.match(mensajeErrorDescuento({ status: 0, datos: null }), /conectar/)
 })

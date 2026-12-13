@@ -228,7 +228,7 @@ input.mal, select.mal, textarea.mal { border-color: #b3261e; background: #fff5f4
 .ayuda { margin: 6px 0 0; font-size: 12px; font-weight: 400; color: #5c5f73; }
 
 .alerta { background: #ffd9d6; color: #8c1d18; border-radius: 10px; padding: 16px; margin-bottom: 24px; font-size: 14px; }
-.acciones { display: flex; justify-content: flex-end; gap: 12px; }
+.acciones { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; }
 .btn { border: 0; border-radius: 6px; padding: 14px 28px; font: 600 15px Inter, sans-serif; background: #e6e8f6; color: #44475a; cursor: pointer; }
 .btn.primario { background: #1d5cff; color: #fff; }
 .btn:disabled { opacity: .6; cursor: not-allowed; }
@@ -256,6 +256,7 @@ textarea { resize: vertical; }
 .previa-precio { margin: 8px 0 0; color: #0048cc; font-size: 20px; font-weight: 700; }
 @media (max-width: 840px) { .nuevo { grid-template-columns: 1fr; } }
 @media (max-width: 640px) {
+  .nuevo { margin: 0.5rem auto; padding: 0; }
   .fila { grid-template-columns: 1fr; }
   .tarjeta { padding: 20px; }
 }
