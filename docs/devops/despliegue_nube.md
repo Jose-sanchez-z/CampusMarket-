@@ -110,7 +110,7 @@ Render asigna `PORT` automáticamente. Guarda, despliega y espera a que el servi
 
 ## 5. Vercel · Frontend
 
-1. Antes de desplegar, abre `frontend/vercel.json` y sustituye `TU-BACKEND.onrender.com` por el dominio real de Render. Conserva `https://` y `/:path*`. Guarda y sube el cambio a la rama de despliegue. Deja la regla de API antes del fallback a `index.html` para que funcionen las rutas de Vue al recargar.
+1. Verifica que la primera regla de `frontend/vercel.json` reenvíe `/api/:path*` a `https://campusmarket-orn0.onrender.com/:path*`. Si cambias de servicio, actualiza el dominio. Mantén esta regla antes del fallback de Vue.
 2. En [Vercel](https://vercel.com/new) importa el repositorio. Selecciona **Root Directory** `frontend` y **Framework Preset** Vite. Usa `npm run build` y la salida `dist`.
 3. En **Environment Variables** define `VITE_API_URL=/api` y `VITE_API_TIEMPO_MAXIMO_MS=60000`. Deja `VITE_API_SIMULADA` y `VITE_ADMIN_SIMULADO` sin definir o en `false`. Puedes consultar `frontend/.env.production.example`.
 4. Pulsa **Deploy** y copia el origen HTTPS de producción. Cada cambio en variables de Vite requiere volver a compilar y desplegar.

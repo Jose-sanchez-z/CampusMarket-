@@ -34,6 +34,7 @@ public class SesionInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) throws Exception {
+        if ("OPTIONS".equals(req.getMethod())) return true;
         String token = leerCookie(req);
         Optional<Usuario> usuario = Optional.empty();
         if (token != null) {

@@ -7,7 +7,13 @@
 //   (withCredentials: true); las vistas solo dependen de authService.js.
 // =====================================================================
 
-export const API_URL = (import.meta.env?.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '')
+// Solo el proxy de Vercel consume /api. Render sirve Spring desde la raíz.
+export function baseApi(valor, produccion = false) {
+  const base = valor?.trim().replace(/\/+$/, '') || (produccion ? '/api' : 'http://localhost:8080')
+  return base.replace(/^(https:\/\/[\w-]+\.onrender\.com)\/api$/i, '$1')
+}
+
+export const API_URL = baseApi(import.meta.env?.VITE_API_URL, import.meta.env?.PROD)
 
 // S4-T03: si el servidor no responde en este tiempo se corta la petición y se
 // trata como "sin conexión" (status 0). Antes el botón quedaba cargando para siempre.
