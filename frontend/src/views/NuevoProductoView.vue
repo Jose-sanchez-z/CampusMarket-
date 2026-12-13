@@ -199,7 +199,14 @@ async function publicar() {
       <div class="previa-producto">
         <div class="previa-imagen">
           <img v-if="vistaImagen" :src="vistaImagen" alt="Foto seleccionada para la publicación" />
-          <span v-else>Tu foto aparecerá aquí</span>
+          <span v-else class="sin-imagen">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <circle cx="9" cy="9" r="2" />
+              <path d="m3 18 5-5 3 3 5-6 5 6" />
+            </svg>
+            Sin imagen
+          </span>
         </div>
         <div class="previa-datos">
           <p v-if="categoriaPrevia" class="previa-categoria">{{ categoriaPrevia }}</p>
@@ -245,11 +252,12 @@ textarea { resize: vertical; }
 .zona-imagen:focus-visible { outline: 2px solid #1d5cff; outline-offset: 3px; }
 .zona-imagen.mal { border-color: #b3261e; }
 .zona-imagen:disabled { opacity: .6; cursor: not-allowed; }
-.previa { padding: 24px; }
+.previa { padding: 24px; min-width: 0; }
 .previa h2 { margin: 0 0 16px; font-size: 15px; }
 .previa-producto { overflow: hidden; border-radius: 10px; background: #eef0fb; }
-.previa-imagen { display: grid; place-items: center; height: 180px; color: #44475a; background: #e5e9f7; }
-.previa-imagen img { width: 100%; height: 100%; object-fit: cover; }
+.sin-imagen { display: grid; justify-items: center; gap: 8px; font-size: 14px; }
+.previa-imagen { display: grid; grid-template: 100% / 100%; overflow: hidden; place-items: center; height: 180px; color: #44475a; background: #e5e9f7; }
+.previa-imagen img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .previa-datos { padding: 16px; overflow-wrap: anywhere; }
 .previa-datos h3 { margin: 6px 0; font-size: 18px; }
 .previa-categoria { margin: 0; color: #44475a; font-size: 13px; }

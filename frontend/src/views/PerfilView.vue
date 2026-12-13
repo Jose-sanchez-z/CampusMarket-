@@ -7,6 +7,7 @@
 // - "Vista pública" (CA-05-01 / CA-05-02): solo muestra los contactos públicos; los privados
 //   nunca aparecen ni ocupan espacio ahí. El correo de la cuenta tampoco se muestra.
 // Estados del mockup: cargando, error de formato, éxito y vacío (sin contactos).
+import { listarCompras } from '@/services/productosApi'
 import { ref, reactive, computed, nextTick, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { BaseAlert, BaseButton, BaseInput, FormField } from '@/components/ui'
@@ -205,7 +206,20 @@ async function eliminar(contacto) {
   }
 }
 
+const compras = ref(null)
+const errorCompras = ref(false)
+
+async function cargarCompras() {
+  errorCompras.value = false
+  try {
+    compras.value = await listarCompras()
+  } catch {
+    errorCompras.value = true
+  }
+}
+
 onMounted(cargar)
+onMounted(cargarCompras)
 </script>
 
 <template>
@@ -267,6 +281,23 @@ onMounted(cargar)
         </article>
 
         <BaseAlert v-if="aviso.texto" :tipo="aviso.tipo">{{ aviso.texto }}</BaseAlert>
+
+        <section class="tarjeta compras" aria-labelledby="titulo-compras">
+          <h2 id="titulo-compras">Mis compras</h2>
+          <div v-if="errorCompras" role="alert">
+            <p>No pudimos cargar tus compras.</p>
+            <BaseButton size="sm" @click="cargarCompras">Reintentar</BaseButton>
+          </div>
+          <p v-else-if="!compras" role="status">Cargando compras…</p>
+          <p v-else-if="!compras.length" class="ayuda">Aquí aparecerán las compras que confirme el vendedor.</p>
+          <template v-else>
+            <RouterLink v-for="compra in compras" :key="compra.productoId"
+              :to="{ name: 'detalle-producto', params: { id: compra.productoId } }">
+              <strong>{{ compra.titulo }}</strong>
+              <span>{{ compra.calificada ? 'Ver calificación' : 'Calificar al vendedor' }} →</span>
+            </RouterLink>
+          </template>
+        </section>
 
         <!-- Canales de contacto -->
         <article class="tarjeta" aria-labelledby="titulo-canales">
@@ -410,6 +441,14 @@ onMounted(cargar)
 
 h2, h3, p { margin: 0; }
 .ayuda { font-size: var(--cm-body-sm); line-height: 16px; color: var(--cm-texto-suave); }
+
+.compras { display: grid; gap: 1rem; }
+.compras a {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;
+  padding-top: 1rem; border-top: 1px solid var(--cm-borde); overflow-wrap: anywhere;
+}
+.compras strong { color: var(--cm-texto); }
+.compras span { font-size: 0.9rem; font-weight: 600; }
 
 /* ---------------- Cabecera del perfil ---------------- */
 .cabecera-perfil { display: flex; align-items: center; gap: var(--cm-esp-md); position: relative; overflow: hidden; }

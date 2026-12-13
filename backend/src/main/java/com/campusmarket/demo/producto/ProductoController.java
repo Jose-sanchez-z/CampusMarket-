@@ -7,6 +7,7 @@ import com.campusmarket.demo.producto.ProductoService.ProductoResponse;
 import com.campusmarket.demo.sesion.RequiereSesion;
 import com.campusmarket.demo.sesion.SesionInterceptor;
 import com.campusmarket.demo.sesion.Usuario;
+import com.campusmarket.demo.venta.VentaRepository.Compra;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
@@ -60,6 +61,13 @@ public class ProductoController {
             @RequestParam(value = "pagina", defaultValue = "0") int pagina,
             @RequestParam(value = "tamano", defaultValue = "12") int tamano) {
         return servicio.listarDisponiblesPaginado(categoriaId, busqueda, precioMin, precioMax, pagina, tamano);
+    }
+
+    @RequiereSesion
+    @GetMapping("/compras")
+    public List<Compra> listarCompras(HttpServletRequest req) {
+        Usuario comprador = (Usuario) req.getAttribute(SesionInterceptor.ATTR_USUARIO);
+        return servicio.listarCompras(comprador);
     }
 
     @RequiereSesion
