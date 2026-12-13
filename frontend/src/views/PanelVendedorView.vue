@@ -8,7 +8,7 @@
 // - La lista de interesados y la confirmación de venta del mockup (secciones 02 y 03) son de S3-T07.
 import { computed, ref, watch, onMounted } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
-import { API_URL } from '@/services/api'
+import { urlImagenAbsoluta } from '@/utils/imagen'
 import { listarMisProductos, guardarDescuento, quitarDescuento } from '@/services/descuentosApi'
 import {
   PORCENTAJE_MIN,
@@ -61,8 +61,7 @@ const imagenesRotas = ref(new Set())
 const urlImagen = (p) => {
   const ruta = p?.imagenPrincipal
   if (!ruta || imagenesRotas.value.has(p.id)) return ''
-  if (/^(https?:|data:|blob:)/.test(ruta)) return ruta
-  return API_URL + (ruta.startsWith('/') ? '' : '/') + ruta
+  return urlImagenAbsoluta(ruta)
 }
 function imagenRota(p) {
   if (!p || imagenesRotas.value.has(p.id)) return

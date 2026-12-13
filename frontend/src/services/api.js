@@ -7,11 +7,11 @@
 //   (withCredentials: true); las vistas solo dependen de authService.js.
 // =====================================================================
 
-export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '')
+export const API_URL = (import.meta.env?.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '')
 
 // S4-T03: si el servidor no responde en este tiempo se corta la petición y se
 // trata como "sin conexión" (status 0). Antes el botón quedaba cargando para siempre.
-export const TIEMPO_MAXIMO_MS = Number(import.meta.env.VITE_API_TIEMPO_MAXIMO_MS) || 15000
+export const TIEMPO_MAXIMO_MS = Number(import.meta.env?.VITE_API_TIEMPO_MAXIMO_MS) || 15000
 
 /** Error de la API con el código HTTP y el cuerpo de la respuesta. */
 export class ApiError extends Error {

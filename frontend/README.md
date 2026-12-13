@@ -27,7 +27,9 @@ Otros comandos:
 
 | Variable | Valor por defecto | Para qué sirve |
 |---|---|---|
-| `VITE_API_URL` | `http://localhost:8080` | URL base de la API |
+| `VITE_API_URL` | `http://localhost:8080` | URL base de la API. En Vercel usa `/api` y configura el destino de `vercel.json` |
+| `VITE_API_TIEMPO_MAXIMO_MS` | `15000` | Tiempo máximo por petición. En Render Free usa `60000` |
+| `VITE_ADMIN_SIMULADO` | `false` | Simula la moderación. En producción deja ambos modos simulados desactivados |
 | `VITE_DOMINIO_INSTITUCIONAL` | *(vacío)* | Vacío = acepta cualquier correo válido (Gmail, Hotmail…). Si se pone un dominio, solo acepta ese |
 | `VITE_PASSWORD_MIN` | `8` | Longitud mínima de la contraseña |
 | `VITE_API_SIMULADA` | `false` | `true` para probar las pantallas sin backend |

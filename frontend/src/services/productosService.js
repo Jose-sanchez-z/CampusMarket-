@@ -8,10 +8,10 @@
 // Con VITE_API_SIMULADA=true se usan datos de ejemplo (18 productos, 6 por página,
 // como en el mockup). Para probar el error en modo simulado escribe "error" en el buscador.
 // =====================================================================
+import { urlImagenAbsoluta as urlImagen } from '@/utils/imagen'
 import { peticion, ApiError } from './api'
 
 const SIMULADA = import.meta.env.VITE_API_SIMULADA === 'true'
-const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '')
 const TAMANO_SIMULADO = 6
 
 const normalizar = (texto = '') =>
@@ -68,12 +68,6 @@ export async function listarCompras() {
   return datos.map(compra => ({ ...compra, imagenUrl: urlImagen(compra.imagenUrl) }))
 }
 
-// Si la imagen llega como ruta relativa, se completa con la dirección del backend
-function urlImagen(ruta) {
-  if (!ruta) return null
-  if (/^(https?:|data:)/.test(ruta)) return ruta
-  return API_URL + (ruta.startsWith('/') ? '' : '/') + ruta
-}
 
 // ---------------------------------------------------------------------
 // Datos de ejemplo (modo simulado): los productos de los mockups

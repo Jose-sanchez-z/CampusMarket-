@@ -3,6 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  urlImagenAbsoluta,
   validarImagen,
   MAX_BYTES_IMAGEN,
   MAX_IMAGENES_POR_PRODUCTO,
@@ -49,4 +50,18 @@ test('esPropietario es falso si falta el producto, el usuario o algún id', () =
   assert.equal(esPropietario({ vendedorId: 7 }, null), false)
   assert.equal(esPropietario({}, { id: 7 }), false)
   assert.equal(esPropietario({ vendedorId: 7 }, {}), false)
+})
+
+test('completa rutas locales con el proxy o con el origen del backend', () => {
+  assert.equal(urlImagenAbsoluta('/imagenes/demo-01.png', '/api'), '/api/imagenes/demo-01.png')
+  assert.equal(urlImagenAbsoluta('imagenes/a.jpg', 'https://api.example'), 'https://api.example/imagenes/a.jpg')
+  assert.equal(urlImagenAbsoluta(null), null)
+  assert.equal(urlImagenAbsoluta(''), null)
+})
+
+test('conserva URLs externas y las vistas previas del navegador', () => {
+  for (const ruta of ['https://res.cloudinary.com/demo/image/upload/v1/campusmarket/a.png',
+    'http://localhost/foto.jpg', 'data:image/png;base64,YQ==', 'blob:https://app.example/id']) {
+    assert.equal(urlImagenAbsoluta(ruta, '/api'), ruta)
+  }
 })
