@@ -100,7 +100,8 @@ defineExpose({ enfocar: () => entrada.value?.focus() })
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
           </svg>
-          <input ref="entrada" v-model="borrador.busqueda" type="search" placeholder="Buscar laptops, libros, accesorios..." />
+          <!-- S4-T08: en celular la etiqueta visible se oculta; el aria-label mantiene el nombre accesible. -->
+          <input ref="entrada" v-model="borrador.busqueda" type="search" aria-label="Búsqueda rápida" placeholder="Buscar laptops, libros, accesorios..." />
           <button v-if="borrador.busqueda" type="button" class="borrar" aria-label="Borrar búsqueda" @click="borrarBusqueda">×</button>
         </span>
       </label>
