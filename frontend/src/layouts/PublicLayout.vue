@@ -4,7 +4,6 @@
 import { ref, computed, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
-import { BaseButton } from '@/components/ui'
 import logo from '@/assets/img/logo-claro.png'
 
 
@@ -81,19 +80,21 @@ async function salir() {
         <span>CampusMarket</span>
       </RouterLink>
 
-      <nav class="navegacion-visitante" aria-label="Principal">
-        <a href="#" @click.prevent>Explorar</a>
-        <a href="#" @click.prevent>Libros &amp; Apuntes</a>
-        <a href="#" @click.prevent>Hardware &amp; PC</a>
-        <a href="#" @click.prevent>Garantía Universitaria</a>
+      <RouterLink class="explorar" :to="{ name: 'catalogo' }">Explorar</RouterLink>
+      <nav class="acciones" aria-label="Acceso">
+        <RouterLink :to="{ name: 'registro' }">
+          Crear cuenta
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="9" cy="7" r="4" /><path d="M2 21v-2a7 5 0 0 1 14 0v2M19 7v8m-4-4h8" />
+          </svg>
+        </RouterLink>
+        <RouterLink class="ingresar" :to="{ name: 'login' }">
+          Iniciar sesión
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M13 3h8v18h-8M2 12h13m-5-5 5 5-5 5" />
+          </svg>
+        </RouterLink>
       </nav>
-
-      <div class="acciones">
-        <span class="insignia">Red Universitaria Activa</span>
-        <RouterLink v-if="estaAutenticado" :to="{ name: 'perfil' }" class="enlace-perfil" active-class="activo">Mi Perfil</RouterLink>
-        <BaseButton v-if="estaAutenticado" size="sm" @click="salir">Cerrar sesión</BaseButton>
-        <BaseButton v-else size="sm" :to="{ name: 'login' }">Iniciar sesión</BaseButton>
-      </div>
     </header>
 
     <main class="contenido">
@@ -148,17 +149,29 @@ async function salir() {
 .hamburguesa { display: none; width: 44px; height: 44px; border: 0; border-radius: 10px; background: var(--suave); color: var(--texto); font-size: 1.25rem; cursor: pointer; }
 
 /* Cabecera sin sesión (bienvenida) */
-.cabecera-visitante { display: flex; justify-content: space-between; gap: 1.5rem; border-bottom: 1px solid var(--borde); box-shadow: none; }
-.navegacion-visitante { flex: 1; display: flex; gap: 1.25rem; font-size: 0.85rem; font-weight: 600; }
-.navegacion-visitante a { color: var(--primario); text-decoration: none; }
-.acciones { display: flex; align-items: center; gap: 0.75rem; }
-/* S2-T04: acceso a "Mi Perfil" (resaltado cuando se está en la pantalla, como en el mockup HU-05) */
-.enlace-perfil {
-  padding: 0.45rem 0.9rem; border-radius: var(--cm-radio-lg); font-size: var(--cm-label-lg); font-weight: 600;
-  color: var(--cm-primario); text-decoration: none;
+.cabecera-visitante {
+  display: flex;
+  gap: 1.5rem;
+  padding-inline: max(2rem, calc((100% - 1216px) / 2));
 }
-.enlace-perfil.activo { background: var(--cm-primario); color: var(--cm-sobre-primario); }
-.insignia { font-size: 0.75rem; padding: 0.3rem 0.6rem; border-radius: 6px; background: var(--suave); color: var(--texto-suave); }
+.explorar { font-size: 0.875rem; color: var(--primario); }
+.acciones { display: flex; gap: 1rem; margin-left: auto; }
+.acciones a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 54px;
+  padding: 0 2rem;
+  border-radius: 8px;
+  background: #eeedfc;
+  color: var(--texto);
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.acciones .ingresar { background: #dce3ff; color: #174796; }
+.acciones a:hover { background: #ccd7ff; }
 
 .contenido { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 2rem; min-width: 0; }
 
@@ -176,13 +189,14 @@ async function salir() {
   .hamburguesa { display: inline-flex; align-items: center; justify-content: center; grid-column: 3; grid-row: 1; margin-left: 0.5rem; }
   .navegacion { display: none; grid-column: 1 / -1; grid-row: 2; justify-self: stretch; flex-direction: column; padding-top: 0.75rem; }
   .navegacion.abierto { display: flex; }
-  .navegacion-visitante, .insignia { display: none; }
+  .acciones a { padding: 0 1rem; font-size: 1rem; }
   .contenido { padding: 1.5rem 1rem; }
   .pie { padding: 1.5rem 1rem; flex-direction: column; align-items: flex-start; }
 }
 
-/* El mockup de bienvenida en celular no tiene cabecera */
-@media (max-width: 600px) {
-  .cabecera-visitante { display: none; }
+@media (max-width: 720px) {
+  .cabecera-visitante { flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; }
+  .acciones { width: 100%; gap: 0.5rem; }
+  .acciones a { flex: 1; min-height: 44px; padding: 0 0.25rem; font-size: 0.9rem; }
 }
 </style>

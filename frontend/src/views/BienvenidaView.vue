@@ -1,24 +1,5 @@
 <script setup>
-// =====================================================================
-// Pantalla de bienvenida (ruta "/"), según el mockup "pantalla general compu".
-// Usa el layout con encabezado (meta.layout = 'publico') y los componentes
-// base de '@/components/ui'. Solo lleva estilo propio de la composición.
-// =====================================================================
-import { BaseButton, BaseCard } from '@/components/ui'
 import logo from '@/assets/img/logo-claro.png'
-
-// Textos y cifras de la pantalla: se ajustan aquí sin tocar el template.
-// Dominio de correo: Gmail (decisión del equipo; el diseño original dice .edu).
-const TEXTOS = {
-  insignia: 'CampusMarket 2026',
-  titulo: 'El punto de encuentro para comprar y vender.',
-  descripcion:
-    'El marketplace universitario verificado para intercambiar tecnología, libros técnicos y suministros con validación oficial y puntos de entrega vigilados en campus.',
-  crearCuenta: 'Crear cuenta universitaria',
-  iniciarSesion: 'Iniciar sesión',
-  cifradoTitulo: 'Cifrado de transacciones P2P',
-  cifradoTexto: 'Autenticación tokenizada vinculada directamente a la identidad de cada estudiante.'
-}
 
 const ESTADISTICAS = [
   { valor: '12.4k+', etiqueta: 'Estudiantes activos' },
@@ -30,17 +11,13 @@ const ESTADISTICAS = [
 <template>
   <div class="bienvenida">
     <section class="bienvenida__texto" aria-labelledby="titulo-bienvenida">
-      <h1 id="titulo-bienvenida" class="bienvenida__titulo">{{ TEXTOS.titulo }}</h1>
-      <p class="bienvenida__descripcion">{{ TEXTOS.descripcion }}</p>
-
-      <div class="bienvenida__acciones">
-        <BaseButton :to="{ name: 'registro' }" icon="arrow_forward">
-          {{ TEXTOS.crearCuenta }}
-        </BaseButton>
-        <BaseButton class="login-movil" :to="{ name: 'login' }" variant="secondary">
-          {{ TEXTOS.iniciarSesion }}
-        </BaseButton>
-      </div>
+      <h1 id="titulo-bienvenida" class="bienvenida__titulo">El punto de encuentro para comprar y vender.</h1>
+      <p class="bienvenida__descripcion">
+        Conectamos estudiantes, emprendedores y compradores en un espacio donde las ideas se
+        convierten en oportunidades. Descubre nuevos productos, apoya pequeños emprendimientos,
+        encuentra lo que necesitas para tu día a día y ofrece aquello que tienes para compartir.
+        Todo en un mismo lugar, de forma fácil, práctica y segura.
+      </p>
 
       <ul class="bienvenida__estadisticas">
         <li v-for="dato in ESTADISTICAS" :key="dato.etiqueta" class="estadistica">
@@ -51,144 +28,84 @@ const ESTADISTICAS = [
     </section>
 
     <aside class="bienvenida__visual">
-      <span class="bienvenida__insignia">{{ TEXTOS.insignia }}</span>
-      <BaseCard tag="div" class="bienvenida__tarjeta">
-        <img :src="logo" alt="CampusMarket" class="bienvenida__logo" width="200" height="200" />
-        <h2 class="bienvenida__cifrado-titulo">{{ TEXTOS.cifradoTitulo }}</h2>
-        <p class="bienvenida__cifrado-texto">{{ TEXTOS.cifradoTexto }}</p>
-      </BaseCard>
+      <span class="bienvenida__insignia">CampusMarket 2026</span>
+      <img :src="logo" alt="CampusMarket" width="260" height="260" />
+      <p>¡En CampusMarket siempre hay algo nuevo por descubrir!</p>
     </aside>
   </div>
 </template>
 
 <style scoped>
-/* En móvil se oculta el encabezado que contiene el acceso principal. */
-@media (min-width: 600.01px) {
-  .bienvenida__acciones .login-movil { display: none; }
-}
 .bienvenida {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
+  gap: 3.3%;
   align-items: center;
-  gap: var(--cm-esp-2xl);
-  padding: var(--cm-esp-xl) 0;
+  padding: 1.5rem 0;
+  color: #191a28;
 }
-
 .bienvenida__titulo {
-  margin: 0 0 var(--cm-esp-md);
-  font-size: clamp(2rem, 4vw, 2.75rem);
-  line-height: 1.15;
-  font-weight: 700;
-  color: var(--cm-texto);
+  margin: 0 0 1rem;
+  font-size: clamp(2rem, 3.1vw, 2.5rem);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
 }
-
 .bienvenida__descripcion {
-  margin: 0 0 var(--cm-esp-lg);
-  max-width: 520px;
-  font-size: var(--cm-texto-lg);
-  line-height: 24px;
-  color: var(--cm-texto-suave);
+  margin: 0;
+  color: #464957;
+  line-height: 1.5;
 }
-
-.bienvenida__acciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--cm-esp-md);
-  margin-bottom: var(--cm-esp-xl);
-}
-
 .bienvenida__estadisticas {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--cm-esp-md);
-  margin: 0;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin: clamp(2rem, 6vw, 5rem) 0 0;
   padding: 0;
   list-style: none;
 }
-
 .estadistica {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cm-esp-xs);
-  padding: var(--cm-esp-md);
-  border-radius: var(--cm-radio-lg);
-  background: var(--cm-superficie);
-  border: 1px solid var(--cm-borde);
+  display: grid;
+  align-content: center;
+  gap: 0.25rem;
+  padding: 1rem;
+  background: #f1f0fc;
+  border-radius: 8px;
 }
-
-.estadistica__valor {
-  font-size: 1.5rem;
-  line-height: 1.2;
-  font-weight: 700;
-  color: var(--cm-primario);
-}
-
-.estadistica__etiqueta {
-  font-size: var(--cm-body-sm);
-  line-height: 16px;
-  color: var(--cm-texto-suave);
-}
-
+.estadistica__valor { font-size: 1.5rem; font-weight: 700; color: #154997; }
+.estadistica:nth-child(2) .estadistica__valor { color: #505785; }
+.estadistica:last-child .estadistica__valor { color: inherit; }
+.estadistica__etiqueta { font-size: 0.8rem; color: #515466; }
 .bienvenida__visual {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--cm-esp-sm);
+  display: grid;
+  justify-items: center;
+  gap: 2rem;
+  padding: 3rem 1.5rem 2rem;
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 8px 16px #191a281a, 0 2px 4px #191a2812;
 }
-
 .bienvenida__insignia {
-  align-self: flex-end;
-  padding: var(--cm-esp-xs) var(--cm-esp-sm);
-  border-radius: var(--cm-radio);
-  background: var(--cm-primario);
-  color: var(--cm-sobre-primario);
-  font-size: var(--cm-label-sm);
-  line-height: 14px;
-  font-weight: 600;
-}
-
-.bienvenida__tarjeta {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: var(--cm-esp-md);
-}
-
-.bienvenida__logo {
-  width: 200px;
-  height: 200px;
-  object-fit: contain;
-}
-
-.bienvenida__cifrado-titulo {
-  margin: 0;
-  font-size: var(--cm-texto-lg);
-  line-height: 24px;
+  position: absolute;
+  top: 0;
+  right: 1rem;
+  transform: translateY(-50%);
+  padding: 0.3rem 0.75rem;
+  border-radius: 2rem;
+  background: #0b4cb1;
+  color: white;
+  font-size: 0.7rem;
   font-weight: 700;
-  color: var(--cm-texto);
 }
+.bienvenida__visual img { width: min(100%, 16.25rem); height: auto; }
+.bienvenida__visual p { margin: 0; max-width: 22rem; text-align: center; font-weight: 700; }
 
-.bienvenida__cifrado-texto {
-  margin: 0;
-  max-width: 320px;
-  font-size: var(--cm-body-sm);
-  line-height: 16px;
-  color: var(--cm-texto-suave);
-}
-
-/* Tablet y celular: una sola columna */
-@media (max-width: 900px) {
-  .bienvenida {
-    grid-template-columns: 1fr;
-    gap: var(--cm-esp-xl);
-  }
-  .bienvenida__visual { order: -1; }
-}
-
-@media (max-width: 480px) {
-  .bienvenida__estadisticas { grid-template-columns: 1fr; }
-  .bienvenida__acciones > * { flex: 1 1 100%; }
+@media (max-width: 850px) {
+  .bienvenida { grid-template-columns: 1fr; gap: 2.5rem; padding-top: 0.75rem; }
+  .bienvenida__visual { padding: 2rem 1rem; gap: 1rem; }
+  .bienvenida__visual img { width: 11rem; }
+  .bienvenida__estadisticas { gap: 0.5rem; margin-top: 1.5rem; }
+  .estadistica { padding: 0.75rem 0.5rem; align-content: start; overflow-wrap: anywhere; }
+  .estadistica__valor { font-size: 1.25rem; }
 }
 </style>
