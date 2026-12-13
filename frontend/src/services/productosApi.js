@@ -5,6 +5,11 @@ export async function listarCategorias() {
   return datos
 }
 
+export async function listarCompras() {
+  const { datos } = await peticion('/productos/compras')
+  return datos
+}
+
 export async function crearProducto(producto, imagen) {
   const formulario = new FormData()
   formulario.append('producto', new Blob([JSON.stringify(producto)], { type: 'application/json' }))

@@ -49,6 +49,11 @@ public class ProductoService {
         }
     }
 
+    @Transactional(readOnly = true)
+    public List<VentaRepository.Compra> listarCompras(Usuario comprador) {
+        return ventas.listarCompras(comprador.getId());
+    }
+
     public record MiVentaDto(Long id, Instant fecha, boolean calificada, Integer estrellas, String comentario) {}
 
     public record ProductoResponse(
