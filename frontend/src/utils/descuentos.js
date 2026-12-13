@@ -76,8 +76,12 @@ export function mensajeErrorDescuento(error) {
   const mensaje = error?.datos?.mensaje
   if (status === 422) return mensaje || `El porcentaje de descuento debe ser un entero entre ${PORCENTAJE_MIN} y ${PORCENTAJE_MAX}.`
   if (status === 409) return mensaje || 'Este producto ya fue vendido: no se puede cambiar su descuento.'
-  if (status === 404 && error?.datos?.codigo === 'DESCUENTO_NO_ENCONTRADO') return mensaje
+  if (status === 404 && error?.datos?.codigo === 'DESCUENTO_NO_ENCONTRADO') {
+    return mensaje || 'El producto no tiene un descuento activo.'
+  }
   if (status === 404) return 'No encontramos esta publicación entre las tuyas.'
+  if (status === 401) return mensaje || 'Tu sesión ha expirado. Inicia sesión nuevamente.'
+  if (status === 403) return mensaje || 'No tienes permisos para modificar esta publicación.'
   if (status === 400) return 'El porcentaje debe ser un número entero, sin decimales.'
   if (status === 0) return 'No fue posible conectar con el servidor.'
   return mensaje || error?.message || 'Ocurrió un error inesperado. Intenta de nuevo.'

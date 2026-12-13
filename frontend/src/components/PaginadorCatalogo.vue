@@ -49,13 +49,13 @@ const numeros = computed(() => {
 
 <style scoped>
 .paginador {
-  display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; max-width: 100%;
   margin-top: 1.5rem; padding: 1rem 1.25rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px;
 }
-.resumen { margin: 0; font-size: 0.85rem; color: var(--texto-suave); }
+.resumen { margin: 0; font-size: 0.85rem; color: var(--texto-suave); overflow-wrap: anywhere; }
 .resumen strong { color: var(--texto); }
 .sep { display: inline-block; width: 1px; height: 14px; margin: 0 0.6rem; vertical-align: middle; background: var(--borde); }
-.botones { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.botones { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; max-width: 100%; }
 .numero, .nav {
   min-height: 36px; border: 0; border-radius: 8px; background: var(--suave); color: var(--texto);
   font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;

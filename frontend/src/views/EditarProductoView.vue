@@ -10,6 +10,7 @@ import {
   listarCategorias,
   obtenerProducto,
   editarProducto,
+  cambiarEstadoProducto,
   retirarProducto,
   subirImagenProducto,
   eliminarImagenProducto,
@@ -41,6 +42,7 @@ const errorCategorias = ref(false)
 
 const esVendido = computed(() => producto.value?.estado === 'VENDIDO')
 const esRetirado = computed(() => producto.value?.estado === 'INACTIVO')
+const esModerado = computed(() => producto.value?.moderado === true)
 
 // ---- Navegación y errores de acceso ---------------------------------
 function irAlCatalogo(aviso) {
@@ -162,7 +164,16 @@ const MAX_MB = MAX_BYTES_IMAGEN / (1024 * 1024)
 // El producto debe conservar al menos 1 imagen: con una sola, no se puede quitar (el backend responde 422).
 const ultimaImagen = computed(() => imagenes.value.length <= 1)
 
-const urlImagen = (img) => API_URL + img.url
+const imagenesRotas = ref(new Set())
+const urlImagen = (img) => {
+  const ruta = img?.url
+  if (!ruta) return ''
+  if (/^(https?:|data:|blob:)/.test(ruta)) return ruta
+  return API_URL + (ruta.startsWith('/') ? '' : '/') + ruta
+}
+function marcarImagenRota(imgId) {
+  imagenesRotas.value = new Set(imagenesRotas.value).add(imgId)
+}
 
 function liberarVista() {
   if (vistaNueva.value) URL.revokeObjectURL(vistaNueva.value)
@@ -227,10 +238,12 @@ async function quitarImagen(img) {
   }
 }
 
-// ---- Retirar publicación -----------------------------------------------
+// ---- Retirar o reactivar publicación -------------------------------------
 const confirmandoRetiro = ref(false)
 const retirando = ref(false)
 const errorRetiro = ref('')
+const reactivando = ref(false)
+const errorReactivar = ref('')
 
 function pedirRetiro() {
   errorRetiro.value = ''
@@ -246,9 +259,36 @@ async function confirmarRetiro() {
     irAlCatalogo('retirado')
   } catch (e) {
     if (manejarAcceso(e)) return
+    if (e.status === 409 && e.datos?.codigo === 'PRODUCTO_MODERADO') {
+      producto.value = { ...producto.value, estado: 'INACTIVO', moderado: true }
+      confirmandoRetiro.value = false
+      errorGeneral.value = e.datos?.mensaje || 'Esta publicación fue desactivada por un administrador.'
+      return
+    }
     errorRetiro.value = e.message
   } finally {
     retirando.value = false
+  }
+}
+
+async function reactivarPublicacion() {
+  if (reactivando.value || esVendido.value) return
+  reactivando.value = true
+  errorReactivar.value = ''
+  errorGeneral.value = ''
+  try {
+    const actualizado = await cambiarEstadoProducto(id.value, 'DISPONIBLE')
+    producto.value = { ...producto.value, ...actualizado }
+  } catch (e) {
+    if (manejarAcceso(e)) return
+    if (e.status === 409 && e.datos?.codigo === 'PRODUCTO_MODERADO') {
+      producto.value = { ...producto.value, estado: 'INACTIVO', moderado: true }
+      errorReactivar.value = e.datos?.mensaje || 'Esta publicación fue desactivada por un administrador y no puedes reactivarla.'
+    } else {
+      errorReactivar.value = e.datos?.mensaje || e.message
+    }
+  } finally {
+    reactivando.value = false
   }
 }
 </script>
@@ -272,6 +312,9 @@ async function confirmarRetiro() {
         <p class="sub">Cambia los datos de tu producto. Los cambios se ven en el catálogo al guardar.</p>
 
         <div v-if="esVendido" class="nota" role="status">Este producto está marcado como vendido y ya no se puede editar.</div>
+        <div v-else-if="esModerado" class="alerta" role="alert">
+          Esta publicación fue desactivada por moderación. No aparece en el catálogo público y solo un administrador puede reactivarla.
+        </div>
         <div v-else-if="esRetirado" class="nota" role="status">Esta publicación está retirada y no aparece en el catálogo.</div>
         <div v-if="errorGeneral" class="alerta" role="alert">{{ errorGeneral }}</div>
 
@@ -324,6 +367,15 @@ async function confirmarRetiro() {
             Retirar publicación
           </button>
         </section>
+
+        <section v-else-if="esRetirado && !esVendido && !esModerado" class="retiro" aria-labelledby="titulo-reactivar">
+          <h2 id="titulo-reactivar">Reactivar publicación</h2>
+          <p>Vuelve a publicar este artículo para que aparezca disponible en el catálogo.</p>
+          <p v-if="errorReactivar" class="error" role="alert">{{ errorReactivar }}</p>
+          <button type="button" class="btn primario" :disabled="guardando || reactivando" @click="reactivarPublicacion">
+            {{ reactivando ? 'Reactivando…' : 'Reactivar publicación' }}
+          </button>
+        </section>
       </form>
 
       <aside class="tarjeta fotos" aria-labelledby="titulo-fotos">
@@ -331,7 +383,14 @@ async function confirmarRetiro() {
 
         <ul v-if="imagenes.length" class="miniaturas">
           <li v-for="img in imagenes" :key="img.id">
-            <img :src="urlImagen(img)" alt="Foto de la publicación" />
+            <img
+              v-if="urlImagen(img) && !imagenesRotas.has(img.id)"
+              :src="urlImagen(img)"
+              alt="Foto de la publicación"
+              loading="lazy"
+              @error="marcarImagenRota(img.id)"
+            />
+            <div v-else class="miniatura-vacia" aria-hidden="true">Sin vista</div>
             <button type="button" class="btn chico" :disabled="quitandoId !== null || esVendido || ultimaImagen"
                     :aria-describedby="ultimaImagen ? 'ayuda-ultima-imagen' : undefined"
                     @click="quitarImagen(img)">
@@ -421,6 +480,7 @@ textarea { resize: vertical; }
 .miniaturas { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; }
 .miniaturas li { display: grid; gap: 8px; }
 .miniaturas img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #e5e9f7; }
+.miniatura-vacia { width: 100%; aspect-ratio: 1; border-radius: 8px; background: #e5e9f7; color: #5c5f73; display: grid; place-items: center; font-size: 12px; }
 .zona-imagen { display: grid; gap: 6px; place-content: center; width: 100%; min-height: 110px; margin-top: 10px; padding: 16px;
   border: 2px dashed #aeb8e7; border-radius: 8px; background: #eef0fb; color: #2149a4; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
 .zona-imagen span { color: #44475a; font-size: 13px; }
@@ -432,6 +492,7 @@ textarea { resize: vertical; }
 
 @media (max-width: 840px) { .editar { grid-template-columns: 1fr; } }
 @media (max-width: 640px) {
+  .editar { margin: 0.5rem auto; padding: 0; }
   .fila { grid-template-columns: 1fr; }
   .tarjeta { padding: 20px; }
 }

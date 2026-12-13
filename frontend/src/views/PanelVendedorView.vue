@@ -56,10 +56,16 @@ const precioPrevia = computed(() =>
   producto.value ? calcularPrecioFinal(producto.value.precio, previaValida.value ? porcentaje.value : null) : 0
 )
 
-// Si la foto no carga (archivo borrado del servidor), se muestra el icono en su lugar.
+// Si la foto no carga (archivo borrado del servidor), se muestra el icono en su lugar sin bucles infinitos.
 const imagenesRotas = ref(new Set())
-const urlImagen = (p) => (p?.imagenPrincipal && !imagenesRotas.value.has(p.id) ? API_URL + p.imagenPrincipal : '')
+const urlImagen = (p) => {
+  const ruta = p?.imagenPrincipal
+  if (!ruta || imagenesRotas.value.has(p.id)) return ''
+  if (/^(https?:|data:|blob:)/.test(ruta)) return ruta
+  return API_URL + (ruta.startsWith('/') ? '' : '/') + ruta
+}
 function imagenRota(p) {
+  if (!p || imagenesRotas.value.has(p.id)) return
   imagenesRotas.value = new Set(imagenesRotas.value).add(p.id)
 }
 
@@ -130,7 +136,12 @@ async function guardar() {
     porcentajeTexto.value = String(actualizado.descuentoPorcentaje ?? p)
     exito.value = `Descuento del ${actualizado.descuentoPorcentaje ?? p} % guardado. Precio final: ${formatearCOP(actualizado.precioFinal)}.`
   } catch (e) {
-    if (!manejarAcceso(e)) error.value = mensajeErrorDescuento(e)
+    if (!manejarAcceso(e)) {
+      if (e?.status === 409 && e?.datos?.codigo === 'PRODUCTO_YA_VENDIDO') {
+        reemplazar({ id: producto.value.id, estado: 'VENDIDO' })
+      }
+      error.value = mensajeErrorDescuento(e)
+    }
   } finally {
     guardando.value = false
   }
@@ -147,7 +158,15 @@ async function quitar() {
     porcentajeTexto.value = ''
     exito.value = `Descuento retirado. El precio vuelve a ${formatearCOP(producto.value.precio)}.`
   } catch (e) {
-    if (!manejarAcceso(e)) error.value = mensajeErrorDescuento(e)
+    if (!manejarAcceso(e)) {
+      if (e?.status === 409 && e?.datos?.codigo === 'PRODUCTO_YA_VENDIDO') {
+        reemplazar({ id: producto.value.id, estado: 'VENDIDO' })
+      } else if (e?.status === 404 && e?.datos?.codigo === 'DESCUENTO_NO_ENCONTRADO') {
+        reemplazar({ id: producto.value.id, descuentoPorcentaje: null, precioFinal: producto.value.precio })
+        porcentajeTexto.value = ''
+      }
+      error.value = mensajeErrorDescuento(e)
+    }
   } finally {
     quitando.value = false
   }
@@ -197,7 +216,7 @@ async function quitar() {
 
         <article class="tarjeta resumen" aria-label="Publicación seleccionada">
           <div class="miniatura">
-            <img v-if="urlImagen(producto)" :src="urlImagen(producto)" :alt="producto.titulo" @error="imagenRota(producto)" />
+            <img v-if="urlImagen(producto)" :src="urlImagen(producto)" :alt="producto.titulo" loading="lazy" @error="imagenRota(producto)" />
             <span v-else aria-hidden="true">🛍️</span>
           </div>
           <div class="resumen-datos">
@@ -225,6 +244,9 @@ async function quitar() {
           </div>
 
           <p v-if="esVendido" class="nota" role="status">Este producto ya fue vendido: su descuento no se puede cambiar.</p>
+          <p v-else-if="producto.moderado" class="nota" role="status">
+            Esta publicación fue desactivada por moderación: el descuento solo volverá a verse si un administrador la reactiva.
+          </p>
           <p v-else-if="producto.estado === 'INACTIVO'" class="nota" role="status">
             Esta publicación está retirada: el descuento se verá cuando vuelva a estar disponible.
           </p>
@@ -290,7 +312,7 @@ async function quitar() {
               <RouterLink :to="{ name: 'panel-vendedor', params: { id: p.id } }" class="item"
                           :class="{ actual: p.id === producto.id }" :aria-current="p.id === producto.id ? 'page' : undefined">
                 <span class="item-foto">
-                  <img v-if="urlImagen(p)" :src="urlImagen(p)" alt="" @error="imagenRota(p)" />
+                  <img v-if="urlImagen(p)" :src="urlImagen(p)" alt="" loading="lazy" @error="imagenRota(p)" />
                   <span v-else aria-hidden="true">🛍️</span>
                 </span>
                 <span class="item-datos">
@@ -322,7 +344,7 @@ async function quitar() {
 .aviso p { color: var(--cm-texto-suave); margin: 0 0 1.25rem; }
 
 /* Migas */
-.migas { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; font-size: 0.9rem; color: var(--cm-texto-suave); }
+.migas { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.75rem; margin-bottom: 1.5rem; font-size: 0.9rem; color: var(--cm-texto-suave); }
 .migas a { color: var(--cm-texto); text-decoration: none; }
 .migas a:hover { color: var(--cm-primario); }
 .volver { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.45rem 1rem; border-radius: 8px;
@@ -339,7 +361,7 @@ h1 { margin: 0 0 0.6rem; font-size: 2rem; line-height: 1.2; font-weight: 800; }
   background: var(--cm-campo); font-size: 1.75rem; }
 .miniatura img { width: 100%; height: 100%; object-fit: cover; }
 .resumen-datos { min-width: 0; }
-.resumen-fila { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.resumen-fila { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
 .resumen h2 { margin: 0.35rem 0 0.25rem; font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
 .base { margin: 0; font-size: 0.9rem; color: var(--cm-texto-suave); }
 .base strong { color: var(--cm-texto); }
@@ -356,7 +378,7 @@ h1 { margin: 0 0 0.6rem; font-size: 2rem; line-height: 1.2; font-weight: 800; }
 /* Cuerpo: descuento a la izquierda, publicaciones a la derecha */
 .cuerpo { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.5rem; align-items: start; }
 .descuento, .lista { padding: 1.5rem; }
-.descuento-cabecera, .lista-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.5rem; }
+.descuento-cabecera, .lista-cabecera { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem 1rem; margin-bottom: 1.5rem; }
 .descuento h2, .lista h2 { margin: 0; font-size: 1.3rem; font-weight: 600; }
 .sub-movil { display: none; }
 .icono-etiqueta { flex: 0 0 auto; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px;
@@ -373,9 +395,9 @@ label { display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.95
 .ayuda.advertencia { color: #b45309; }
 
 .previa { padding: 1rem 1rem 0.85rem; border-radius: 10px; background: var(--cm-campo); margin-bottom: 1.25rem; }
-.previa-cabecera { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: var(--cm-texto-suave); }
+.previa-cabecera { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem; font-size: 0.85rem; color: var(--cm-texto-suave); }
 .precios { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.25rem 1rem; margin-top: 0.4rem; }
-.final { font-size: 1.85rem; font-weight: 800; }
+.final { font-size: 1.85rem; font-weight: 800; overflow-wrap: anywhere; }
 .tachado { color: var(--cm-texto-suave); font-size: 1rem; }
 .guardado { margin: 0.5rem 0 0; font-size: 0.78rem; color: var(--cm-texto-suave); }
 
@@ -384,8 +406,8 @@ label { display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.95
 .exito { margin: 0 0 1rem; padding: 0.75rem 1rem; border-radius: 8px; background: var(--cm-exito-fondo); color: var(--cm-exito); font-size: 0.9rem; font-weight: 500; }
 
 .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 46px; padding: 0 1.25rem;
-  border-radius: 8px; border: 1px solid transparent; font: 600 0.95rem var(--cm-fuente); text-decoration: none; cursor: pointer; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 46px; padding: 0.65rem 1rem;
+  border-radius: 8px; border: 1px solid transparent; font: 600 0.95rem var(--cm-fuente); text-decoration: none; cursor: pointer; text-align: center; }
 .btn.primario { background: #2563eb; color: #fff; }
 .btn.primario:hover:not(:disabled) { background: var(--cm-primario-hover); }
 .btn.secundario { background: var(--cm-superficie); color: #44507a; border-color: #c6c8dc; }
@@ -413,9 +435,9 @@ label { display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.95
   .cuerpo { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Celular (mockup de 390 px) */
+/* Celular (mockup de 390 px / 360 px) */
 @media (max-width: 767px) {
-  .panel { padding: 1rem 1rem 2rem; }
+  .panel { padding: 0.25rem 0 1.5rem; }
   .migas { margin-bottom: 1rem; }
   .titulos { display: none; } /* el mockup móvil arranca directo con la tarjeta del producto */
   .encabezado { margin-bottom: 1rem; }
@@ -450,5 +472,9 @@ label { display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.95
   .lista h2 { font-size: 1.1rem; }
   .item { grid-template-columns: 44px minmax(0, 1fr); gap: 0.75rem; }
   .item > .insignia { grid-column: 2; justify-self: start; }
+}
+
+@media (max-width: 520px) {
+  .acciones { grid-template-columns: 1fr; }
 }
 </style>
