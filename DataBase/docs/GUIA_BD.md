@@ -94,7 +94,8 @@ git branch -d feat/S1-T13-migracion-inicial
 ```properties
 spring.datasource.url=jdbc:postgresql://localhost:5432/campusmarket
 spring.datasource.username=campus
-spring.datasource.password=campus
+spring.datasource.password=
+# Define SPRING_DATASOURCE_PASSWORD en el entorno antes de iniciar.
 
 spring.jpa.hibernate.ddl-auto=validate
 spring.flyway.enabled=true
