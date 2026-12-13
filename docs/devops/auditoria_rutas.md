@@ -6,9 +6,11 @@ con credenciales. Al configurar la URL absoluta de Render terminada en /api, la 
 omitía Vercel y llegaba a Spring con un segmento adicional. No hay un segundo /api en los servicios.
 frontend/vercel.json (3) también contenía un dominio de ejemplo que afectaba al modo proxy.
 
+El dominio confirmado por Render es `campusmarket-orn6.onrender.com`. El proxy anterior usaba por error un cero al final del subdominio.
+
 ## Comparación antes del ajuste
 
-La primera columna representa peticiones directas a campusmarket-orn0.onrender.com con la variable reportada.
+La primera columna representa peticiones directas al dominio inicialmente reportado con la variable reportada.
 Tras el ajuste, la base directa pierde /api. Con VITE_API_URL=/api, el navegador usa la primera columna
 en Vercel y la reescritura envía la segunda a Render. En ambos casos coinciden método y ruta.
 Los parámetros de consulta se omiten. Las referencias Java son relativas a backend/src/main/java/com/campusmarket/demo/.
