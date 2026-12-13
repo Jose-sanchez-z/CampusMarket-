@@ -36,6 +36,15 @@ Otros comandos:
 
 Para valores personales crea un `.env.local` (no se sube a git).
 
+**Modo demo (S4-T08):** `npm run demo` carga además `.env.demo` (`VITE_API_URL=/api`, `VITE_PROXY_API=http://localhost:8080`).
+El navegador llama a `/api/...` en el mismo origen y Vite lo reenvía al backend, así la app funciona también desde un
+celular en la misma red (`http://<IP>:5173`) sin tocar CORS ni cookies. Guía completa en `docs/demo/README.md`.
+
+| Comando | Qué hace |
+|---|---|
+| `npm run demo` | Vite en modo demo, escuchando en la red local |
+| `npm run build:demo` / `npm run preview:demo` | Compila y sirve la versión de la demo con el mismo reenvío |
+
 **Modo simulado:** con `VITE_API_SIMULADA=true` no se llama a la API. Registro: responde `202` y, si el correo empieza por `duplicado` (por ejemplo `duplicado@gmail.com`), responde `409`. Verificación: el código `123456` activa la cuenta, `999999` simula demasiados intentos (`429`) y cualquier otro es incorrecto (`422`). Sirve para maquetar mientras el backend no está listo. La evidencia final de la tarea se toma con la API real.
 
 ## Estructura

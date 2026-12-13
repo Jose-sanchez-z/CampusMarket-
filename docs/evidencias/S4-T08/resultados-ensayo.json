@@ -1,0 +1,122 @@
+{
+  "fecha": "2026-12-13T19:11:35.372Z",
+  "modo": "ensayo",
+  "web": "http://localhost:5173",
+  "webLan": "http://192.0.2.2:5173",
+  "total": 16,
+  "pasan": 16,
+  "resultados": [
+    {
+      "id": "E-01",
+      "titulo": "Celular (IP de la red) · Luis inicia sesión por /api → 200 y cookie de sesión",
+      "resultado": "PASA",
+      "nota": "cookie CM_SESION en 192.0.2.2, HttpOnly, SameSite=Lax",
+      "ms": 1393
+    },
+    {
+      "id": "E-02",
+      "titulo": "Celular · catálogo con las fotos de los datos de demo",
+      "resultado": "PASA",
+      "nota": "4 fotos cargadas por /api/imagenes",
+      "ms": 1224
+    },
+    {
+      "id": "E-03",
+      "titulo": "Escritorio · registro de una cuenta nueva → 202",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1440
+    },
+    {
+      "id": "E-04",
+      "titulo": "Escritorio · verificación con el código que llegó al correo → 200",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1398
+    },
+    {
+      "id": "E-05",
+      "titulo": "Escritorio · login → cookie de sesión por /api y catálogo con su nombre",
+      "resultado": "PASA",
+      "nota": "cookie CM_SESION en localhost, HttpOnly, SameSite=Lax",
+      "ms": 831
+    },
+    {
+      "id": "E-06",
+      "titulo": "Escritorio · perfil: WhatsApp público → 201",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1222
+    },
+    {
+      "id": "E-07",
+      "titulo": "Escritorio · publicar con foto → 201 y aparece en el catálogo con su foto",
+      "resultado": "PASA",
+      "nota": "producto 9",
+      "ms": 1711
+    },
+    {
+      "id": "E-08",
+      "titulo": "Escritorio · panel del vendedor: 20 % de descuento → 200 (precio final 96.000)",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1325
+    },
+    {
+      "id": "E-09",
+      "titulo": "Celular · busca \"Sony\" y encuentra el producto con descuento",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1086
+    },
+    {
+      "id": "E-10",
+      "titulo": "Celular · detalle: precio con descuento, WhatsApp público y \"Estoy interesado\" → 201",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 804
+    },
+    {
+      "id": "E-11",
+      "titulo": "Escritorio · Marta ve a Luis en \"Interesados\" y confirma la venta → 201",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1725
+    },
+    {
+      "id": "E-12",
+      "titulo": "Celular · Luis califica la compra con 5 estrellas → 201",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1424
+    },
+    {
+      "id": "E-13",
+      "titulo": "Celular · cerrar sesión → 200 y las rutas privadas piden sesión",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 724
+    },
+    {
+      "id": "E-14",
+      "titulo": "Escritorio · ADMIN desactiva la Lámpara con motivo → 200 y sale del catálogo",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 2301
+    },
+    {
+      "id": "E-15",
+      "titulo": "Celular · Carlos inicia sesión y el catálogo ya no muestra la Lámpara desactivada",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 1885
+    },
+    {
+      "id": "E-16",
+      "titulo": "Celular · recuperar contraseña: llega el correo, se cambia la clave y entra con la nueva",
+      "resultado": "PASA",
+      "nota": "",
+      "ms": 3344
+    }
+  ]
+}
