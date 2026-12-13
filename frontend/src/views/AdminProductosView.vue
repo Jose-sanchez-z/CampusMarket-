@@ -12,9 +12,14 @@ import {
   cambiarEstadoProductoAdmin,
   obtenerMensajeErrorModeracion,
 } from '@/services/adminProductosService'
+import {
+  MAX_MOTIVO_MODERACION,
+  puedeReactivarModerado,
+  validarMotivoModeracion,
+} from '@/utils/moderacion'
 
 const TAMANO_PAGINA = 15
-const MAX_MOTIVO = 300
+const MAX_MOTIVO = MAX_MOTIVO_MODERACION
 
 const ESTADOS_FILTRO = [
   { valor: '', etiqueta: 'Todos' },
@@ -72,9 +77,7 @@ function correoVendedor(producto) {
   return producto?.vendedorCorreo || producto?.correoVendedor || producto?.correo || ''
 }
 
-function puedeReactivar(producto) {
-  return producto?.moderado === true && producto?.estado === 'INACTIVO'
-}
+const puedeReactivar = puedeReactivarModerado
 
 function etiquetaEstado(estado) {
   const mapa = {
@@ -171,8 +174,9 @@ function cerrarModal() {
 async function confirmarModeracion() {
   if (!productoSeleccionado.value || enviandoAccion.value) return
 
-  if (motivoExcedido.value) {
-    errorModal.value = `El motivo no puede superar los ${MAX_MOTIVO} caracteres.`
+  const errorMotivo = validarMotivoModeracion(motivo.value)
+  if (errorMotivo) {
+    errorModal.value = errorMotivo
     return
   }
 
@@ -309,21 +313,21 @@ onBeforeUnmount(() => {
       <p class="estado-caja__texto">No hay publicaciones con estos filtros</p>
     </div>
 
-    <!-- Tabla de publicaciones -->
+    <!-- Tabla de publicaciones (en móvil se muestra como tarjetas sin desborde horizontal) -->
     <div v-else class="tabla-contenedor">
-      <table class="tabla">
-        <thead>
-          <tr>
-            <th>Publicación</th>
-            <th>Vendedor</th>
-            <th>Precio final</th>
-            <th>Estado</th>
-            <th class="tabla__col-acciones">Acciones</th>
+      <table class="tabla" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader">Publicación</th>
+            <th role="columnheader">Vendedor</th>
+            <th role="columnheader">Precio final</th>
+            <th role="columnheader">Estado</th>
+            <th role="columnheader" class="tabla__col-acciones">Acciones</th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="producto in productos" :key="producto.id">
-            <td>
+        <tbody role="rowgroup">
+          <tr v-for="producto in productos" :key="producto.id" role="row">
+            <td role="cell" class="tabla__col-producto">
               <div class="celda-producto">
                 <div class="miniatura">
                   <img
@@ -345,7 +349,7 @@ onBeforeUnmount(() => {
               </div>
             </td>
 
-            <td>
+            <td role="cell" data-label="Vendedor">
               <div class="celda-vendedor">
                 <span class="celda-vendedor__nombre">{{ producto.vendedorNombre || 'Sin nombre' }}</span>
                 <span v-if="correoVendedor(producto)" class="celda-vendedor__correo">
@@ -354,7 +358,7 @@ onBeforeUnmount(() => {
               </div>
             </td>
 
-            <td>
+            <td role="cell" data-label="Precio final">
               <div class="celda-precio">
                 <strong>{{ formatearPrecio(producto.precioFinal ?? producto.precio) }}</strong>
                 <span
@@ -366,7 +370,7 @@ onBeforeUnmount(() => {
               </div>
             </td>
 
-            <td>
+            <td role="cell" data-label="Estado">
               <div class="celda-estado">
                 <span class="insignia" :class="claseInsigniaEstado(producto.estado)">
                   {{ etiquetaEstado(producto.estado) }}
@@ -377,7 +381,7 @@ onBeforeUnmount(() => {
               </div>
             </td>
 
-            <td class="tabla__col-acciones">
+            <td role="cell" class="tabla__col-acciones">
               <div class="acciones-fila">
                 <BaseButton
                   v-if="producto.estado === 'DISPONIBLE'"
@@ -550,9 +554,10 @@ onBeforeUnmount(() => {
 
 .moderacion__titulo {
   margin: 0;
-  font-size: var(--cm-headline-lg);
+  font-size: clamp(1.45rem, 4vw, var(--cm-headline-lg));
   line-height: 1.2;
   color: var(--cm-texto);
+  overflow-wrap: anywhere;
 }
 
 .moderacion__subtitulo {
@@ -591,13 +596,17 @@ onBeforeUnmount(() => {
 }
 
 .filtros__busqueda {
-  flex: 1 1 280px;
+  flex: 1 1 260px;
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: var(--cm-esp-xs);
 }
 
 .filtros__estados {
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: var(--cm-esp-xs);
@@ -715,7 +724,7 @@ onBeforeUnmount(() => {
 .tabla {
   width: 100%;
   border-collapse: collapse;
-  min-width: 720px;
+  min-width: 0;
 }
 
 .tabla th,
@@ -789,28 +798,33 @@ onBeforeUnmount(() => {
   color: var(--cm-texto);
   font-size: var(--cm-body-md);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .celda-producto__meta {
   color: var(--cm-texto-suave);
   font-size: var(--cm-body-sm);
+  overflow-wrap: anywhere;
 }
 
 .celda-vendedor {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .celda-vendedor__nombre {
   color: var(--cm-texto);
   font-size: var(--cm-body-md);
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .celda-vendedor__correo {
   color: var(--cm-texto-suave);
   font-size: var(--cm-body-sm);
+  overflow-wrap: anywhere;
 }
 
 .celda-precio {
@@ -882,7 +896,8 @@ onBeforeUnmount(() => {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: var(--cm-esp-md);
+  flex-wrap: wrap;
+  gap: var(--cm-esp-sm) var(--cm-esp-md);
 }
 
 .paginador__info {
@@ -906,6 +921,8 @@ onBeforeUnmount(() => {
 .modal-caja {
   width: 100%;
   max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
   background: var(--cm-superficie);
   border-radius: var(--cm-radio-lg);
   box-shadow: var(--cm-sombra);
@@ -1015,7 +1032,110 @@ onBeforeUnmount(() => {
 .modal-caja__acciones {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: var(--cm-esp-sm);
   margin-top: var(--cm-esp-xs);
+}
+
+/* Tablet (768 px): tabla compacta sin desborde horizontal */
+@media (max-width: 960px) {
+  .tabla th,
+  .tabla td {
+    padding: 0.75rem 0.65rem;
+  }
+}
+
+/* Celular (360 px - 720 px): tarjetas apiladas con acciones visibles sin scroll horizontal */
+@media (max-width: 720px) {
+  .filtros {
+    padding: 0.85rem;
+  }
+
+  .tabla-contenedor {
+    overflow-x: visible;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .tabla,
+  .tabla tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+  }
+
+  .tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .tabla tbody tr {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 1rem;
+    background: var(--cm-superficie);
+    border: 1px solid var(--cm-borde);
+    border-radius: var(--cm-radio-lg);
+    box-shadow: 0 2px 8px rgba(40, 43, 81, 0.05);
+  }
+
+  .tabla tbody tr:hover {
+    background: var(--cm-superficie);
+  }
+
+  .tabla td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0;
+    border-bottom: 0;
+    width: 100%;
+  }
+
+  .tabla td[data-label]::before {
+    content: attr(data-label);
+    font-size: var(--cm-label-sm);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--cm-texto-suave);
+    flex-shrink: 0;
+  }
+
+  .tabla td.tabla__col-producto {
+    display: block;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--cm-borde);
+  }
+
+  .celda-vendedor,
+  .celda-precio,
+  .celda-estado {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .tabla__col-acciones {
+    padding-top: 0.4rem !important;
+    border-top: 1px solid var(--cm-borde);
+    justify-content: flex-end;
+  }
+
+  .acciones-fila {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .modal-caja {
+    padding: var(--cm-esp-md);
+  }
 }
 </style>

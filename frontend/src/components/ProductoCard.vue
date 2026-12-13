@@ -11,6 +11,11 @@ defineEmits(['ver'])
 const fotoRota = ref(false)
 watch(() => props.producto.imagen, () => { fotoRota.value = false })
 
+function alFallarImagen() {
+  if (fotoRota.value) return
+  fotoRota.value = true
+}
+
 const formato = (n) =>
   '$' + new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0, useGrouping: 'always' }).format(n)
 const precioFinal = computed(() => formato(props.producto.precio))
@@ -20,7 +25,21 @@ const precioBase = computed(() => formato(props.producto.precioBase))
 <template>
   <article class="tarjeta" @click="$emit('ver', producto)">
     <div class="foto">
-      <img v-if="producto.imagen && !fotoRota" :src="producto.imagen" :alt="producto.titulo" loading="lazy" @error="fotoRota = true" />
+      <img
+        v-if="producto.imagen && !fotoRota"
+        :src="producto.imagen"
+        :alt="producto.titulo"
+        loading="lazy"
+        decoding="async"
+        @error="alFallarImagen"
+      />
+      <div v-else class="foto-placeholder" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <circle cx="9" cy="9" r="2" />
+          <path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21" />
+        </svg>
+      </div>
       <span v-if="producto.descuento" class="dcto">-{{ producto.descuento }}%<span class="solo-pc"> DCTO</span></span>
     </div>
 
@@ -47,17 +66,21 @@ const precioBase = computed(() => formato(props.producto.precioBase))
 
 <style scoped>
 .tarjeta {
-  display: flex; flex-direction: column; overflow: hidden; cursor: pointer;
+  display: flex; flex-direction: column; overflow: hidden; cursor: pointer; min-width: 0;
   background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px;
 }
 .foto { position: relative; height: 224px; background: var(--suave); }
-.foto img { width: 100%; height: 100%; object-fit: cover; }
+.foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.foto-placeholder {
+  width: 100%; height: 100%; display: grid; place-items: center;
+  color: var(--texto-suave); opacity: 0.55;
+}
 .dcto {
   position: absolute; top: 12px; left: 12px; padding: 0.15rem 0.5rem; border-radius: 6px;
   background: #fff; border: 1px solid #f97316; color: #c2410c; font-size: 0.75rem; font-weight: 700;
 }
-.cuerpo { flex: 1; display: flex; flex-direction: column; gap: 0.35rem; padding: 1rem; }
-.categoria { margin: 0; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--primario); }
+.cuerpo { flex: 1; display: flex; flex-direction: column; gap: 0.35rem; padding: 1rem; min-width: 0; }
+.categoria { margin: 0; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--primario); overflow-wrap: anywhere; }
 h3 { margin: 0; font-size: 1.15rem; line-height: 1.25; }
 .detalle {
   margin: 0; font-size: 0.85rem; color: var(--texto-suave);
@@ -65,14 +88,14 @@ h3 { margin: 0; font-size: 1.15rem; line-height: 1.25; }
 }
 .pie {
   margin-top: auto; padding-top: 0.75rem; border-top: 1px solid var(--borde);
-  display: flex; justify-content: space-between; align-items: flex-end; gap: 0.5rem;
+  display: flex; justify-content: space-between; align-items: flex-end; gap: 0.5rem; min-width: 0;
 }
-.precios { display: flex; flex-direction: column; }
+.precios { display: flex; flex-direction: column; min-width: 0; }
 .tachado { font-size: 0.75rem; color: var(--texto-suave); text-decoration: line-through; }
-.final { font-size: 1.4rem; font-weight: 700; color: var(--primario); }
+.final { font-size: 1.4rem; font-weight: 700; color: var(--primario); overflow-wrap: anywhere; }
 .moneda { font-size: 0.8rem; font-weight: 500; color: var(--texto-suave); }
 .ver {
-  display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0 0.9rem;
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0 0.9rem;
   border: 0; border-radius: 8px; background: var(--suave); color: var(--texto);
   font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
 }
@@ -87,7 +110,7 @@ h3, .detalle { overflow-wrap: anywhere; }
   .detalle, .ver { display: none; }
   .pie { border-top: 0; padding-top: 0.25rem; }
   .precios { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0.35rem; }
-  .final { font-size: 1.3rem; }
+  .final { font-size: clamp(1.05rem, 4.5vw, 1.3rem); }
   .moneda { font-size: inherit; font-weight: 700; color: inherit; }
   .tachado { order: 2; }
 }

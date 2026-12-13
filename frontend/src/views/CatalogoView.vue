@@ -14,6 +14,7 @@ const route = useRoute()
 const router = useRouter()
 
 const estado = ref('cargando') // 'cargando' | 'listo' | 'vacio' | 'error'
+const rangoInvalido = ref('')
 const productos = ref([])
 const resumen = reactive({ pagina: 1, totalPaginas: 1, totalElementos: 0, tamano: 12 })
 const categorias = ref([])
@@ -59,6 +60,7 @@ async function cargarCategorias() {
 async function cargar() {
   const numeroPeticion = ++peticionActual
   estado.value = 'cargando'
+  rangoInvalido.value = ''
   try {
     const r = await listarProductos({ ...filtros.value, pagina: pagina.value })
     if (numeroPeticion !== peticionActual) return // ya hay una petición más nueva
@@ -80,6 +82,7 @@ async function cargar() {
     // 422 = filtros inválidos (por ejemplo, mínimo mayor que máximo): no hay productos
     if (e.status === 422) {
       productos.value = []
+      rangoInvalido.value = e.datos?.mensaje || 'El precio mínimo no puede superar el precio máximo.'
       estado.value = 'vacio'
     } else {
       estado.value = 'error'
@@ -181,7 +184,7 @@ onMounted(() => {
         </svg>
       </div>
       <h2>No encontramos productos</h2>
-      <p>No hay productos que coincidan con tu búsqueda. Intenta cambiar los filtros o utilizar otras palabras.</p>
+      <p>{{ rangoInvalido || 'No hay productos que coincidan con tu búsqueda. Intenta cambiar los filtros o utilizar otras palabras.' }}</p>
       <div class="acciones">
         <button type="button" class="boton" @click="limpiar">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.013 3H2l8 9.46V19l4 2v-8.54l.9-1.055" /><path d="m22 3-5 5" /><path d="m17 3 5 5" /></svg>
@@ -205,7 +208,7 @@ onMounted(() => {
         </span>
       </div>
       <h2>No encontramos productos que coincidan con tu búsqueda</h2>
-      <p>Intenta ajustar los filtros aplicados o usa palabras más generales para descubrir lo que otros estudiantes están vendiendo.</p>
+      <p>{{ rangoInvalido || 'Intenta ajustar los filtros aplicados o usa palabras más generales para descubrir lo que otros estudiantes están vendiendo.' }}</p>
       <button type="button" class="boton ancho" @click="limpiar">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></svg>
         Limpiar filtros
@@ -247,7 +250,7 @@ h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2rem); }
 .aviso-ruta { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 1rem; padding: 0.85rem 1rem; border: 1px solid #16a34a; border-radius: 10px; background: #dcfce7; color: #166534; font-size: 0.9rem; }
 .aviso-ruta--error { border-color: #dc2626; background: #fee2e2; color: #991b1b; }
 .aviso-ruta svg { flex: none; }
-.aviso-ruta span { flex: 1; }
+.aviso-ruta span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .aviso-ruta__cerrar { flex: none; border: 0; background: transparent; color: inherit; font-size: 1.25rem; line-height: 1; cursor: pointer; padding: 0 0.25rem; }
 
 .conteo { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 1rem; font-size: 1.15rem; font-weight: 700; }

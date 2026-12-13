@@ -186,16 +186,16 @@ defineExpose({ enfocar: () => entrada.value?.focus() })
 .campo { display: block; min-width: 0; }
 .etiqueta { display: block; margin-bottom: 0.35rem; font-size: 0.8rem; color: var(--texto-suave); }
 .etiqueta-cel { display: none; }
-.caja { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; padding: 0 0.8rem; border-radius: 10px; background: var(--suave); color: var(--texto-suave); }
+.caja { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; min-width: 0; padding: 0 0.8rem; border-radius: 10px; background: var(--suave); color: var(--texto-suave); }
 .caja input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; color: var(--texto); }
-.borrar { display: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #fff; color: var(--texto); font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.borrar { display: none; flex-shrink: 0; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #fff; color: var(--texto); font-size: 1.1rem; line-height: 1; cursor: pointer; }
 select {
   width: 100%; min-height: 44px; padding: 0 0.8rem; border: 1px solid var(--borde); border-radius: 10px;
   background: #fff; color: var(--texto); font: inherit;
 }
-.par { display: flex; align-items: center; gap: 0.5rem; }
+.par { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
 .precio { flex: 1; min-width: 0; }
-.entrada-precio { display: flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0 0.7rem; border: 1px solid var(--borde); border-radius: 10px; background: #fff; }
+.entrada-precio { display: flex; align-items: center; gap: 0.35rem; min-height: 44px; min-width: 0; padding: 0 0.7rem; border: 1px solid var(--borde); border-radius: 10px; background: #fff; }
 .signo { color: var(--texto-suave); }
 .entrada-precio input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; color: var(--texto); }
 .guion { color: var(--texto-suave); }
@@ -225,20 +225,30 @@ select {
   }
 }
 
+/* Tablet angosta (768 px): categoría y precios en la segunda fila, acciones abajo sin apretar entradas */
+@media (max-width: 820px) {
+  .fila {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    grid-template-areas: 'busqueda busqueda' 'categoria precios' 'limpiar aplicar';
+  }
+  .boton-limpiar { justify-self: start; }
+  .boton-aplicar { justify-self: end; }
+}
+
 /* Celular */
 @media (max-width: 600px) {
   .solo-pc { display: none; }
   .solo-cel { display: inline; }
   .filtros { padding: 0.75rem; background: #eef0ff; border: 0; border-radius: 16px; }
-  .fila { grid-template-columns: 1fr auto; grid-template-areas: 'busqueda busqueda' 'chips chips' 'precios limpiar'; gap: 0.75rem; }
+  .fila { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'busqueda busqueda' 'chips chips' 'precios limpiar'; gap: 0.75rem; }
   .etiqueta, .categoria-pc, .boton-aplicar { display: none; }
   .etiqueta-cel { display: block; margin-bottom: 0.25rem; font-size: 0.75rem; font-weight: 700; color: var(--texto); }
   .caja { background: #fff; }
   .borrar { display: inline-flex; align-items: center; justify-content: center; }
-  .chips-categoria { display: flex; gap: 0.5rem; overflow-x: auto; }
+  .chips-categoria { display: flex; gap: 0.5rem; min-width: 0; max-width: 100%; overflow-x: auto; padding-bottom: 2px; }
   .chip { flex: none; min-height: 36px; padding: 0 0.9rem; border: 0; border-radius: 999px; background: #fff; color: var(--texto); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
   .chip.activo { background: var(--primario); color: #fff; }
-  .boton-limpiar { border: 0; background: #e4e6f5; padding: 0 0.75rem; font-size: 0.85rem; }
+  .boton-limpiar { justify-self: stretch; border: 0; background: #e4e6f5; padding: 0 0.75rem; font-size: 0.85rem; }
 
   .activos { display: none; }
   /* Sin resultados: solo búsqueda y filtros activos, como en el mockup */

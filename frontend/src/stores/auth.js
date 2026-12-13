@@ -12,17 +12,20 @@ const estado = reactive({
 const estaAutenticado = computed(() => !!estado.usuario)
 const estaPendiente = computed(() => !estado.usuario && !!estado.correoPendiente)
 const usuario = computed(() => estado.usuario)
+const esAdmin = computed(() => String(estado.usuario?.rol || '').trim().toUpperCase() === 'ADMIN')
 
 // Al cargar o recargar la página: ¿hay sesión? Se consulta una sola vez.
 let consulta = null
-function restaurarSesion() {
+function restaurarSesion(forzar = false) {
+  if (forzar) consulta = null
   if (!consulta) {
     consulta = consultarSesion()
       .then(({ datos }) => {
         estado.usuario = datos
       })
-      .catch(() => {
+      .catch((err) => {
         estado.usuario = null // 401 = sin sesión (o sin conexión con el servidor)
+        if (err?.status === 0) consulta = null
       })
   }
   return consulta
@@ -32,6 +35,7 @@ async function iniciarSesion({ correo, password }) {
   const { datos } = await iniciarSesionApi({ correo, password })
   estado.usuario = { correo, ...datos }
   estado.correoPendiente = null
+  consulta = Promise.resolve()
   return datos
 }
 
@@ -43,6 +47,7 @@ async function cerrarSesion() {
   }
   estado.usuario = null
   estado.correoPendiente = null
+  consulta = null
 }
 
 // S2-T04: tras editar el perfil, el nombre en memoria se actualiza sin volver a consultar /auth/yo.
@@ -59,6 +64,7 @@ export function useAuth() {
     estaAutenticado,
     estaPendiente,
     usuario,
+    esAdmin,
     restaurarSesion,
     iniciarSesion,
     cerrarSesion,

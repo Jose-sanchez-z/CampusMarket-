@@ -45,6 +45,10 @@ async function loginSimulado({ correo, password }) {
   if (correo.startsWith('pendiente')) {
     throw new ApiError(403, { mensaje: 'Cuenta pendiente de verificación' })
   }
+  if (correo.startsWith('admin') && password === 'Admin123*') {
+    usuarioSimulado = { id: 99, nombre: 'Admin Campus', correo, rol: 'ADMIN' }
+    return { status: 200, datos: { id: 99, nombre: 'Admin Campus', rol: 'ADMIN' } }
+  }
   if (correo.startsWith('activa') && password === 'Clave123!') {
     usuarioSimulado = { id: 1, nombre: 'Ana Activa', correo, rol: 'ESTUDIANTE' }
     return { status: 200, datos: { id: 1, nombre: 'Ana Activa', rol: 'ESTUDIANTE' } }

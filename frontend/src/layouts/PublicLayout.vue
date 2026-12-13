@@ -10,7 +10,7 @@ import logo from '@/assets/img/logo-claro.png'
 
 const route = useRoute()
 const router = useRouter()
-const { usuario, estaAutenticado, cerrarSesion } = useAuth()
+const { usuario, estaAutenticado, esAdmin, cerrarSesion } = useAuth()
 const menuAbierto = ref(false) // menú de navegación en celular
 const menuUsuario = ref(false) // menú del avatar
 
@@ -18,7 +18,7 @@ const enlaces = computed(() =>
   [
     { texto: 'Catálogo', nombre: 'catalogo' },
     { texto: 'Categorías', nombre: 'categorias' },
-    ...(usuario.value?.rol === 'ADMIN' ? [{ texto: 'Moderación', nombre: 'admin-productos' }] : []),
+    ...(esAdmin.value ? [{ texto: 'Moderación', nombre: 'admin-productos' }] : []),
     { texto: 'Publicar', nombre: 'nuevo-producto' }, // S4-T04: la ruta se llama 'nuevo-producto' (antes el enlace quedaba en "#")
     { texto: 'Panel Vendedor', nombre: 'panel-vendedor' }, // S3-T04
     { texto: 'Mi Perfil', nombre: 'perfil' },
@@ -130,17 +130,17 @@ async function salir() {
 
 /* Cabecera con sesión: logo a la izquierda, enlaces al centro, usuario a la derecha */
 .cabecera {
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 1rem;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 1rem;
   padding: 0.75rem 2rem; background: var(--superficie); box-shadow: 0 1px 6px rgba(27, 27, 58, 0.08);
 }
-.marca { grid-column: 1; grid-row: 1; justify-self: start; display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1.1rem; color: var(--texto); text-decoration: none; }
-.navegacion { grid-column: 2; grid-row: 1; display: flex; gap: 0.5rem; }
-.enlace { padding: 0.55rem 1rem; border-radius: 8px; color: var(--texto-suave); font-weight: 600; text-decoration: none; }
+.marca { grid-column: 1; grid-row: 1; justify-self: start; display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1.1rem; color: var(--texto); text-decoration: none; white-space: nowrap; }
+.navegacion { grid-column: 2; grid-row: 1; justify-self: center; display: flex; gap: 0.35rem; }
+.enlace { padding: 0.55rem 0.85rem; border-radius: 8px; color: var(--texto-suave); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .enlace.activo { background: var(--vivo); color: #fff; }
-.usuario { grid-column: 3; grid-row: 1; justify-self: end; position: relative; display: flex; align-items: center; gap: 0.75rem; }
-.datos { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
-.datos strong { font-size: 0.95rem; }
-.datos span { font-size: 0.75rem; color: var(--texto-suave); }
+.usuario { grid-column: 3; grid-row: 1; justify-self: end; position: relative; display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.datos { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; min-width: 0; max-width: 190px; }
+.datos strong { font-size: 0.95rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.datos span { font-size: 0.75rem; color: var(--texto-suave); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .avatar { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 12px; background: var(--vivo); color: #fff; cursor: pointer; }
 .menu-usuario { position: absolute; right: 0; top: 52px; z-index: 5; min-width: 160px; padding: 0.35rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: 10px; box-shadow: 0 8px 24px rgba(27, 27, 58, 0.15); }
 .menu-usuario button { width: 100%; min-height: 40px; border: 0; border-radius: 8px; background: transparent; color: var(--texto); font: inherit; text-align: left; padding: 0 0.75rem; cursor: pointer; }
@@ -160,21 +160,21 @@ async function salir() {
 .enlace-perfil.activo { background: var(--cm-primario); color: var(--cm-sobre-primario); }
 .insignia { font-size: 0.75rem; padding: 0.3rem 0.6rem; border-radius: 6px; background: var(--suave); color: var(--texto-suave); }
 
-.contenido { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 2rem; }
+.contenido { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 2rem; min-width: 0; }
 
 /* Pie de página */
 .pie { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 2rem; background: #f1f1fb; }
-.pie-marca { display: flex; align-items: center; gap: 0.6rem; max-width: 460px; }
+.pie-marca { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; max-width: 100%; }
 .pie-marca span { font-size: 0.8rem; color: var(--texto-suave); }
 .pie p { margin: 0; font-size: 0.8rem; color: var(--texto-suave); }
 
-/* Celular: los enlaces pasan al menú ☰ */
-@media (max-width: 900px) {
+/* Tablet y celular: los enlaces pasan al menú ☰ para evitar colisiones */
+@media (max-width: 1080px) {
   .cabecera { grid-template-columns: 1fr auto auto; padding: 0.75rem 1rem; }
   .usuario { grid-column: 2; }
   .datos { display: none; }
   .hamburguesa { display: inline-flex; align-items: center; justify-content: center; grid-column: 3; grid-row: 1; margin-left: 0.5rem; }
-  .navegacion { display: none; grid-column: 1 / -1; grid-row: 2; flex-direction: column; padding-top: 0.75rem; }
+  .navegacion { display: none; grid-column: 1 / -1; grid-row: 2; justify-self: stretch; flex-direction: column; padding-top: 0.75rem; }
   .navegacion.abierto { display: flex; }
   .navegacion-visitante, .insignia { display: none; }
   .contenido { padding: 1.5rem 1rem; }
