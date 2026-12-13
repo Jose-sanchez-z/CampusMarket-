@@ -6,8 +6,11 @@
   "description": "Frontend de CampusMarket (Vue 3 + Vite). Sprint 1: identidad y acceso.",
   "scripts": {
     "dev": "vite",
+    "demo": "vite --mode demo --host",
     "build": "vite build",
+    "build:demo": "vite build --mode demo",
     "preview": "vite preview",
+    "preview:demo": "vite preview --mode demo --host",
     "test": "node --test"
   },
   "dependencies": {

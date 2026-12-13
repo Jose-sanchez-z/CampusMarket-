@@ -1,0 +1,17 @@
+{
+  "fecha": "2026-12-13T19:06:54.512Z",
+  "modo": "antes",
+  "web": "http://localhost:5173",
+  "webLan": "http://192.0.2.2:5173",
+  "total": 1,
+  "pasan": 1,
+  "resultados": [
+    {
+      "id": "A-01",
+      "titulo": "Sin reenvío: el celular (origen con IP) no puede iniciar sesión",
+      "resultado": "PASA",
+      "nota": "POST /auth/login → 0 (sin respuesta: net::ERR_FAILED)",
+      "ms": 2088
+    }
+  ]
+}
