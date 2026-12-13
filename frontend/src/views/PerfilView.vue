@@ -7,7 +7,8 @@
 // - "Vista pública" (CA-05-01 / CA-05-02): solo muestra los contactos públicos; los privados
 //   nunca aparecen ni ocupan espacio ahí. El correo de la cuenta tampoco se muestra.
 // Estados del mockup: cargando, error de formato, éxito y vacío (sin contactos).
-import { listarCompras } from '@/services/productosApi'
+import { listarCompras } from '@/services/productosService'
+import { formatearCOP } from '@/utils/descuentos'
 import { ref, reactive, computed, nextTick, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { BaseAlert, BaseButton, BaseInput, FormField } from '@/components/ui'
@@ -283,20 +284,33 @@ onMounted(cargarCompras)
         <BaseAlert v-if="aviso.texto" :tipo="aviso.tipo">{{ aviso.texto }}</BaseAlert>
 
         <section class="tarjeta compras" aria-labelledby="titulo-compras">
-          <h2 id="titulo-compras">Mis compras</h2>
+          <h2 id="titulo-compras">Mis Compras</h2>
           <div v-if="errorCompras" role="alert">
             <p>No pudimos cargar tus compras.</p>
             <BaseButton size="sm" @click="cargarCompras">Reintentar</BaseButton>
           </div>
           <p v-else-if="!compras" role="status">Cargando compras…</p>
           <p v-else-if="!compras.length" class="ayuda">Aquí aparecerán las compras que confirme el vendedor.</p>
-          <template v-else>
-            <RouterLink v-for="compra in compras" :key="compra.productoId"
-              :to="{ name: 'detalle-producto', params: { id: compra.productoId } }">
-              <strong>{{ compra.titulo }}</strong>
-              <span>{{ compra.calificada ? 'Ver calificación' : 'Calificar al vendedor' }} →</span>
-            </RouterLink>
-          </template>
+          <ul v-else class="historial">
+            <li v-for="compra in compras" :key="compra.id">
+              <RouterLink class="compra" :to="{ name: 'detalle-producto', params: { id: compra.productoId } }">
+                <img v-if="compra.imagenUrl" :src="compra.imagenUrl" alt="" loading="lazy" @error="compra.imagenUrl = null" />
+                <span v-else class="sin-foto">Sin imagen</span>
+                <span class="resumen-compra">
+                  <strong>{{ compra.tituloProducto }}</strong>
+                  <span>{{ formatearCOP(compra.precio) }}</span>
+                  <span class="vendedor-compra">Vendedor: {{ compra.vendedorNombre }}</span>
+                </span>
+              </RouterLink>
+              <BaseButton v-if="compra.calificada === false" size="sm"
+                :to="{ name: 'detalle-producto', params: { id: compra.productoId }, hash: '#calificar' }">
+                Calificar vendedor
+              </BaseButton>
+              <span v-else class="valoracion" role="img" :aria-label="compra.estrellas + ' de 5 estrellas'">
+                {{ '★'.repeat(compra.estrellas) }}{{ '☆'.repeat(5 - compra.estrellas) }}
+              </span>
+            </li>
+          </ul>
         </section>
 
         <!-- Canales de contacto -->
@@ -443,12 +457,18 @@ h2, h3, p { margin: 0; }
 .ayuda { font-size: var(--cm-body-sm); line-height: 16px; color: var(--cm-texto-suave); }
 
 .compras { display: grid; gap: 1rem; }
-.compras a {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;
-  padding-top: 1rem; border-top: 1px solid var(--cm-borde); overflow-wrap: anywhere;
+.historial { margin: 0; padding: 0; list-style: none; }
+.historial li {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 1rem;
+  padding: 1rem 0; border-top: 1px solid var(--cm-borde);
 }
-.compras strong { color: var(--cm-texto); }
-.compras span { font-size: 0.9rem; font-weight: 600; }
+.compra { flex: 1 1 16rem; display: flex; align-items: center; gap: 1rem; min-width: 0; }
+.compra img, .sin-foto { width: 72px; height: 72px; flex: none; border-radius: 8px; object-fit: cover; }
+.sin-foto { display: grid; place-items: center; background: #eef0fb; color: #484c60; font-size: 0.8rem; }
+.resumen-compra { display: grid; gap: 0.25rem; overflow-wrap: anywhere; }
+.resumen-compra strong { color: var(--cm-texto); }
+.vendedor-compra { color: var(--cm-texto-suave); font-size: 0.9rem; }
+.valoracion { color: #986000; font-size: 1.25rem; }
 
 /* ---------------- Cabecera del perfil ---------------- */
 .cabecera-perfil { display: flex; align-items: center; gap: var(--cm-esp-md); position: relative; overflow: hidden; }

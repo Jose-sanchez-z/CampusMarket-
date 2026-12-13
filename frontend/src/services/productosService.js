@@ -63,6 +63,11 @@ function aProducto(p) {
   }
 }
 
+export async function listarCompras() {
+  const { datos } = await peticion('/ventas/mis-compras')
+  return datos.map(compra => ({ ...compra, imagenUrl: urlImagen(compra.imagenUrl) }))
+}
+
 // Si la imagen llega como ruta relativa, se completa con la dirección del backend
 function urlImagen(ruta) {
   if (!ruta) return null
