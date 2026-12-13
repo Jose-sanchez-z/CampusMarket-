@@ -81,7 +81,14 @@ def ejecutar(browser):
     venta = enviar_ui(vendedor, "Confirmar venta", "POST", ruta + "/venta", 201)
     expect(vendedor.get_by_text("Producto vendido", exact=True).first).to_be_visible()
     captura(vendedor, "CP-13")
-    comprador.reload()
+    comprador.goto(WEB + "/catalogo")
+    comprador.get_by_role("link", name="Mi Perfil").click()
+    compra = comprador.locator(".historial li").filter(has_text=titulo)
+    expect(compra).to_contain_text("$40.000 COP")
+    expect(compra).to_contain_text("Ana Activa Uno")
+    compra.get_by_role("link", name="Calificar vendedor").click()
+    comprador.wait_for_url(WEB + ruta + "#calificar")
+    expect(comprador.locator("#calificar")).to_be_focused()
     comprador.locator('label[for="cal-estrella-5"]').click()
     comprador.locator("textarea").fill("Entrega puntual y producto en buen estado.")
     calificacion = f"/ventas/{venta['ventaId']}/calificacion"
@@ -89,6 +96,11 @@ def ejecutar(browser):
     assert respuesta["estrellas"] == 5
     expect(comprador.get_by_text("Gracias por tu calificación")).to_be_visible()
     captura(comprador, "CP-14")
+    comprador.goto(WEB + "/perfil")
+    expect(compra.get_by_role("img", name="5 de 5 estrellas")).to_be_visible()
+    compra.get_by_role("link", name=titulo).click()
+    expect(comprador.get_by_text("Ya calificaste esta compra")).to_be_visible()
+    expect(comprador.locator("#cal-estrella-5")).to_have_count(0)
     print("Compraventa OK", pid, venta["ventaId"], flush=True)
 
     segundo = publicar(vendedor, titulo + " moderación")

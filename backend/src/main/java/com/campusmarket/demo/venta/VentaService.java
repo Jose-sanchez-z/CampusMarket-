@@ -4,18 +4,38 @@ import com.campusmarket.demo.catalogo.CatalogoException.RecursoNoEncontrado;
 import com.campusmarket.demo.interes.InteresRepository;
 import com.campusmarket.demo.producto.Producto;
 import com.campusmarket.demo.producto.ProductoRepository;
+import com.campusmarket.demo.producto.ProductoService;
 import com.campusmarket.demo.sesion.Usuario;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
+import java.math.BigDecimal;
 
 /** HU-13: cerrar una venta de forma atómica. O se hace todo, o no se hace nada. */
 @Service
 public class VentaService {
 
     public record VentaCreada(Long ventaId, Long productoId, Long compradorId, Long vendedorId, Instant fecha) {}
+
+    public record CompraDto(Long id, Long productoId, String tituloProducto, BigDecimal precio,
+                            String imagenUrl, String vendedorNombre, Instant fechaVenta,
+                            boolean calificada, Short estrellas) {}
+
+    @Transactional(readOnly = true)
+    public List<CompraDto> misCompras(Usuario comprador) {
+        return ventas.historialComprador(comprador.getId()).stream().map(compra -> {
+            Short descuento = compra.getPorcentaje();
+            BigDecimal precio = ProductoService.calcularPrecioFinal(compra.getPrecioBase(),
+                    descuento == null ? null : descuento.intValue());
+            String imagen = compra.getArchivo() == null ? null : "/imagenes/" + compra.getArchivo();
+            return new CompraDto(compra.getId(), compra.getProductoId(), compra.getTituloProducto(),
+                    precio, imagen, compra.getVendedorNombre(), compra.getFechaVenta(),
+                    compra.getEstrellas() != null, compra.getEstrellas());
+        }).toList();
+    }
 
     private final ProductoRepository productos;
     private final InteresRepository intereses;

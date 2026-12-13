@@ -7,7 +7,7 @@
 // - Variantes: disponible, vendido (publicación cerrada, sin contacto), vista del propietario
 //   y producto no encontrado (404). Además: estado de carga y error de conexión.
 // - El botón "Estoy interesado" y la lista de interesados del mockup son de S3-T07 (E06).
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useAuth } from '@/stores/auth'
 import { obtenerDetalleProducto } from '@/services/productosService'
@@ -75,6 +75,10 @@ async function cargar() {
   try {
     producto.value = await obtenerDetalleProducto(route.params.id)
     estado.value = 'listo'
+    if (route.hash === '#calificar') {
+      await nextTick()
+      document.getElementById('calificar')?.focus()
+    }
     document.title = `${producto.value.titulo} · CampusMarket`
   } catch (e) {
     producto.value = null
@@ -267,6 +271,7 @@ function volver() {
 
             <!-- S3-T08 · HU-14: calificación del comprador (slot calificacion). El dueño no califica; la API también lo rechaza (403) -->
             <FormularioCalificacion
+              id="calificar" tabindex="-1"
               v-if="producto.miVenta && !producto.esPropietario"
               :mi-venta="producto.miVenta"
               :estado="producto.estado"
