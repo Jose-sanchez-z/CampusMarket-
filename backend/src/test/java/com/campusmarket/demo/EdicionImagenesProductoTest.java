@@ -23,6 +23,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -64,6 +65,7 @@ class EdicionImagenesProductoTest {
         categorias.deleteAll();
         sesiones.deleteAll();
         usuarios.deleteAll();
+        usuarios.flush();
 
         vendedor = crearUsuario("dueno@uni.edu", "Carlos Vendedor");
         otroUsuario = crearUsuario("intruso@uni.edu", "Pedro Intruso");
@@ -147,6 +149,7 @@ class EdicionImagenesProductoTest {
     }
 
     @Test
+    @Transactional
     void transicionesDeEstadoPermitidasYBloqueadas() throws Exception {
         Cookie cookieDueno = login(vendedor.getCorreo());
         String url = "/productos/" + producto.getId() + "/estado";
@@ -166,6 +169,17 @@ class EdicionImagenesProductoTest {
 
         mvc.perform(patch(url).cookie(cookieDueno).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"estado\":\"VENDIDO\"}"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.codigo").value("TRANSICION_INVALIDA"));
+
+        // Desde HU-13 la publicación se vende al confirmar la compra de un interesado.
+        String ruta = "/productos/" + producto.getId();
+        mvc.perform(post(ruta + "/intereses").cookie(login(otroUsuario.getCorreo())))
+                .andExpect(status().isCreated());
+        mvc.perform(post(ruta + "/venta").cookie(cookieDueno).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"compradorId\":" + otroUsuario.getId() + "}"))
+                .andExpect(status().isCreated());
+        mvc.perform(get(ruta).cookie(cookieDueno))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("VENDIDO"));
 
         // VENDIDO no cambia más
