@@ -274,15 +274,7 @@ function volver() {
           <span class="material-symbols-outlined" aria-hidden="true">error</span>{{ errorCorreo }}
         </p>
 
-        <div class="fila-etiqueta">
-          <label for="login-password">{{ TEXTOS.password }}</label>
-          <!-- S2-T03 (HU-04): lleva a la recuperación con el correo ya escrito -->
-          <RouterLink
-            v-if="!esMovil"
-            :to="{ name: 'recuperar-contrasena', state: { correo: correo.trim() } }"
-            class="enlace"
-          >{{ TEXTOS.olvido }}</RouterLink>
-        </div>
+        <label for="login-password">{{ TEXTOS.password }}</label>
         <div class="campo" :class="{ 'campo--error': errorPassword || credencialesMal }">
           <span class="material-symbols-outlined campo__icono" aria-hidden="true">lock</span>
           <input
@@ -321,7 +313,6 @@ function volver() {
           </p>
         </div>
         <RouterLink
-          v-if="esMovil"
           :to="{ name: 'recuperar-contrasena', state: { correo: correo.trim() } }"
           class="enlace enlace--derecha"
         >{{ TEXTOS.olvido }}</RouterLink>
@@ -372,11 +363,9 @@ input:disabled { opacity: 0.6; }
 .campo--error input { border-color: #b31b25; background: #fff7f7; }
 .campo--error .campo__icono { color: #b31b25; }
 
-.fila-etiqueta { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
 .enlace, .pie-tarjeta a { color: #0050cf; font-size: 0.85rem; font-weight: 600; }
-.enlace--derecha { display: block; margin-top: 0.5rem; text-align: right; }
+.enlace--derecha { display: block; width: fit-content; margin: 0.5rem 0 0 auto; }
 input[aria-invalid='true'] { border-color: #c62828; }
-.enlace { justify-self: start; }
 .enlace, .pie-tarjeta a, .alerta a { color: #0050cf; font-size: 0.85rem; }
 .campo-password { position: relative; }
 .campo-password input { padding-right: 5.5rem; }
