@@ -197,6 +197,8 @@ const estadoHistorial = {
 
   .verificacion.verificacion {
     max-width: none;
+    min-height: 100vh;
+    min-height: 100dvh;
     justify-content: space-between;
     padding: 16px;
     border-radius: 0;

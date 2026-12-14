@@ -1,10 +1,7 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import {
-  ChevronDown, CodeXml, LayoutGrid, LogOut, Menu, Plus, ShieldCheck, Store, UserRound, X,
-} from '@lucide/vue'
-import { useAuth } from '@/stores/auth'
+import { CodeXml, Menu, Plus, X } from '@lucide/vue'
 import logo from '@/assets/img/logo-claro.png'
 
 const secciones = [
@@ -15,30 +12,19 @@ const secciones = [
 
 const route = useRoute()
 const router = useRouter()
-const { usuario, estaAutenticado, esAdmin, cerrarSesion } = useAuth()
-const publicar = { name: 'nuevo-producto' }
-const destinoVenta = computed(() => estaAutenticado.value
-  ? publicar
-  : { name: 'login', query: { redirect: router.resolve(publicar).path } }
-)
+const destinoVenta = { name: 'login', query: { redirect: router.resolve({ name: 'nuevo-producto' }).path } }
 const barra = ref(null)
 const hamburguesa = ref(null)
-const cuenta = ref(null)
-const abierto = ref(null)
+const abierto = ref(false)
 
 function cerrar() {
-  abierto.value = null
-}
-
-function alternar(nombre) {
-  abierto.value = abierto.value === nombre ? null : nombre
+  abierto.value = false
 }
 
 function escapar() {
   if (!abierto.value) return
-  const boton = abierto.value === 'cuenta' ? cuenta : hamburguesa
   cerrar()
-  boton.value.focus()
+  hamburguesa.value.focus()
 }
 
 function cerrarFuera(evento) {
@@ -54,27 +40,21 @@ onUnmounted(() => {
   document.removeEventListener('focusin', cerrarFuera)
 })
 watch(() => route.fullPath, cerrar)
-
-async function salir() {
-  cerrar()
-  await cerrarSesion()
-  router.push({ name: 'login' })
-}
 </script>
 
 <template>
-  <header ref="barra" class="cabecera" :class="{ fija: route.meta.informativa }" @keydown.esc="escapar">
+  <header ref="barra" class="cabecera-inicio" @keydown.esc="escapar">
     <nav class="barra" aria-label="Principal">
       <RouterLink to="/" class="marca" :aria-current-value="route.hash ? 'false' : 'page'" @click="cerrar">
         <img :src="logo" alt="" width="42" height="42" />
         CampusMarket
       </RouterLink>
       <button ref="hamburguesa" type="button" class="hamburguesa" aria-label="Menú"
-        aria-controls="enlaces-principales" :aria-expanded="abierto === 'movil'" @click="alternar('movil')">
-        <X v-if="abierto === 'movil'" /><Menu v-else />
+        aria-controls="enlaces-principales" :aria-expanded="abierto" @click="abierto = !abierto">
+        <X v-if="abierto" /><Menu v-else />
       </button>
 
-      <div id="enlaces-principales" class="enlaces" :class="{ desplegado: abierto === 'movil' }">
+      <div id="enlaces-principales" class="enlaces" :class="{ desplegado: abierto }">
         <RouterLink :to="{ name: 'catalogo' }" @click="cerrar">Explorar</RouterLink>
         <RouterLink v-for="seccion in secciones" :key="seccion.hash"
           :to="{ name: 'bienvenida', hash: seccion.hash }"
@@ -85,34 +65,12 @@ async function salir() {
           <CodeXml :size="18" /> Desarrolladores
         </RouterLink>
 
-        <RouterLink class="vender" :to="destinoVenta" :aria-current-value="estaAutenticado ? 'page' : 'false'" @click="cerrar">
+        <RouterLink class="vender" :to="destinoVenta" @click="cerrar">
           <Plus :size="18" /> Vender
         </RouterLink>
-        <div v-if="!estaAutenticado" class="acceso">
+        <div class="acceso">
           <RouterLink :to="{ name: 'registro' }" @click="cerrar">Crear cuenta</RouterLink>
           <RouterLink class="ingresar" :to="{ name: 'login' }" @click="cerrar">Iniciar sesión</RouterLink>
-        </div>
-        <div v-else class="usuario">
-          <RouterLink class="perfil" :to="{ name: 'perfil' }" aria-label="Mi Perfil" @click="cerrar">
-            <UserRound :size="18" />
-            <span>Mi Perfil</span>
-          </RouterLink>
-          <button ref="cuenta" type="button" class="cuenta" aria-label="Cuenta"
-            aria-controls="menu-cuenta" :aria-expanded="abierto === 'cuenta'" @click="alternar('cuenta')">
-            <ChevronDown :size="18" />
-          </button>
-          <div id="menu-cuenta" class="opciones" :class="{ desplegado: abierto === 'cuenta' }">
-            <div class="identidad">
-              <strong>{{ usuario.nombre }}</strong>
-              {{ usuario.correo }}
-            </div>
-            <RouterLink :to="{ name: 'categorias' }" @click="cerrar"><LayoutGrid />Categorías</RouterLink>
-            <RouterLink :to="{ name: 'panel-vendedor' }" @click="cerrar"><Store />Panel Vendedor</RouterLink>
-            <RouterLink v-if="esAdmin" :to="{ name: 'admin-productos' }" @click="cerrar">
-              <ShieldCheck />Moderación
-            </RouterLink>
-            <button type="button" @click="salir"><LogOut />Cerrar sesión</button>
-          </div>
         </div>
       </div>
     </nav>
@@ -120,15 +78,15 @@ async function salir() {
 </template>
 
 <style scoped>
-.cabecera {
-  position: relative;
+.cabecera-inicio {
+  position: sticky;
+  top: 0;
   z-index: 20;
   background: var(--cm-superficie);
   border-bottom: 1px solid var(--cm-linea);
   box-shadow: 0 2px 8px rgb(15 23 42 / 3%);
 }
-.fija { position: sticky; top: 0; }
-.barra, .enlaces, .acceso, .usuario, a, button {
+.barra, .enlaces, .acceso, a, button {
   display: flex;
   align-items: center;
 }
@@ -154,7 +112,7 @@ a, button {
   cursor: pointer;
   transition: color 0.2s ease, background 0.2s ease;
 }
-a:hover, button:hover, a[aria-current="page"]:not(.marca), a[aria-current="location"], .cuenta[aria-expanded="true"] {
+a:hover, button:hover, a[aria-current="page"]:not(.marca), a[aria-current="location"] {
   background: var(--cm-azul-claro);
   color: var(--cm-azul-fuerte);
   text-decoration: none;
@@ -180,32 +138,7 @@ a:hover, button:hover, a[aria-current="page"]:not(.marca), a[aria-current="locat
 .acceso { gap: 0.45rem; }
 .acceso .ingresar { color: white; background: var(--cm-azul); padding-inline: 1rem; }
 .acceso .ingresar:hover { background: var(--cm-azul-fuerte); }
-.usuario { position: relative; }
-.cuenta { padding: 0 0.4rem; }
-.hamburguesa, .opciones { display: none; }
-.opciones {
-  position: absolute;
-  top: calc(100% + 0.55rem);
-  right: 0;
-  width: 16rem;
-  padding: 0.5rem;
-  background: var(--cm-superficie);
-  border: 1px solid var(--cm-linea);
-  box-shadow: var(--cm-sombra);
-  border-radius: var(--cm-radio-tarjeta);
-}
-.opciones.desplegado { display: grid; }
-.opciones :deep(svg) { width: 18px; }
-.opciones button { color: var(--cm-error); }
-.identidad {
-  padding: 0.5rem 0.6rem 0.8rem;
-  margin-bottom: 0.35rem;
-  color: var(--cm-pizarra);
-  font-size: var(--cm-body-sm);
-  overflow-wrap: anywhere;
-  border-bottom: 1px solid var(--cm-linea);
-}
-.identidad strong { display: block; color: var(--cm-tinta); font-size: var(--cm-body-md); }
+.hamburguesa { display: none; }
 
 @media (max-width: 79.99rem) {
   .barra { gap: 1rem; padding-inline: 1rem; }
@@ -232,13 +165,9 @@ a:hover, button:hover, a[aria-current="page"]:not(.marca), a[aria-current="locat
     border-block: 1px solid var(--cm-linea);
     box-shadow: var(--cm-sombra);
   }
-  .enlaces.desplegado, .opciones { display: grid; }
+  .enlaces.desplegado { display: grid; }
   .vender { margin: 0.35rem 0; justify-content: center; }
   .acceso { gap: 0.6rem; }
   .acceso a { flex: 1; justify-content: center; padding-inline: 0.25rem; }
-  .usuario { display: block; }
-  .cuenta { display: none; }
-  .opciones { position: static; width: 100%; border: none; padding: 0; box-shadow: none; }
-  .identidad { order: 1; margin: 0.35rem 0 0; padding-bottom: 0; border: none; border-top: 1px solid var(--cm-linea); }
 }
 </style>
