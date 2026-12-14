@@ -335,17 +335,10 @@ async function enviar() {
 <template>
   <main class="cm-pagina-acceso" :class="{ 'registro-movil': esMovil }">
     <BaseCard class="registro" :class="{ 'registro--cargando': cargando }" aria-labelledby="titulo-registro">
-      <!-- Celular: botón volver + logo centrado (P1.3) -->
-      <div v-if="esMovil" class="movil__barra">
-        <button type="button" class="movil__volver" :aria-label="T.volver" @click="volver">
+      <header class="registro__encabezado">
+        <button v-if="esMovil" type="button" class="movil__volver" :aria-label="T.volver" @click="volver">
           <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
         </button>
-        <img :src="logo" alt="CampusMarket" class="movil__logo" width="32" height="32" />
-        <span class="movil__espacio" aria-hidden="true"></span>
-      </div>
-
-      <!-- Encabezado: título, subtítulo y logo (escritorio) -->
-      <header class="registro__encabezado">
         <div>
           <h1 id="titulo-registro" class="registro__titulo">{{ T.titulo }}</h1>
           <p class="registro__subtitulo">{{ T.subtitulo }}</p>
@@ -740,31 +733,25 @@ async function enviar() {
 .registro-movil {
   align-items: stretch;
   padding: 0;
-  min-height: 100vh;
-  min-height: 100dvh;
   background: #ffffff;
 }
 
 .registro-movil .registro {
   max-width: none;
-  min-height: 100vh;
-  min-height: 100dvh;
   padding: 12px 16px;
   border-radius: 0;
   box-shadow: none;
   gap: 8px;
 }
 
-/* Barra superior: volver + logo centrado */
-.movil__barra {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.registro-movil .registro__encabezado {
+  justify-content: flex-start;
+  gap: 0.75rem;
 }
 
 .movil__volver {
-  width: 32px;
-  height: 32px;
+  flex: 0 0 40px;
+  height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -782,16 +769,6 @@ async function enviar() {
 
 .movil__volver .material-symbols-outlined {
   font-size: 18px;
-}
-
-.movil__logo {
-  height: 32px;
-  width: auto;
-  object-fit: contain;
-}
-
-.movil__espacio {
-  width: 32px;
 }
 
 /* Título y subtítulo */

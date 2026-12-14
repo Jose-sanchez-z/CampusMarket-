@@ -86,3 +86,22 @@
   --cm-foco: #60a5fa;
   --cm-sombra: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
+
+/* Cabecera y páginas informativas. Se conserva la paleta de las vistas transaccionales. */
+:root {
+  --cm-alto-nav: 4.75rem;
+  --cm-portada: #f8fafc;
+  --cm-tinta: #0f172a;
+  --cm-pizarra: #475569;
+  --cm-linea: #e2e8f0;
+  --cm-azul: #2563eb;
+  --cm-azul-fuerte: #1d4ed8;
+  --cm-azul-claro: #eff6ff;
+  --cm-azul-borde: #bfdbfe;
+  --cm-radio-boton: 0.7rem;
+  --cm-radio-tarjeta: 1.125rem;
+  --cm-sombra-suave: 0 4px 14px rgb(15 23 42 / 4%), 0 1px 3px rgb(15 23 42 / 3%);
+}
+@media (max-width: 72rem) {
+  :root { --cm-alto-nav: 4rem; }
+}

@@ -11,7 +11,8 @@
 
 <style scoped>
 .layout-auth {
-  min-height: 100vh;
+  min-height: calc(100vh - var(--cm-alto-nav));
+  min-height: calc(100dvh - var(--cm-alto-nav));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -23,8 +24,9 @@
 .pie { margin-top: var(--cm-esp-lg); font-size: var(--cm-body-sm); color: var(--cm-texto-suave); }
 
 /* Celular: menos margen y sin pie */
-@media (max-width: 600px) {
+@media (max-width: 767px) {
   .layout-auth { padding: 0; justify-content: flex-start; }
+  .centro { flex: 1; }
   .pie { display: none; }
 }
 </style>

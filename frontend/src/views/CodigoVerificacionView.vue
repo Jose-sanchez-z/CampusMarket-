@@ -425,14 +425,7 @@ const iniciales = computed(() => {
     <section v-else class="codigo" :class="`codigo--${estado}`" aria-labelledby="titulo-codigo">
       <div class="codigo__superior">
         <!-- Barra superior -->
-        <div v-if="esMovil" class="movil__barra">
-          <button type="button" class="movil__volver" :aria-label="T.volver" :disabled="validando" @click="volver">
-            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-          </button>
-          <img :src="logo" alt="CampusMarket" class="movil__logo" width="32" height="32" />
-          <span class="movil__espacio" aria-hidden="true"></span>
-        </div>
-        <div v-else class="codigo__barra">
+        <div class="codigo__barra">
           <button type="button" class="codigo__volver" :disabled="validando" @click="volver">
             <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
             <span>{{ T.volver }}</span>
@@ -1145,15 +1138,11 @@ const iniciales = computed(() => {
 .codigo-movil {
   align-items: stretch;
   padding: 0;
-  min-height: 100vh;
-  min-height: 100dvh;
   background: #ffffff;
 }
 
 .codigo-movil .codigo {
   max-width: none;
-  min-height: 100vh;
-  min-height: 100dvh;
   justify-content: space-between;
   gap: 12px;
   padding: 12px 16px;
@@ -1165,43 +1154,7 @@ const iniciales = computed(() => {
   gap: 12px;
 }
 
-.movil__barra {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.movil__volver {
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 1px solid #e2e8f0;
-  border-radius: 9999px;
-  background: #f1f5f9;
-  color: #475569;
-  cursor: pointer;
-}
-
-.movil__volver:disabled {
-  color: #94a3b8;
-}
-
-.movil__volver .material-symbols-outlined {
-  font-size: 18px;
-}
-
-.movil__logo {
-  height: 32px;
-  width: auto;
-  object-fit: contain;
-}
-
-.movil__espacio {
-  width: 32px;
-}
+.codigo-movil .codigo__volver { min-height: 40px; }
 
 .codigo-movil .codigo__icono {
   width: 56px;

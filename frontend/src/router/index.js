@@ -8,7 +8,7 @@ import { resolverAccesoRuta } from '@/utils/moderacion'
 // Rutas públicas del Sprint 1: bienvenida, registro, verificación y login.
 // meta.publica se deja marcada para que E05 (S1-T05) agregue la
 // protección de rutas privadas con un guard global.
-// S1-T05: meta.layout = 'publico' usa el layout con encabezado;
+// S1-T05: meta.layout = 'publico' usa el layout con contenido y pie;
 // sin meta.layout se usa el layout de autenticación.
 // =====================================================================
 const routes = [
@@ -17,7 +17,13 @@ const routes = [
     path: '/',
     name: 'bienvenida',
     component: () => import('@/views/BienvenidaView.vue'),
-    meta: { publica: true, soloInvitado: true, layout: 'publico', titulo: 'Bienvenido' },
+    meta: { publica: true, informativa: true, layout: 'publico', titulo: 'Bienvenido' },
+  },
+  {
+    path: '/desarrolladores',
+    name: 'desarrolladores',
+    component: () => import('@/views/DesarrolladoresView.vue'),
+    meta: { publica: true, informativa: true, layout: 'publico', titulo: 'Desarrolladores' },
   },
   {
     path: '/registro',
@@ -138,6 +144,20 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
+  scrollBehavior(to, from, guardado) {
+    if (guardado) return guardado
+    if (to.name === 'bienvenida' && to.hash) {
+      const seccion = document.getElementById(to.hash.slice(1))
+      if (seccion?.matches('.seccion-inicio')) {
+        seccion.focus({ preventScroll: true })
+        const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        seccion.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth' })
+        return false
+      }
+    }
+    // El detalle gestiona el foco de #calificar tras la consulta del producto.
+    if (to.meta.informativa || from.meta.informativa) return { top: 0 }
+  },
 })
 
 // S1-T05: protección de rutas según el estado de autenticación.
