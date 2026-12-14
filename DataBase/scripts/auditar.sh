@@ -6,7 +6,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DATABASE_URL="${DATABASE_URL:-postgresql://campus:campus@localhost:5432/campusmarket}"
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 SALIDA="$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$ROOT/db/audit/auditoria_integridad.sql")"
 

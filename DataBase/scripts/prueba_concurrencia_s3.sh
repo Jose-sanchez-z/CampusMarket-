@@ -4,7 +4,7 @@
 set -euo pipefail
 
 export PGCLIENTENCODING=UTF8
-DATABASE_URL="${DATABASE_URL:-postgresql://campus:campus@localhost:5432/campusmarket}"
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 PSQL=(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -At)
 
 # 1) Crear producto temporal DISPONIBLE para la prueba

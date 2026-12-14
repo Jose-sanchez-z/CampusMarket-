@@ -1,0 +1,9 @@
+# Secretos y respaldos (contienen correos y hashes de contraseña): nunca a Git
+.env
+backups/
+*.dump
+*.dump.sha256
+*.conteos.txt
+.run/
+*.imagenes.tar.gz
+*.imagenes.manifest
