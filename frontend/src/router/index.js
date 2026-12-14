@@ -17,7 +17,7 @@ const routes = [
     path: '/',
     name: 'bienvenida',
     component: () => import('@/views/BienvenidaView.vue'),
-    meta: { publica: true, informativa: true, layout: 'publico', titulo: 'Bienvenido' },
+    meta: { publica: true, soloInvitado: true, informativa: true, layout: 'publico', titulo: 'Bienvenido' },
   },
   {
     path: '/desarrolladores',

@@ -206,7 +206,7 @@ function volver() {
       <button type="button" class="volver" :aria-label="TEXTOS.volver" @click="volver">
         <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
       </button>
-      <img v-if="!esMovil" class="logo" :src="logo" alt="CampusMarket" width="64" height="64" />
+      <img class="logo" :src="logo" alt="CampusMarket" width="64" height="64" />
       <h1 id="titulo-login">{{ TEXTOS.titulo }}</h1>
       <p class="subtitulo">{{ enviando ? TEXTOS.subtituloCargando : TEXTOS.subtitulo }}</p>
 
@@ -444,14 +444,15 @@ input[aria-invalid='true'] { border-color: #c62828; }
   background: #e8e8fb; color: #1b1b3a; cursor: pointer;
 }
 
-/* Celular (mockup 390 px): pantalla completa, flecha junto al título */
+/* Celular (mockup 390 px): pantalla completa, flecha para volver y logo pequeño arriba */
 .pagina-login--movil { padding: 0; align-items: stretch; }
 .tarjeta-login--movil {
-  border: 0; border-radius: 0; box-shadow: none; padding: 1.25rem;
+  border: 0; border-radius: 0; box-shadow: none; min-height: 100vh; padding: 1.25rem;
   display: flex; flex-direction: column;
 }
 .tarjeta-login--movil .volver { display: inline-flex; }
-.tarjeta-login--movil h1 { text-align: left; font-size: 1.5rem; margin: 0 0 1rem 3.25rem; line-height: 36px; }
+.tarjeta-login--movil .logo { width: 44px; height: 44px; margin-top: 0.25rem; }
+.tarjeta-login--movil h1 { text-align: left; font-size: 1.5rem; margin-top: 1rem; }
 .tarjeta-login--movil .subtitulo { text-align: left; }
 .tarjeta-login--movil form { display: flex; flex-direction: column; }
 .tarjeta-login--movil .boton-ingresar { margin-top: 2rem; }

@@ -75,7 +75,7 @@ a:hover {
 
 /* Contenedor centrado de las pantallas de acceso (py 48px, px 32px como el diseño) */
 .cm-pagina-acceso {
-  width: 100%;
+  min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;

@@ -428,11 +428,11 @@ async function suiteEscritorio() {
   })
 
   // ---------------- HU-07 · Publicar ----------------
-  await caso('CR-07-01', 'HU-07', 'El botón "Vender" abre el formulario de publicación', async () => {
+  await caso('CR-07-01', 'HU-07', 'El menú "Publicar" abre el formulario de publicación', async () => {
     await ir(rita, '/catalogo')
-    await rita.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Vender' }).click()
+    await rita.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Publicar' }).click()
     await rita.waitForTimeout(600)
-    afirmar(/\/productos\/nuevo$/.test(rita.url()), `"Vender" lleva a ${rita.url()}`)
+    afirmar(/\/productos\/nuevo$/.test(rita.url()), `"Publicar" lleva a ${rita.url()}`)
   })
   await caso('CR-07-02', 'HU-07', 'Publicar sin datos y con un archivo que no es imagen → avisos, sin petición', async () => {
     await ir(rita, '/productos/nuevo')
@@ -706,7 +706,6 @@ async function suiteEscritorio() {
 
   // ---------------- HU-15 · Moderación ----------------
   await caso('CR-15-01', 'HU-15', 'Un estudiante no ve "Moderación" y /admin/productos lo devuelve al catálogo', async () => {
-    await luis.getByRole('button', { name: 'Cuenta', exact: true }).click()
     afirmar(await luis.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Moderación' }).count() === 0, 'El estudiante ve el enlace de moderación')
     await ir(luis, '/admin/productos')
     afirmar(/\/catalogo/.test(luis.url()), `Terminó en ${luis.url()}`)
@@ -719,7 +718,6 @@ async function suiteEscritorio() {
     afirmar(await controles.count() > 0, 'El ADMIN no tiene controles para crear ni desactivar categorías: la pantalla de gestión de S2-T06 no existe en el frontend')
   })
   await caso('CR-15-02', 'HU-15', 'ADMIN desactiva el Balón con motivo → 200 INACTIVO moderado y sale del catálogo', async () => {
-    await admin.getByRole('button', { name: 'Cuenta', exact: true }).click()
     await admin.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Moderación' }).click()
     await admin.waitForURL(/\/admin\/productos/)
     await admin.waitForLoadState('networkidle')
@@ -802,9 +800,9 @@ async function suiteCelular() {
     await p.getByRole('button', { name: 'Menú' }).click()
     await p.waitForTimeout(300)
     const nav = p.getByRole('navigation', { name: 'Principal' })
-    for (const t of ['Explorar', 'Categorías', 'Vender', 'Panel Vendedor', 'Mi Perfil']) afirmar(await nav.getByRole('link', { name: t }).isVisible(), `El menú no muestra ${t}`)
+    for (const t of ['Catálogo', 'Categorías', 'Publicar', 'Panel Vendedor', 'Mi Perfil']) afirmar(await nav.getByRole('link', { name: t }).isVisible(), `El menú no muestra ${t}`)
     await capturar(p, 'celular-HU06-menu', { completa: false })
-    afirmar(await nav.getByRole('link', { name: 'Vender' }).getAttribute('href') === '/productos/nuevo', 'En el menú del celular "Vender" no lleva al formulario')
+    afirmar(await nav.getByRole('link', { name: 'Publicar' }).getAttribute('href') === '/productos/nuevo', 'En el menú del celular "Publicar" no lleva al formulario')
     await p.getByRole('button', { name: 'Menú' }).click()
     await sinDesborde()
     await capturar(p, 'celular-HU06-categorias')
