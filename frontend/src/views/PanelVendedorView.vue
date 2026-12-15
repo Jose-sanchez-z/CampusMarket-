@@ -1,4 +1,5 @@
 <script setup>
+import ReputacionVendedor from '@/components/ReputacionVendedor.vue'
 // S3-T04 · Panel de descuentos del vendedor (HU-11), según
 // "panel de vendedor (desktop).png" y "panel de vendedor (movil).png" (Diseno/Sprint3).
 // - Solo el dueño ve el panel: se carga con GET /productos/mios, así que una publicación
@@ -21,6 +22,15 @@ import {
   tieneDescuento,
   mensajeErrorDescuento,
 } from '@/utils/descuentos'
+
+import { obtenerReputacion } from '@/services/perfilService'
+
+const reputacion = ref(null)
+const errorReputacion = ref(false)
+onMounted(async () => {
+  try { reputacion.value = await obtenerReputacion() }
+  catch { errorReputacion.value = true }
+})
 
 const route = useRoute()
 const router = useRouter()
@@ -181,6 +191,12 @@ async function quitar() {
         <RouterLink :to="{ name: 'editar-producto', params: { id: producto.id } }">Editar publicación</RouterLink>
       </template>
     </nav>
+
+    <section aria-label="Mi reputación">
+      <strong>Mi reputación</strong>
+      <ReputacionVendedor :datos="reputacion" />
+      <p v-if="errorReputacion" role="status">No se pudo consultar tu reputación.</p>
+    </section>
 
     <p v-if="cargando" class="estado" role="status">Cargando tus publicaciones…</p>
 

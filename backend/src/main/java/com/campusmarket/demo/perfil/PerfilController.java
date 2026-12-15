@@ -11,6 +11,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import com.campusmarket.demo.venta.ReputacionDto;
+import com.campusmarket.demo.venta.VentaRepository;
 
 /**
  * Perfil y contactos del usuario en sesión (HU-05, S2-T10).
@@ -29,8 +32,17 @@ public class PerfilController {
 
     private final PerfilService servicio;
 
-    public PerfilController(PerfilService servicio) {
+    private final VentaRepository ventas;
+
+    public PerfilController(PerfilService servicio, VentaRepository ventas) {
+        this.ventas = ventas;
         this.servicio = servicio;
+    }
+
+    @GetMapping("/reputacion")
+    public ReputacionDto reputacion(HttpServletRequest req) {
+        Long id = usuarioActual(req).getId();
+        return ventas.reputaciones(Set.of(id)).getOrDefault(id, ReputacionDto.NUEVO);
     }
 
     @GetMapping

@@ -3,6 +3,9 @@ package com.campusmarket.demo.venta;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import java.util.List;
+import java.util.Set;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
@@ -12,6 +15,27 @@ public interface VentaRepository extends JpaRepository<Venta, Long> {
 
     @Query("select v.compradorId from Venta v where v.productoId = ?1")
     java.util.Set<Long> compradoresDe(Long productoId);
+
+    interface ResumenVendedor {
+        Long getVendedorId();
+        Double getPromedio();
+        long getCalificaciones();
+        long getVentas();
+    }
+
+    @Query("""
+            select v.vendedorId as vendedorId, avg(c.estrellas) as promedio,
+                   count(c.id) as calificaciones, count(v.id) as ventas
+            from Venta v left join Calificacion c on c.ventaId = v.id
+            where v.vendedorId in ?1 group by v.vendedorId
+            """)
+    List<ResumenVendedor> resumirVendedores(Set<Long> ids);
+
+    default Map<Long, ReputacionDto> reputaciones(Set<Long> ids) {
+        return resumirVendedores(ids).stream().collect(Collectors.toMap(ResumenVendedor::getVendedorId,
+                r -> new ReputacionDto(r.getPromedio() == null ? null : Math.round(r.getPromedio() * 10) / 10.0,
+                        r.getCalificaciones(), r.getVentas())));
+    }
 
     interface Compra {
         Long getProductoId();

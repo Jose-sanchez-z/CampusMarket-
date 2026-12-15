@@ -1,4 +1,5 @@
 <script setup>
+import ReputacionVendedor from '@/components/ReputacionVendedor.vue'
 import { textoStock } from '@/utils/productos'
 // S3-T03 · Vista detalle y acceso a contacto público (HU-10), según
 // "detalle del producto(desktop).png", "detalle de producto(movil).png" y las
@@ -390,6 +391,7 @@ function volver() {
             <AvatarUsuario :nombre="producto.vendedorNombre" :url="producto.vendedorFotoUrl" :tamano="48" />
             <div>
               <p class="nombre">{{ producto.vendedorNombre || 'Vendedor' }}</p>
+              <ReputacionVendedor :datos="producto.vendedorReputacion" />
               <p v-if="publicado" class="sub">Publicado {{ publicado }}</p>
             </div>
           </div>

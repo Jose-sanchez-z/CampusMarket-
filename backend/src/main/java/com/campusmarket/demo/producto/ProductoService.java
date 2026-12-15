@@ -13,6 +13,7 @@ import com.campusmarket.demo.venta.Calificacion;
 import com.campusmarket.demo.venta.CalificacionRepository;
 import com.campusmarket.demo.interes.InteresRepository;
 import com.campusmarket.demo.venta.VentaRepository;
+import com.campusmarket.demo.venta.ReputacionDto;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,7 +60,7 @@ public class ProductoService {
             Long id, String titulo, String descripcion, int cantidad, BigDecimal precio, BigDecimal precioFinal,
             Integer descuentoPorcentaje, String estado, boolean moderado, Long categoriaId, String categoriaNombre,
             Long vendedorId, String vendedorNombre, String imagenPrincipal, List<ImagenDto> imagenes,
-            Instant fechaCreacion
+            Instant fechaCreacion, ReputacionDto vendedorReputacion
     ) {}
 
     public record ProductoDetalleResponse(
@@ -67,7 +68,7 @@ public class ProductoService {
             Integer descuentoPorcentaje, String estado, boolean moderado, Long categoriaId, String categoriaNombre,
             Long vendedorId, String vendedorNombre, String imagenPrincipal, List<ImagenDto> imagenes,
             Instant fechaCreacion, String vendedorFotoUrl, List<ContactoPublicoDto> contactosPublicos,
-            boolean esPropietario, boolean yaMostreInteres, MiVentaDto miVenta
+            boolean esPropietario, boolean yaMostreInteres, MiVentaDto miVenta, ReputacionDto vendedorReputacion
     ) {}
 
     public record CatalogoPaginadoResponse(
@@ -431,7 +432,7 @@ public class ProductoService {
                 base.vendedorId(), base.vendedorNombre(), base.imagenPrincipal(), base.imagenes(),
                 base.fechaCreacion(), usuarios.findById(base.vendedorId()).map(Usuario::getFotoPerfil)
                         .map(ImagenStorageService::urlImagen).orElse(null),
-                contactosPublicos, esPropietario, yaMostreInteres, miVenta
+                contactosPublicos, esPropietario, yaMostreInteres, miVenta, base.vendedorReputacion()
         );
     }
 
@@ -448,6 +449,7 @@ public class ProductoService {
         Set<Long> catIds = lista.stream().map(Producto::getCategoriaId).collect(Collectors.toSet());
         Set<Long> vendIds = lista.stream().map(Producto::getVendedorId).collect(Collectors.toSet());
         List<Long> prodIds = lista.stream().map(Producto::getId).toList();
+        var reputaciones = ventas.reputaciones(vendIds);
         Map<Long, String> nombresCat = categorias.findAllById(catIds).stream()
                 .collect(Collectors.toMap(Categoria::getId, Categoria::getNombre));
         Map<Long, String> nombresVend = usuarios.findAllById(vendIds).stream()
@@ -459,15 +461,16 @@ public class ProductoService {
                 p, descPorProd.get(p.getId()),
                 nombresCat.getOrDefault(p.getCategoriaId(), ""),
                 nombresVend.getOrDefault(p.getVendedorId(), ""),
+                reputaciones.getOrDefault(p.getVendedorId(), ReputacionDto.NUEVO),
                 imgsPorProd.getOrDefault(p.getId(), List.of()))).toList();
     }
 
-    private ProductoResponse armarRespuesta(Producto p, Integer porcentajeDesc, String catNombre, String vendNombre, List<ImagenDto> imgs) {
+    private ProductoResponse armarRespuesta(Producto p, Integer porcentajeDesc, String catNombre, String vendNombre, ReputacionDto reputacion, List<ImagenDto> imgs) {
         String principal = imgs.isEmpty() ? null : imgs.get(0).url();
         BigDecimal precioFinal = calcularPrecioFinal(p.getPrecio(), porcentajeDesc);
         return new ProductoResponse(p.getId(), p.getTitulo(), p.getDescripcion(), p.getCantidad(), p.getPrecio(), precioFinal,
                 porcentajeDesc, p.getEstado(), p.isModerado(), p.getCategoriaId(), catNombre, p.getVendedorId(), vendNombre,
-                principal, imgs, p.getFechaCreacion());
+                principal, imgs, p.getFechaCreacion(), reputacion);
     }
 
     public static String validarTexto(String valor, String msgVacio, int maxLen, String msgLargo) {
