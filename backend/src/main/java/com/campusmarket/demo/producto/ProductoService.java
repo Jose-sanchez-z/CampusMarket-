@@ -470,7 +470,7 @@ public class ProductoService {
         );
     }
 
-    private List<ProductoResponse> enriquecerLista(List<Producto> lista) {
+    public List<ProductoResponse> enriquecerLista(List<Producto> lista) {
         return enriquecerLista(lista, null);
     }
 

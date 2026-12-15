@@ -169,6 +169,11 @@ hallazgos(severidad, chequeo, objeto, detalle) AS (
             ,('ck_calificaciones_estrellas',    'estrellas entre 1 y 5')
             ,('ck_productos_caducado_inactivo', 'caducado implica inactivo')
             ,('ck_productos_caducado_no_moderado', 'caducidad y moderación excluyentes')
+            ,('fk_listas_usuario', 'propietario de la lista')
+            ,('ck_listas_nombre', 'nombre no vacío')
+            ,('fk_favoritos_lista', 'lista del favorito')
+            ,('fk_favoritos_producto', 'producto guardado')
+            ,('uq_favoritos_lista_producto', 'un producto por lista')
             ,('fk_reportes_producto', 'publicación del reporte')
             ,('fk_reportes_reportante', 'autor del reporte')
             ,('fk_reportes_admin', 'administrador de la resolución')
@@ -238,6 +243,14 @@ hallazgos(severidad, chequeo, objeto, detalle) AS (
   UNION ALL
   SELECT 'ERROR', '11_DATOS_REPORTE_SIN_FECHA', 'reporte ' || id, 'Resolución sin fecha de atención'
     FROM reportes WHERE estado <> 'PENDIENTE' AND fecha_atencion IS NULL
+  UNION ALL
+  SELECT 'ERROR', '11_LISTA_PREDETERMINADA', 'usuario ' || usuario_id, 'Se requiere una sola predeterminada al tener listas'
+    FROM listas_favoritos GROUP BY usuario_id HAVING count(*) FILTER (WHERE es_predeterminada) <> 1
+  UNION ALL
+  SELECT 'ERROR', '11_FAVORITO_HUERFANO', 'favorito ' || f.id, 'Falta lista, propietario o publicación'
+    FROM favoritos f LEFT JOIN listas_favoritos l ON l.id = f.lista_id
+    LEFT JOIN usuarios u ON u.id = l.usuario_id LEFT JOIN productos p ON p.id = f.producto_id
+    WHERE l.id IS NULL OR u.id IS NULL OR p.id IS NULL
 )
 SELECT severidad, chequeo, objeto, detalle
   FROM hallazgos

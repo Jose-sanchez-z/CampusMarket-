@@ -1,6 +1,9 @@
 <!-- Layout con cabecera y pie, según HU-07 y HU-06 (S1-T05 / S2-T05 / S2-T06).
      Con sesión: cabecera del catálogo. Sin sesión: cabecera de la bienvenida. -->
 <script setup>
+import { Heart } from '@lucide/vue'
+import GuardarEnListaDialogo from '@/components/GuardarEnListaDialogo.vue'
+import { aviso, productoEnDialogo } from '@/stores/favoritos'
 import { actualizarPendientes, pendientes } from '@/services/reportesService'
 import AvatarUsuario from '@/components/AvatarUsuario.vue'
 import { ref, computed, watch } from 'vue'
@@ -23,6 +26,7 @@ const enlaces = computed(() =>
     { texto: 'Catálogo', nombre: 'catalogo' },
     { texto: 'Categorías', nombre: 'categorias' },
     ...(esAdmin.value ? [{ texto: 'Moderación', nombre: 'admin-productos' }, { texto: 'Reportes', nombre: 'admin-reportes' }] : []),
+    { texto: 'Favoritos', nombre: 'favoritos' },
     { texto: 'Publicar', nombre: 'nuevo-producto' }, // S4-T04: la ruta se llama 'nuevo-producto' (antes el enlace quedaba en "#")
     { texto: 'Panel Vendedor', nombre: 'panel-vendedor' }, // S3-T04
     { texto: 'Mi Perfil', nombre: 'perfil' },
@@ -30,6 +34,7 @@ const enlaces = computed(() =>
 )
 
 watch(() => route.fullPath, () => {
+  productoEnDialogo.value = null
   menuAbierto.value = false
   menuUsuario.value = false
 })
@@ -71,6 +76,7 @@ async function salir() {
       <nav class="navegacion" :class="{ abierto: menuAbierto }" aria-label="Principal">
         <template v-for="e in enlaces" :key="e.nombre">
           <RouterLink v-if="e.existe" :to="{ name: e.nombre }" class="enlace" :class="{ activo: e.activo }">
+            <Heart v-if="e.nombre === 'favoritos'" :size="17" aria-hidden="true" />
             <span>{{ e.texto }}</span>
             <span v-if="e.nombre === 'admin-reportes' && pendientes != null" class="pendientes"
                   :aria-label="pendientes + ' pendientes'">{{ pendientes }}</span>
@@ -88,6 +94,10 @@ async function salir() {
       </RouterLink>
       <slot />
     </main>
+
+    <GuardarEnListaDialogo v-if="productoEnDialogo" :producto-id="productoEnDialogo"
+      @cerrar="productoEnDialogo = null" />
+    <div class="aviso-favorito" role="status">{{ aviso }}</div>
 
     <footer v-if="estaAutenticado" class="pie">
       <div class="pie-marca">
@@ -124,7 +134,11 @@ async function salir() {
 }
 .marca { grid-column: 1; grid-row: 1; justify-self: start; display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1.1rem; color: var(--texto); text-decoration: none; white-space: nowrap; }
 .navegacion { grid-column: 2; grid-row: 1; justify-self: center; display: flex; gap: 0.35rem; }
-.enlace { padding: 0.55rem 0.85rem; border-radius: 8px; color: var(--texto-suave); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.aviso-favorito:not(:empty) {
+  position: fixed; inset: auto 1rem 1.5rem; margin: auto; width: fit-content; max-width: calc(100% - 2rem);
+  background: var(--texto); color: var(--superficie); padding: .85rem 1.2rem; border-radius: 12px; z-index: 30;
+}
+.enlace { display: flex; align-items: center; gap: .35rem; padding: 0.55rem 0.85rem; border-radius: 8px; color: var(--texto-suave); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .pendientes { margin-left: var(--cm-esp-xs); background: var(--cm-campo); color: var(--cm-primario); padding: var(--cm-esp-xs) var(--cm-esp-sm); border-radius: var(--cm-radio-lg); }
 @media (min-width: 1081px) {
   .navegacion { flex-wrap: wrap; justify-content: center; }

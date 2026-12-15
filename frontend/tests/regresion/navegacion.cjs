@@ -68,7 +68,8 @@ async function probar(browser, width) {
   await cuenta.waitFor()
   await abrirMenu()
   assert.deepEqual(await nav.getByRole('link').allTextContents(),
-    ['Catálogo', 'Categorías', 'Publicar', 'Panel Vendedor', 'Mi Perfil'])
+    ['Catálogo', 'Categorías', 'Favoritos', 'Publicar', 'Panel Vendedor', 'Mi Perfil'])
+  await ir('Favoritos', '/favoritos')
   await ir('Publicar', '/productos/nuevo')
   await ir('Categorías', '/categorias')
   await ir('Panel Vendedor', '/panel-vendedor')

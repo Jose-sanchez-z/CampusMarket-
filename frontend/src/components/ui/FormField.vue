@@ -43,6 +43,7 @@ provide('cm-form-field', {
     <p v-if="error" :id="errorId" class="campo__error" aria-live="polite">
       <span v-if="errorIcono" class="material-symbols-outlined" aria-hidden="true">{{ errorIcono }}</span>{{ error }}
     </p>
+    <slot name="pie" />
   </div>
 </template>
 

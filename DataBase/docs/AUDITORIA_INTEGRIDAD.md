@@ -138,3 +138,14 @@ El control 10 comprueba las restricciones por nombre, incluidas las tres claves 
 | 11_DATOS_REPORTE_SIN_FECHA | Un reporte atendido o descartado carece de fecha_atencion. |
 
 La eliminación de producto o reportante borra los reportes en cascada. El retiro por vigencia y la desactivación administrativa conservan las referencias. El control de nomenclatura puede generar dos avisos por el índice y la restricción automáticos `schema_migrations_archivo_key` del historial de deploy.sh.
+
+## V11 · Listas privadas y favoritos
+
+El control 10 verifica las claves externas de listas y favoritos, el nombre no vacío y la unicidad de producto por lista. El control 11 incorpora dos errores.
+
+| Control | Condición |
+|---|---|
+| 11_LISTA_PREDETERMINADA | Un usuario con listas debe tener exactamente una predeterminada. Se admite que aún no tenga listas. |
+| 11_FAVORITO_HUERFANO | Falta la lista, su propietario o el producto guardado. |
+
+`db/tests/smoke_test.sql` comprueba en una transacción la unicidad del nombre normalizado, de la predeterminada y del producto por lista, además del borrado en cascada. Retirar, vender o moderar una publicación conserva la referencia. Eliminarla físicamente borra sus favoritos.

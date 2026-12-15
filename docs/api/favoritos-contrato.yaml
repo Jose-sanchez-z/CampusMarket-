@@ -1,0 +1,213 @@
+openapi: 3.0.3
+info:
+  title: CampusMarket - Favoritos del comprador
+  version: 1.0.0
+  description: |
+    Las listas son privadas, incluso frente a administradores. La cookie identifica al titular.
+    La primera consulta de listas, creación de lista o alta sin lista crea Favoritos si falta.
+    Una lista ajena y una inexistente devuelven el mismo 404 con el mensaje "Lista no encontrada".
+    Los errores incluyen codigo y mensaje en español.
+security:
+  - cookieSesion: []
+paths:
+  /favoritos/listas:
+    get:
+      summary: Consultar las listas propias, primero Favoritos y después por nombre
+      parameters:
+        - name: productoId
+          in: query
+          schema: { type: integer, format: int64 }
+          description: Si se indica, cada lista incluye contieneProducto.
+      responses:
+        '200':
+          description: Hasta diez listas
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 10
+                items: { $ref: '#/components/schemas/Lista' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+    post:
+      summary: Crear una lista personal
+      requestBody: { $ref: '#/components/requestBodies/Nombre' }
+      responses:
+        '201': { $ref: '#/components/responses/Lista' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '409': { $ref: '#/components/responses/Duplicada' }
+        '422': { $ref: '#/components/responses/Regla' }
+  /favoritos/listas/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    patch:
+      summary: Renombrar una lista personal
+      requestBody: { $ref: '#/components/requestBodies/Nombre' }
+      responses:
+        '200': { $ref: '#/components/responses/Lista' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '404': { $ref: '#/components/responses/Ausente' }
+        '409': { $ref: '#/components/responses/Duplicada' }
+        '422': { $ref: '#/components/responses/Regla' }
+    delete:
+      summary: Eliminar una lista personal y sus favoritos
+      responses:
+        '204': { description: Lista eliminada }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '404': { $ref: '#/components/responses/Ausente' }
+        '422': { $ref: '#/components/responses/Regla' }
+  /favoritos/listas/{id}/productos:
+    get:
+      summary: Consultar productos desde el último agregado, con desempate por id de favorito descendente
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - name: pagina
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: tamano
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 48, default: 12 }
+      responses:
+        '200':
+          description: Página de productos guardados
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [contenido, pagina, tamano, totalElementos, totalPaginas, ultima]
+                properties:
+                  contenido:
+                    type: array
+                    items: { $ref: '#/components/schemas/Tarjeta' }
+                  pagina: { type: integer }
+                  tamano: { type: integer }
+                  totalElementos: { type: integer, format: int64 }
+                  totalPaginas: { type: integer }
+                  ultima: { type: boolean }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '404': { $ref: '#/components/responses/Ausente' }
+        '422': { $ref: '#/components/responses/Regla' }
+  /favoritos/productos:
+    post:
+      summary: Guardar una publicación disponible de otro usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productoId]
+              properties:
+                productoId: { type: integer, format: int64 }
+                listaId: { type: integer, format: int64, description: Se usa Favoritos si se omite. }
+      responses:
+        '200': { $ref: '#/components/responses/Alta' }
+        '201': { $ref: '#/components/responses/Alta' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '404': { $ref: '#/components/responses/Ausente' }
+        '422': { $ref: '#/components/responses/Regla' }
+  /favoritos/listas/{listaId}/productos/{productoId}:
+    delete:
+      summary: Quitar el producto únicamente de esta lista
+      parameters:
+        - { in: path, name: listaId, required: true, schema: { type: integer, format: int64 } }
+        - { in: path, name: productoId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '204': { description: Se quitó o ya estaba ausente de la lista. }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '404': { $ref: '#/components/responses/Ausente' }
+  /favoritos/ids:
+    get:
+      summary: Obtener los identificadores distintos en todas las listas de la sesión
+      responses:
+        '200':
+          description: Identificadores para el catálogo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [productoIds]
+                properties:
+                  productoIds:
+                    type: array
+                    uniqueItems: true
+                    maxItems: 1000
+                    items: { type: integer, format: int64 }
+        '401': { $ref: '#/components/responses/SinSesion' }
+components:
+  securitySchemes:
+    cookieSesion: { type: apiKey, in: cookie, name: CM_SESION }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+  requestBodies:
+    Nombre:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [nombre]
+            properties:
+              nombre: { type: string, minLength: 1, maxLength: 40, description: Longitud después de recortar los espacios exteriores. }
+  schemas:
+    Lista:
+      type: object
+      required: [id, nombre, predeterminada, cantidad]
+      properties:
+        id: { type: integer, format: int64 }
+        nombre: { type: string }
+        predeterminada: { type: boolean }
+        cantidad: { type: integer, minimum: 0, maximum: 100 }
+        contieneProducto: { type: boolean }
+    Tarjeta:
+      type: object
+      description: |
+        Con disponible=false solo se devuelven id, titulo, imagen si existe, disponible y fechaAgregado.
+        Se omiten estado, motivo de retiro y moderación en todos los casos.
+      additionalProperties: false
+      required: [id, titulo, disponible, fechaAgregado]
+      properties:
+        id: { type: integer, format: int64 }
+        titulo: { type: string }
+        imagen: { type: string }
+        disponible: { type: boolean }
+        fechaAgregado: { type: string, format: date-time }
+        descripcion: { type: string }
+        precio: { type: number, description: Precio final con descuento. }
+        precioBase: { type: number }
+        descuento: { type: integer, description: Porcentaje o cero. }
+        categoriaNombre: { type: string }
+        cantidad: { type: integer }
+        vendedorReputacion:
+          type: object
+          properties:
+            promedio: { type: number, nullable: true }
+            calificaciones: { type: integer }
+            ventas: { type: integer }
+  responses:
+    Lista:
+      description: Lista guardada
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Lista' }
+    Alta:
+      description: Primera alta con 201 y yaEstaba=false. Una repetición devuelve 200 y yaEstaba=true.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [listaId, productoId, yaEstaba]
+            properties:
+              listaId: { type: integer, format: int64 }
+              productoId: { type: integer, format: int64 }
+              yaEstaba: { type: boolean }
+    SinSesion:
+      description: NO_AUTENTICADO. Se requiere una sesión activa.
+    Ausente:
+      description: RECURSO_NO_ENCONTRADO. Lista ajena o inexistente, o producto inexistente o no disponible al guardar.
+    Duplicada:
+      description: LISTA_DUPLICADA. El nombre ya existe al ignorar mayúsculas y espacios exteriores.
+    Regla:
+      description: |
+        NOMBRE_INVALIDO para nombres vacíos o largos, LIMITE_LISTAS al superar 10 contando Favoritos,
+        LISTA_PREDETERMINADA al renombrar o borrar Favoritos, FAVORITO_PROPIO para publicaciones propias,
+        LIMITE_FAVORITOS al superar 100 por lista y REGLA_NEGOCIO para paginación inválida o productoId ausente.

@@ -2,6 +2,10 @@
 
 [Despliegue en Vercel, Render y Neon con Brevo y Cloudinary](docs/devops/despliegue_nube.md)
 
+## Favoritos y acceso
+
+Aplica [V11](DataBase/docs/GUIA_BD.md#9-actualizar-desde-v10-en-neon) antes de publicar el backend. Consulta el [contrato de favoritos](docs/api/favoritos-contrato.yaml) y las [pruebas de interfaz](frontend/README.md#favoritos-y-acceso).
+
 ## Reputación, reportes y vigencia
 
 El backend requiere [V9 y V10](DataBase/docs/GUIA_BD.md#8-actualizar-desde-v8-en-neon). Consulta el [contrato de reportes](docs/api/reportes-contrato.yaml) y la guía de nube para los avisos.

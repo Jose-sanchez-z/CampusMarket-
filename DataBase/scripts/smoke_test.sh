@@ -61,7 +61,7 @@ if "$ROOT/scripts/deploy.sh" --check >/dev/null 2>&1; then ok "base al día con 
 else mal "migraciones pendientes o inconsistentes (mira el detalle con ./scripts/deploy.sh --check)"; fi
 
 paso "3/6 Existen todas las tablas del sistema"
-TABLAS="usuarios tokens sesiones tokens_recuperacion contactos categorias productos imagenes descuentos intereses ventas calificaciones reportes"
+TABLAS="usuarios tokens sesiones tokens_recuperacion contactos categorias productos imagenes descuentos intereses ventas calificaciones reportes listas_favoritos favoritos"
 FALTAN=""
 for t in $TABLAS; do
   [[ "$(psql_q -c "SELECT to_regclass('public.$t') IS NOT NULL")" == t ]] || FALTAN="$FALTAN $t"

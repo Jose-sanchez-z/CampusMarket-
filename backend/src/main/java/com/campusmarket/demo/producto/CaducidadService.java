@@ -4,6 +4,7 @@ import com.campusmarket.demo.auth.EmailService;
 import com.campusmarket.demo.catalogo.CatalogoException.Conflicto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -11,11 +12,14 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @Service
 public class CaducidadService {
+    // Los hilos de Spring conservan el cargador de las plantillas dentro del JAR.
+    private final Executor tareas;
     private static final Logger log = LoggerFactory.getLogger(CaducidadService.class);
     private final ProductoRepository productos;
     private final EmailService correo;
@@ -27,12 +31,14 @@ public class CaducidadService {
     private volatile Instant siguiente = Instant.MIN;
 
     public CaducidadService(ProductoRepository productos, EmailService correo,
+            @Qualifier("applicationTaskExecutor") Executor tareas,
             @Value("${campusmarket.caducidad.habilitada}") boolean habilitada,
             @Value("${campusmarket.caducidad.dias}") int dias,
             @Value("${campusmarket.caducidad.aviso-dias}") int avisoDias,
             @Value("${campusmarket.frontend.url}") String origen) {
         if (dias < 1 || avisoDias < 0 || avisoDias > dias)
             throw new IllegalArgumentException("El plazo debe ser positivo y el aviso debe estar dentro del plazo");
+        this.tareas = tareas;
         this.productos = productos;
         this.correo = correo;
         this.habilitada = habilitada;
@@ -98,7 +104,7 @@ public class CaducidadService {
             }
             expirarVencidos();
             siguiente = Instant.now().plus(Duration.ofMinutes(5));
-            CompletableFuture.runAsync(this::enviarAvisos).whenComplete((ignorado, fallo) -> {
+            CompletableFuture.runAsync(this::enviarAvisos, tareas).whenComplete((ignorado, fallo) -> {
                 ejecutando.set(false);
                 if (fallo != null) log.error("No se pudo procesar el lote de avisos", fallo);
             });

@@ -1,11 +1,16 @@
 <script setup>
+import BotonFavorito from './BotonFavorito.vue'
 import ReputacionVendedor from './ReputacionVendedor.vue'
 import { textoStock } from '@/utils/productos'
 // Tarjeta de producto del catálogo, según los mockups "catalogo con filtro" (desktop y móvil).
 // El precio final ya viene calculado por el backend; aquí solo se da formato.
 import { ref, computed, watch } from 'vue'
 
-const props = defineProps({ producto: { type: Object, required: true } })
+const props = defineProps({
+  producto: { type: Object, required: true },
+  mostrarFavorito: Boolean,
+  noDisponible: Boolean,
+})
 defineEmits(['ver'])
 
 // S4-T04: si el archivo de la foto no existe (p. ej. base recién sembrada), se deja el fondo
@@ -25,7 +30,7 @@ const precioBase = computed(() => formato(props.producto.precioBase))
 </script>
 
 <template>
-  <article class="tarjeta" @click="$emit('ver', producto)">
+  <article class="tarjeta" :class="{ retirada: noDisponible }" @click="!noDisponible && $emit('ver', producto)">
     <div class="foto">
       <img
         v-if="producto.imagen && !fotoRota"
@@ -42,17 +47,19 @@ const precioBase = computed(() => formato(props.producto.precioBase))
           <path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21" />
         </svg>
       </div>
-      <span v-if="producto.descuento" class="dcto">-{{ producto.descuento }}%<span class="solo-pc"> DCTO</span></span>
+      <BotonFavorito v-if="mostrarFavorito && !noDisponible" class="corazon" :producto-id="producto.id" />
+      <span v-if="noDisponible" class="insignia">No disponible</span>
+      <span v-else-if="producto.descuento" class="dcto">-{{ producto.descuento }}%<span class="solo-pc"> DCTO</span></span>
     </div>
 
     <div class="cuerpo">
-      <p class="categoria">{{ producto.categoriaNombre }}</p>
+      <p v-if="!noDisponible" class="categoria">{{ producto.categoriaNombre }}</p>
       <h3>{{ producto.titulo }}</h3>
-      <small>{{ textoStock(producto.cantidad) }}</small>
+      <small v-if="!noDisponible">{{ textoStock(producto.cantidad) }}</small>
       <p v-if="producto.descripcion" class="detalle">{{ producto.descripcion }}</p>
 
       <ReputacionVendedor :datos="producto.vendedorReputacion" compacta />
-      <div class="pie">
+      <div v-if="!noDisponible" class="pie">
         <div class="precios">
           <span v-if="producto.descuento" class="tachado">{{ precioBase }}<span class="solo-pc"> COP</span></span>
           <span class="final">{{ precioFinal }} <span class="moneda">COP</span></span>
@@ -65,10 +72,20 @@ const precioBase = computed(() => formato(props.producto.precioBase))
         </button>
       </div>
     </div>
+    <div v-if="$slots.acciones" class="acciones" @click.stop><slot name="acciones" /></div>
   </article>
 </template>
 
 <style scoped>
+.corazon { position: absolute; top: .6rem; right: .6rem; }
+.acciones { padding: 0 .85rem .85rem; margin-top: auto; }
+.tarjeta.retirada { cursor: default; }
+.retirada img, .retirada .foto-placeholder { opacity: .45; filter: grayscale(1); }
+.retirada h3 { color: var(--texto-suave); }
+.insignia {
+  position: absolute; top: .7rem; left: .7rem; background: var(--texto);
+  color: var(--superficie); border-radius: .5rem; padding: .4rem .6rem; font-size: .8rem;
+}
 .tarjeta {
   display: flex; flex-direction: column; overflow: hidden; cursor: pointer; min-width: 0;
   background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px;
