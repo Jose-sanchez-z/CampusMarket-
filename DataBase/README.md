@@ -1,6 +1,6 @@
 # CampusMarket — Base de datos (E09)
 
-PostgreSQL 13+ · migraciones SQL V1 a V11 con `scripts/deploy.sh`.
+PostgreSQL 13+ · migraciones SQL V1 a V12 con `scripts/deploy.sh`.
 
 ## Levantar todo desde cero (S4-T14)
 
@@ -34,6 +34,7 @@ db/migration/V3__... a V8__...                 catálogo, ventas, moderación, f
 db/migration/V9__reportes.sql                  reportes y gestión de moderación
 db/migration/V10__caducidad_productos.sql      vigencia y avisos
 db/migration/V11__favoritos.sql                listas privadas y publicaciones guardadas
+db/migration/V12__condicion_producto.sql       condición física del producto
 db/seeds/S5_favoritos.sql                      ejemplos de favoritos después de S1 a S4
 db/seeds/S4_vigencia_reportes.sql              datos de prueba posteriores a S1, S2 y S3
 db/seeds/S1_datos_prueba.sql                    S1-T14  datos de prueba

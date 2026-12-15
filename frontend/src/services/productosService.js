@@ -56,6 +56,7 @@ function aProducto(p) {
     categoriaId: p.categoriaId,
     categoriaNombre: p.categoriaNombre || '',
     cantidad: p.cantidad ?? 1,
+    condicion: p.condicion,
     precioBase: base,
     precio: final,
     descuento: final < base ? Math.round((1 - final / base) * 100) : 0,

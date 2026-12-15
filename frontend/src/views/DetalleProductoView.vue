@@ -1,6 +1,6 @@
 <script setup>
 import ReputacionVendedor from '@/components/ReputacionVendedor.vue'
-import { textoStock } from '@/utils/productos'
+import { textoStock, condicionesProducto } from '@/utils/productos'
 // S3-T03 · Vista detalle y acceso a contacto público (HU-10), según
 // "detalle del producto(desktop).png", "detalle de producto(movil).png" y las
 // "variantes de detalle" (desktop y móvil) de Diseno/Sprint3.
@@ -289,6 +289,7 @@ function volver() {
             </p>
           </div>
 
+          <p v-if="producto.condicion">Condición: {{ condicionesProducto[producto.condicion] }}</p>
           <p v-if="producto.estado === 'DISPONIBLE'" role="status">{{ textoStock(producto.cantidad) }}</p>
           <FormularioCalificacion v-if="producto.miVenta && !producto.esPropietario"
             id="calificar" tabindex="-1" :mi-venta="producto.miVenta"

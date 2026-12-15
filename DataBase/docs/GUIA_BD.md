@@ -1,6 +1,6 @@
 # Guía de Base de Datos — CampusMarket (E09)
 
-PostgreSQL 16 · pgAdmin 4 · migraciones V1 a V11 con `scripts/deploy.sh`.
+PostgreSQL 16 · pgAdmin 4 · migraciones V1 a V12 con `scripts/deploy.sh`.
 Para Neon con datos existentes en V8, consulta la [sección 8](#8-actualizar-desde-v8-en-neon).
 
 ---
@@ -227,3 +227,9 @@ unset DATABASE_URL ENVIRONMENT
 4. Antes del primer uso ambas tablas nuevas están vacías. Comprueba que el catálogo y la sesión siguen funcionando. Despliega el backend con `ddl-auto=validate`, prueba `GET /favoritos/listas` con sesión y despliega el frontend. No se requieren variables nuevas. Para volver a la versión anterior conserva las tablas, así se mantienen las listas del usuario.
 
 En producción evita reset, semillas y registro manual de versiones. La sección 8 describe la actualización histórica con la revisión V10 (`4ca079f`). En pruebas, H2 genera las tablas desde las entidades con `create-drop`. Los índices parciales, las expresiones de PostgreSQL y las cascadas se comprueban con PostgreSQL 16 y `bash scripts/smoke_test.sh --solo-bd`.
+
+## 10. Actualizar desde V11 en Neon
+
+Crea un respaldo y verifica que estás en la base correcta. En `DataBase`, con la URI directa en `DATABASE_URL`, `ENVIRONMENT=prod` y sin un archivo .env que las sobrescriba, ejecuta `bash scripts/deploy.sh --check`. Si V1–V11 aparecen aplicadas y solo V12 está pendiente, ejecuta `bash scripts/deploy.sh && bash scripts/deploy.sh --check`. Deben figurar doce migraciones aplicadas. Si usas una base manual sin historial, comprueba primero que V11 ya está aplicada y ejecuta una sola vez el archivo V12 en el editor SQL de Neon.
+
+V12 añade `productos.condicion` con valores NUEVO, USADO o NULL. Las publicaciones existentes quedan sin especificar. Despliega primero el backend y luego el frontend. El backend anterior sigue siendo compatible.

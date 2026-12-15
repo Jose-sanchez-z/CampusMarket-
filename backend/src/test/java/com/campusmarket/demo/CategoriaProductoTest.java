@@ -123,6 +123,28 @@ class CategoriaProductoTest {
     }
 
     @Test
+    void condicionEnPublicacionCatalogoEdicionYDetalle() throws Exception {
+        var categoria = categorias.save(new Categoria("Libros"));
+        var cookie = login(vendedor.getCorreo());
+        String base = """
+                {"titulo":"Atlas","descripcion":"Geografía","categoriaId":%d,"cantidad":1,"precio":5000}
+                """.formatted(categoria.getId()).strip();
+        String datos = base.substring(0, base.length() - 1) + ",\"condicion\":\"USADO\"}";
+        var parte = new MockMultipartFile("producto", "", MediaType.APPLICATION_JSON_VALUE, datos.getBytes(StandardCharsets.UTF_8));
+        mvc.perform(multipart("/productos").file(parte).file(parteImagenPng()).cookie(cookie))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.condicion").value("USADO"));
+        mvc.perform(get("/productos")).andExpect(jsonPath("$.contenido[0].condicion").value("USADO"));
+        String ruta = "/productos/" + productos.findAll().get(0).getId();
+        mvc.perform(put(ruta).cookie(cookie).contentType(MediaType.APPLICATION_JSON).content(datos.replace("USADO", "NUEVO")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.condicion").value("NUEVO"));
+        mvc.perform(put(ruta).cookie(cookie).contentType(MediaType.APPLICATION_JSON).content(base))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.condicion").value("NUEVO"));
+        mvc.perform(put(ruta).cookie(cookie).contentType(MediaType.APPLICATION_JSON).content(datos.replace("USADO", "OTRO")))
+                .andExpect(status().is4xxClientError());
+        mvc.perform(get(ruta)).andExpect(jsonPath("$.condicion").value("NUEVO"));
+    }
+
+    @Test
     void vendedorCreaProductoConImagenYFiltraPorCategoria() throws Exception {
         Categoria libros = categorias.save(new Categoria("Libros"));
         Categoria ropa = categorias.save(new Categoria("Ropa"));

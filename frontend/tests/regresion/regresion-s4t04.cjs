@@ -449,6 +449,7 @@ async function suiteEscritorio() {
     await ir(rita, '/productos/nuevo')
     await rita.getByLabel('Título del producto *').fill(`Calculadora gráfica TI-84 ${SELLO}`)
     await rita.getByLabel('Categoría *').selectOption({ label: 'Electrónica' })
+    await rita.selectOption('#condicion', 'USADO')
     await rita.getByLabel('Precio (COP) *').fill('100000')
     await rita.getByLabel('Descripción *').fill('Funciona perfecto, incluye cable USB y estuche. Entrega en biblioteca.')
     await rita.locator('input[type=file]#imagen').setInputFiles(FOTO)

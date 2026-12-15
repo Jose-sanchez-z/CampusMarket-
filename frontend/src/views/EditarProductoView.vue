@@ -1,5 +1,5 @@
 <script setup>
-import { cantidadValida } from '@/utils/productos'
+import { cantidadValida, condicionesProducto } from '@/utils/productos'
 // S2-T08 · Edición de una publicación propia (HU-08) y gestión de sus fotos (HU-07).
 // Ocultar el acceso a quien no es dueño es solo interfaz (CA-08-02): si el backend
 // responde 403 o 404, se muestra el aviso en el catálogo.
@@ -33,7 +33,7 @@ const id = computed(() => route.params.id)
 const cargando = ref(true)
 const errorCarga = ref('')
 const producto = ref(null)
-const form = reactive({ titulo: '', descripcion: '', categoriaId: '', precio: '', cantidad: 1 })
+const form = reactive({ titulo: '', descripcion: '', categoriaId: '', precio: '', cantidad: 1, condicion: '' })
 const errores = reactive({})
 const errorGeneral = ref('')
 const guardando = ref(false)
@@ -88,6 +88,7 @@ async function cargar() {
     form.descripcion = p.descripcion
     form.categoriaId = p.categoriaId
     form.cantidad = p.cantidad
+    form.condicion = p.condicion ?? ''
     form.precio = String(p.precio)
     imagenes.value = p.imagenes ?? []
   } catch (e) {
@@ -139,6 +140,7 @@ async function guardar() {
       descripcion: form.descripcion.trim(),
       categoriaId: Number(form.categoriaId),
       cantidad: form.cantidad,
+      condicion: form.condicion || null,
       precio: Number(String(form.precio).trim()),
     })
     router.push({ name: 'catalogo', query: { aviso: 'editado' } })
@@ -348,6 +350,14 @@ async function reactivarPublicacion() {
                    :disabled="guardando || esVendido" />
             <p v-if="errores.precio" class="error">{{ errores.precio }}</p>
           </div>
+        </div>
+
+        <div class="campo">
+          <label for="condicion">Condición del producto</label>
+          <select id="condicion" v-model="form.condicion" :disabled="guardando || esVendido">
+            <option value="" disabled>Sin especificar</option>
+            <option v-for="(texto, clave) in condicionesProducto" :key="clave" :value="clave">{{ texto }}</option>
+          </select>
         </div>
 
         <div class="campo">

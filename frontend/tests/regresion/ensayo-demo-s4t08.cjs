@@ -329,6 +329,7 @@ async function ensayo() {
     await ir(marta, '/productos/nuevo')
     await marta.getByLabel('Título del producto *').fill(PRODUCTO)
     await marta.getByLabel('Categoría *').selectOption({ label: 'Electrónica' })
+    await marta.selectOption('#condicion', 'USADO')
     await marta.getByLabel('Precio (COP) *').fill('120000')
     await marta.getByLabel('Descripción *').fill('Audífonos inalámbricos con 40 horas de batería. Incluyen cable de carga. Entrega en la biblioteca central.')
     await marta.locator('input[type=file]#imagen').setInputFiles(FOTO)

@@ -1,7 +1,7 @@
 <script setup>
 import BotonFavorito from './BotonFavorito.vue'
 import ReputacionVendedor from './ReputacionVendedor.vue'
-import { textoStock } from '@/utils/productos'
+import { textoStock, condicionesProducto } from '@/utils/productos'
 // Tarjeta de producto del catálogo, según los mockups "catalogo con filtro" (desktop y móvil).
 // El precio final ya viene calculado por el backend; aquí solo se da formato.
 import { ref, computed, watch } from 'vue'
@@ -53,7 +53,7 @@ const precioBase = computed(() => formato(props.producto.precioBase))
     </div>
 
     <div class="cuerpo">
-      <p v-if="!noDisponible" class="categoria">{{ producto.categoriaNombre }}</p>
+      <p v-if="!noDisponible" class="categoria">{{ producto.categoriaNombre }}<span v-if="producto.condicion"> · {{ condicionesProducto[producto.condicion] }}</span></p>
       <h3>{{ producto.titulo }}</h3>
       <small v-if="!noDisponible">{{ textoStock(producto.cantidad) }}</small>
       <p v-if="producto.descripcion" class="detalle">{{ producto.descripcion }}</p>

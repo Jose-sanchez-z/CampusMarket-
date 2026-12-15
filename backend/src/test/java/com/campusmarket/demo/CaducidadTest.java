@@ -104,7 +104,7 @@ class CaducidadTest extends SeguridadBase {
         assertEquals(1, vigencia.enviarAvisos());
         verify(correo, times(2)).avisarCaducidad(vendedor.getCorreo(), vendedor.getNombre(), "Libro", 6,
                 "http://localhost:5173/panel-vendedor/" + p.getId());
-        servicio.editar(p.getId(), vendedor, "Libro 2", p.getDescripcion(), categoria.getId(), p.getPrecio(), 2);
+        servicio.editar(p.getId(), vendedor, "Libro 2", p.getDescripcion(), categoria.getId(), p.getPrecio(), 2, null);
         assertNull(actual().getAvisoCaducidadEn());
         assertEquals(0, vigencia.enviarAvisos());
         envejecer(p, 61);
