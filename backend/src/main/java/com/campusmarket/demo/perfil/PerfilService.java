@@ -1,6 +1,10 @@
 package com.campusmarket.demo.perfil;
 
 import com.campusmarket.demo.sesion.Usuario;
+import com.campusmarket.demo.producto.ImagenStorageService;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 import com.campusmarket.demo.sesion.UsuarioRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,12 +48,32 @@ public class PerfilService {
     private final UsuarioRepository usuarios;
     private final ContactoRepository contactos;
 
-    public PerfilService(UsuarioRepository usuarios, ContactoRepository contactos) {
+    private final ImagenStorageService storage;
+
+    public PerfilService(UsuarioRepository usuarios, ContactoRepository contactos, ImagenStorageService storage) {
+        this.storage = storage;
         this.usuarios = usuarios;
         this.contactos = contactos;
     }
 
     // ------------------------------------------------------------------ perfil
+
+    /** Serializa los reemplazos para que dos cambios no dejen una foto huérfana. */
+    @Transactional
+    public Usuario cambiarFoto(Long usuarioId, MultipartFile archivo) {
+        Usuario usuario = usuarios.findForUpdateById(usuarioId).orElseThrow(PerfilException::contactoNoEncontrado);
+        String anterior = usuario.getFotoPerfil();
+        String nueva = archivo == null ? null : storage.guardar(archivo).nombreArchivo();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int estado) {
+                if (estado == STATUS_COMMITTED) storage.eliminarSiExiste(anterior);
+                if (estado == STATUS_ROLLED_BACK) storage.eliminarSiExiste(nueva);
+            }
+        });
+        usuario.setFotoPerfil(nueva);
+        return usuario;
+    }
 
     /** Solo se acepta `nombre`. Cualquier otro campo (rol, estado, correo...) se rechaza con 422. */
     @Transactional
@@ -69,7 +93,7 @@ public class PerfilService {
         if (nombre.length() > NOMBRE_MAX) {
             throw PerfilException.invalido("El nombre no puede superar " + NOMBRE_MAX + " caracteres");
         }
-        Usuario usuario = usuarios.findById(usuarioId).orElseThrow(PerfilException::contactoNoEncontrado);
+        Usuario usuario = usuarios.findForUpdateById(usuarioId).orElseThrow(PerfilException::contactoNoEncontrado);
         usuario.setNombre(nombre);
         return usuarios.save(usuario);
     }

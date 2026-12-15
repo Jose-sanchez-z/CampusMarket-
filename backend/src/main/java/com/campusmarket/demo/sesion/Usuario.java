@@ -12,6 +12,8 @@ public class Usuario {
     private String correo;
     @Column(nullable = false)
     private String nombre;
+    @Column(name = "foto_perfil", length = 500)
+    private String fotoPerfil;
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
     @Column(nullable = false)
@@ -22,6 +24,8 @@ public class Usuario {
     public Long getId() { return id; }
     public String getCorreo() { return correo; }
     public void setCorreo(String correo) { this.correo = correo; }
+    public String getFotoPerfil() { return fotoPerfil; }
+    public void setFotoPerfil(String fotoPerfil) { this.fotoPerfil = fotoPerfil; }
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
     public String getPasswordHash() { return passwordHash; }

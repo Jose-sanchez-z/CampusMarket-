@@ -13,7 +13,16 @@ paths:
         - {in: query, name: pagina, schema: {type: integer, minimum: 0, default: 0}}
         - {in: query, name: tamano, schema: {type: integer, minimum: 1, maximum: 48, default: 15}}
       responses:
-        '200': {description: Página administrativa de productos}
+        '200':
+          description: Página administrativa con cantidad restante de solo lectura
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  contenido:
+                    type: array
+                    items: { $ref: './productos-contrato.yaml#/components/schemas/Producto' }
         '400': {description: Parámetro de tipo incorrecto}
         '401': {description: Sesión inválida}
         '403': {description: Rol insuficiente}
@@ -51,6 +60,7 @@ paths:
                 required: [id, estado, moderado]
                 properties:
                   moderado: {type: boolean}
+                  cantidad: {type: integer, readOnly: true, minimum: 0, maximum: 999}
                   id: {type: integer, format: int64}
                   estado: {type: string, enum: [INACTIVO, DISPONIBLE]}
         '400':

@@ -11,7 +11,7 @@
 // NO se ejecuta con `npm test` (necesita backend, base y navegador): se corre a mano.
 //
 // Requisitos (ver docs/evidencias/S4-T04/README.md):
-//   1. PostgreSQL con V1–V6 y las semillas S1–S3 recién cargadas
+//   1. PostgreSQL con V1–V8 y las semillas S1–S3 recién cargadas
 //      (DataBase/scripts/reset.sh --seed). Las pruebas cambian datos: resetear antes de cada corrida.
 //   2. Backend en http://localhost:8080 con el correo hacia un SMTP local que guarde los
 //      mensajes como .eml en CORREOS_DIR (para leer los códigos de verificación y recuperación).
@@ -178,7 +178,7 @@ async function apiSesion(correo, clave = CLAVE) {
 
 async function apiPublicar(cookie, { titulo, precio, categoriaId = 6, descripcion = 'Publicación de prueba de regresión S4-T04.' }) {
   const fd = new FormData()
-  fd.append('producto', new Blob([JSON.stringify({ titulo, descripcion, precio, categoriaId })], { type: 'application/json' }))
+  fd.append('producto', new Blob([JSON.stringify({ titulo, descripcion, precio, categoriaId, cantidad: 1 })], { type: 'application/json' }))
   fd.append('archivo', new Blob([fs.readFileSync(FOTO)], { type: 'image/png' }), 'foto.png')
   const r = await fetch(`${API}/productos`, { method: 'POST', headers: { Cookie: cookie }, body: fd })
   afirmar(r.status === 201, `POST /productos → ${r.status} ${await r.clone().text()}`)

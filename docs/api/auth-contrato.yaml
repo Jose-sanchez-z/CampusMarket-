@@ -247,6 +247,7 @@ components:
         id: { type: integer, example: 1 }
         nombre: { type: string, example: Ana Activa }
         rol: { type: string, enum: [ESTUDIANTE, ADMIN] }
+        fotoUrl: { type: string, nullable: true }
     YoResponse:
       type: object
       properties:
@@ -254,3 +255,4 @@ components:
         nombre: { type: string, example: Ana Activa }
         correo: { type: string, example: activa@uni.edu }
         rol: { type: string, enum: [ESTUDIANTE, ADMIN] }
+        fotoUrl: { type: string, nullable: true }

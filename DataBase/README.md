@@ -84,3 +84,10 @@ Contraseñas: estudiantes `Campus123*`, admin `Admin123*`.
    el insert (CHECK). Así `Ana@x.co` y `ana@x.co` no pueden coexistir.
 6. **Duplicado concurrente:** capturar `DataIntegrityViolationException` (SQLSTATE 23505) y responder 409, además
    de la verificación previa.
+
+## Actualización V7 y V8
+
+- `db/migration/V7__foto_perfil_usuarios.sql` añade la referencia opcional de la foto del usuario.
+- `db/migration/V8__cantidad_productos_ventas.sql` añade las existencias, las unidades vendidas y la unicidad por producto y comprador.
+
+Con PostgreSQL en marcha y las variables de conexión configuradas, ejecuta `bash scripts/deploy.sh --check` y después `bash scripts/deploy.sh`. El script recorre V*.sql por versión, registra el checksum y usa una transacción por archivo. Docker Compose arranca PostgreSQL y no aplica las migraciones por sí mismo. Consulta [la guía](docs/GUIA_BD.md#7-actualizar-desde-v6) para bases existentes.

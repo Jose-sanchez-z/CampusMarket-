@@ -38,8 +38,9 @@ ON CONFLICT DO NOTHING;
 -- ---------------------------------------------------------------------
 -- PRODUCTOS (DISPONIBLE e INACTIVO)
 -- ---------------------------------------------------------------------
-INSERT INTO productos (vendedor_id, categoria_id, titulo, descripcion, precio, estado)
-SELECT u.id, c.id, v.titulo, v.descripcion, v.precio, v.estado
+INSERT INTO productos (vendedor_id, categoria_id, titulo, descripcion, precio, estado, cantidad)
+SELECT u.id, c.id, v.titulo, v.descripcion, v.precio, v.estado,
+       CASE WHEN v.estado = 'VENDIDO' THEN 0 WHEN v.titulo LIKE 'Cálculo de Stewart%' THEN 4 ELSE 1 END
   FROM (VALUES
     ('activa1@gmail.com', 'Libros',      'Cálculo de Stewart 8va Edición',         'Libro en excelente estado, sin rayones ni hojas sueltas.',     85000.00, 'DISPONIBLE'),
     ('activa1@gmail.com', 'Electrónica', 'Calculadora Científica Casio fx-991LAX', 'Incluye tapa protectora y batería nueva.',                    65000.00, 'DISPONIBLE'),

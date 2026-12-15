@@ -150,3 +150,19 @@ Con pocas filas (como las semillas) Postgres usa *Seq Scan* aunque exista el ín
   repos separados, carpeta del backend). Con esa estructura se ajustan las rutas de la sección 3.2.
 - **Pruebas manuales en pgAdmin:** se agregan a esta guía una vez confirmadas.
 - **Decisiones por confirmar:** hash del token (SHA-256), tabla única de tokens con `tipo`, nombre de la cookie (E08).
+
+## 7. Actualizar desde V6
+
+1. Confirma la rama de Neon y la base. Crea una rama de respaldo antes de migrar. Pausa las escrituras hasta actualizar los dos servicios.
+2. Comprueba `SELECT to_regclass('public.schema_migrations');`. Si existe y contiene V1–V6, desde DataBase con `DATABASE_URL` de PostgreSQL y `ENVIRONMENT=prod`, usa `bash scripts/deploy.sh --check`. Deben quedar pendientes solo V7 y V8. Ejecuta `bash scripts/deploy.sh` y repite la comprobación.
+3. Si V1–V6 se aplicaron manualmente, verifica que existen `productos.moderado` y `uq_ventas_producto`, y que las columnas nuevas todavía no existen. En el editor SQL ejecuta en un solo bloque `BEGIN;`, el contenido de V7, el de V8 y `COMMIT;`. Si usas Flyway, deja que su propio historial gestione los archivos. Evita mezclar métodos.
+4. V7 deja la foto vacía. V8 asigna una unidad a cada venta anterior y una a cada producto salvo los vendidos, que reciben cero. Comprueba que la consulta siguiente devuelve cero filas y compara los recuentos de usuarios, productos, ventas y calificaciones con los anteriores.
+
+```sql
+SELECT id, estado, cantidad FROM productos
+WHERE (estado = 'VENDIDO') <> (cantidad = 0)
+   OR cantidad NOT BETWEEN 0 AND 999;
+```
+
+5. Arranca el backend con `ddl-auto=validate` y actualiza el frontend antes de reabrir las escrituras. En producción evita reset, semillas y registro manual de migraciones pendientes.
+6. En pruebas, H2 usa `create-drop` a partir de las entidades. Las restricciones y la actualización de datos se comprueban por separado en PostgreSQL con las migraciones, `db/tests/smoke_test.sql`, `db/tests/pruebas_transaccionales_s3.sql` y la auditoría.

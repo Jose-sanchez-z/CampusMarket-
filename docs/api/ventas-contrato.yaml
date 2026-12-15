@@ -8,13 +8,9 @@ info:
     **Sesión:** exige la cookie HttpOnly `CM_SESION`. Envía la petición con credenciales
     (`credentials: 'include'` en fetch o `withCredentials: true` en Axios). Sin sesión válida responde 401.
 
-    **El vendedor sale siempre de la sesión.** Lo único que llega del cliente es `compradorId`.
-
-    **Atomicidad (CA-13-01):** la venta y el cambio del producto a `VENDIDO` ocurren en una sola transacción.
-    Si algo falla, no queda ninguna de las dos cosas. Los demás interesados se conservan sin cambios.
-
-    **Una sola venta por producto (CA-13-02):** si dos peticiones llegan a la vez para el mismo producto, una
-    responde 201 y la otra 409 `PRODUCTO_YA_VENDIDO`.
+    El vendedor procede de la sesión. Se bloquea el producto hasta confirmar la venta
+    y descontar sus unidades. Pasa a VENDIDO al agotarse. Cada comprador solo puede
+    registrar una compra por producto y calificarla aunque queden existencias.
 
     **Errores:** todos incluyen `codigo`, `mensaje` y el objeto `campos`. Ver contrato_final_api.md.
 servers:
@@ -25,6 +21,30 @@ tags:
 security:
   - cookieSesion: []
 paths:
+  /ventas/mis-compras:
+    get:
+      summary: Compras del usuario en sesión por fecha descendente
+      responses:
+        '401': { description: Sin sesión }
+        '200':
+          description: El precio corresponde al precio unitario vigente del producto.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: integer, format: int64 }
+                    productoId: { type: integer, format: int64 }
+                    tituloProducto: { type: string }
+                    cantidad: { type: integer, minimum: 1 }
+                    precio: { type: number }
+                    imagenUrl: { type: string, nullable: true }
+                    vendedorNombre: { type: string }
+                    fechaVenta: { type: string, format: date-time }
+                    calificada: { type: boolean }
+                    estrellas: { type: integer, nullable: true }
   /productos/{id}/venta:
     parameters:
       - name: id
@@ -48,15 +68,18 @@ paths:
               type: object
               required: [compradorId]
               properties:
+                cantidad: { type: integer, minimum: 1, default: 1 }
                 compradorId: { type: integer, format: int64, example: 10 }
       responses:
         '201':
-          description: Venta registrada y producto marcado como VENDIDO.
+          description: Venta registrada. Solo se marca VENDIDO si cantidadRestante es cero.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/VentaCreada' }
               example:
                 ventaId: 4
+                cantidad: 1
+                cantidadRestante: 0
                 productoId: 5
                 compradorId: 10
                 vendedorId: 2
@@ -88,7 +111,7 @@ paths:
                 mensaje: Producto no encontrado
                 campos: {}
         '409':
-          description: El producto ya fue vendido o no está disponible.
+          description: Producto vendido o inactivo, CANTIDAD_INSUFICIENTE o COMPRADOR_YA_COMPRO.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -106,7 +129,7 @@ paths:
                     mensaje: El producto no está disponible para la venta
                     campos: {}
         '422':
-          description: Comprador inválido o sin interés registrado.
+          description: Comprador inválido, sin interés registrado o CANTIDAD_INVALIDA por cantidad menor que uno.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -141,6 +164,8 @@ components:
     VentaCreada:
       type: object
       properties:
+        cantidad: { type: integer, minimum: 1 }
+        cantidadRestante: { type: integer, minimum: 0 }
         ventaId: { type: integer, format: int64 }
         productoId: { type: integer, format: int64 }
         compradorId: { type: integer, format: int64 }

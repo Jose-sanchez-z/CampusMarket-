@@ -154,6 +154,7 @@ components:
     ItemInteresado:
       type: object
       properties:
+        yaCompro: { type: boolean }
         interesId: { type: integer, format: int64 }
         comprador:
           type: object

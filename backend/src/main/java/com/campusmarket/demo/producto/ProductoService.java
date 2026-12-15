@@ -12,7 +12,6 @@ import com.campusmarket.demo.sesion.UsuarioRepository;
 import com.campusmarket.demo.venta.Calificacion;
 import com.campusmarket.demo.venta.CalificacionRepository;
 import com.campusmarket.demo.interes.InteresRepository;
-import com.campusmarket.demo.venta.Venta;
 import com.campusmarket.demo.venta.VentaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.PageRequest;
@@ -54,20 +53,20 @@ public class ProductoService {
         return ventas.listarCompras(comprador.getId());
     }
 
-    public record MiVentaDto(Long id, Instant fecha, boolean calificada, Integer estrellas, String comentario) {}
+    public record MiVentaDto(Long id, Instant fecha, int cantidad, boolean calificada, Integer estrellas, String comentario) {}
 
     public record ProductoResponse(
-            Long id, String titulo, String descripcion, BigDecimal precio, BigDecimal precioFinal,
+            Long id, String titulo, String descripcion, int cantidad, BigDecimal precio, BigDecimal precioFinal,
             Integer descuentoPorcentaje, String estado, boolean moderado, Long categoriaId, String categoriaNombre,
             Long vendedorId, String vendedorNombre, String imagenPrincipal, List<ImagenDto> imagenes,
             Instant fechaCreacion
     ) {}
 
     public record ProductoDetalleResponse(
-            Long id, String titulo, String descripcion, BigDecimal precio, BigDecimal precioFinal,
+            Long id, String titulo, String descripcion, int cantidad, BigDecimal precio, BigDecimal precioFinal,
             Integer descuentoPorcentaje, String estado, boolean moderado, Long categoriaId, String categoriaNombre,
             Long vendedorId, String vendedorNombre, String imagenPrincipal, List<ImagenDto> imagenes,
-            Instant fechaCreacion, List<ContactoPublicoDto> contactosPublicos,
+            Instant fechaCreacion, String vendedorFotoUrl, List<ContactoPublicoDto> contactosPublicos,
             boolean esPropietario, boolean yaMostreInteres, MiVentaDto miVenta
     ) {}
 
@@ -136,9 +135,10 @@ public class ProductoService {
         return producto;
     }
     @Transactional
-    public ProductoResponse crearConImagen(Usuario vendedor, String titulo, String descripcion,
-                                           Long categoriaId, BigDecimal precio, MultipartFile archivo) {
-        if (archivo == null || archivo.isEmpty()) throw new IllegalArgumentException("La imagen principal es obligatoria");
+    public ProductoResponse crearConImagenes(Usuario vendedor, String titulo, String descripcion,
+                                           Long categoriaId, BigDecimal precio, Integer cantidad, List<MultipartFile> archivos) {
+        if (archivos == null || archivos.isEmpty() || archivos.get(0).isEmpty()) throw new IllegalArgumentException("La imagen principal es obligatoria");
+        validarLimite(archivos.size());
         if (vendedor == null || !"ACTIVA".equals(vendedor.getEstado())) {
             throw new AccesoDenegado("Solo vendedores activos pueden publicar productos");
         }
@@ -148,14 +148,16 @@ public class ProductoService {
         if (categoriaId == null) throw new IllegalArgumentException("La categoría es obligatoria");
         Categoria categoria = categoriaService.obtenerActiva(categoriaId);
 
-        Producto guardado = productos.save(new Producto(
-                vendedor.getId(), categoria.getId(), tituloLimpio, descLimpia, precioValido));
-        guardarImagen(guardado.getId(), archivo);
+        Producto nuevo = new Producto(
+                vendedor.getId(), categoria.getId(), tituloLimpio, descLimpia, precioValido);
+        nuevo.setCantidad(validarCantidad(cantidad));
+        Producto guardado = productos.save(nuevo);
+        for (MultipartFile archivo : archivos) guardarImagen(guardado.getId(), archivo);
         return obtenerPorId(guardado.getId(), vendedor);
     }
 
     @Transactional
-    public ProductoResponse editar(Long productoId, Usuario vendedor, String titulo, String descripcion, Long categoriaId, BigDecimal precio) {
+    public ProductoResponse editar(Long productoId, Usuario vendedor, String titulo, String descripcion, Long categoriaId, BigDecimal precio, Integer cantidad) {
         Producto producto = exigirPropietario(bloquearProducto(productoId), vendedor);
         if (Producto.ESTADO_VENDIDO.equals(producto.getEstado())) {
             throw new ReglaNegocio("PRODUCTO_YA_VENDIDO", "No se puede editar un producto marcado como vendido");
@@ -172,6 +174,7 @@ public class ProductoService {
         producto.setTitulo(tituloLimpio);
         producto.setDescripcion(descLimpia);
         producto.setPrecio(precioValido);
+        producto.setCantidad(validarCantidad(cantidad));
         return enriquecerLista(List.of(productos.save(producto))).get(0);
     }
     @Transactional
@@ -193,6 +196,7 @@ public class ProductoService {
         if (Producto.ESTADO_VENDIDO.equals(producto.getEstado())) {
             throw new ReglaNegocio("PRODUCTO_YA_VENDIDO", "Un producto vendido no puede cambiar de estado");
         }
+        if (Producto.ESTADO_DISPONIBLE.equals(nuevoEstado)) validarCantidad(producto.getCantidad());
         producto.setEstado(nuevoEstado);
         return enriquecerLista(List.of(productos.save(producto))).get(0);
     }
@@ -218,6 +222,7 @@ public class ProductoService {
         if (!desactivar && !producto.isModerado()) {
             throw new Conflicto("PRODUCTO_NO_MODERADO", "La publicación no fue desactivada por moderación");
         }
+        if (!desactivar) validarCantidad(producto.getCantidad());
         producto.moderar(desactivar, motivo);
         return enriquecerLista(List.of(producto)).get(0);
     }
@@ -279,10 +284,14 @@ public class ProductoService {
         Producto producto = productos.buscarParaActualizar(productoId)
                 .orElseThrow(() -> new RecursoNoEncontrado("Producto no encontrado"));
         exigirPropietario(producto, vendedor);
-        if (imagenes.findByProductoIdOrderByIdAsc(productoId).size() >= MAX_IMAGENES_POR_PRODUCTO) {
+        validarLimite(imagenes.findByProductoIdOrderByIdAsc(productoId).size() + 1);
+        return guardarImagen(productoId, archivo);
+    }
+
+    private void validarLimite(int total) {
+        if (total > MAX_IMAGENES_POR_PRODUCTO) {
             throw new ReglaNegocio("LIMITE_IMAGENES", "Un producto no puede tener más de " + MAX_IMAGENES_POR_PRODUCTO + " imágenes");
         }
-        return guardarImagen(productoId, archivo);
     }
 
     private ImagenDto guardarImagen(Long productoId, MultipartFile archivo) {
@@ -408,29 +417,21 @@ public class ProductoService {
                         .map(ContactoPublicoDto::desde).toList()
                 : List.of();
 
-        MiVentaDto miVenta = null;
-        if (usuarioActual != null) {
-            Optional<Venta> ventaOpt = ventas.findByProductoId(id);
-            if (ventaOpt.isPresent()) {
-                Venta v = ventaOpt.get();
-                if (v.getCompradorId().equals(usuarioActual.getId()) || v.getVendedorId().equals(usuarioActual.getId())) {
-                    Optional<Calificacion> calOpt = calificaciones.findByVentaId(v.getId());
-                    miVenta = new MiVentaDto(
-                            v.getId(),
-                            v.getFecha(),
-                            calOpt.isPresent(),
-                            calOpt.map(c -> c.getEstrellas().intValue()).orElse(null),
-                            calOpt.map(Calificacion::getComentario).orElse(null)
-                    );
-                }
-            }
-        }
+        MiVentaDto miVenta = usuarioActual == null || esPropietario ? null :
+                ventas.findByProductoIdAndCompradorId(id, usuarioActual.getId()).map(v -> {
+                    Optional<Calificacion> cal = calificaciones.findByVentaId(v.getId());
+                    return new MiVentaDto(v.getId(), v.getFecha(), v.getCantidad(), cal.isPresent(),
+                            cal.map(c -> c.getEstrellas().intValue()).orElse(null),
+                            cal.map(Calificacion::getComentario).orElse(null));
+                }).orElse(null);
 
         return new ProductoDetalleResponse(
-                base.id(), base.titulo(), base.descripcion(), base.precio(), base.precioFinal(),
+                base.id(), base.titulo(), base.descripcion(), base.cantidad(), base.precio(), base.precioFinal(),
                 base.descuentoPorcentaje(), base.estado(), base.moderado(), base.categoriaId(), base.categoriaNombre(),
                 base.vendedorId(), base.vendedorNombre(), base.imagenPrincipal(), base.imagenes(),
-                base.fechaCreacion(), contactosPublicos, esPropietario, yaMostreInteres, miVenta
+                base.fechaCreacion(), usuarios.findById(base.vendedorId()).map(Usuario::getFotoPerfil)
+                        .map(ImagenStorageService::urlImagen).orElse(null),
+                contactosPublicos, esPropietario, yaMostreInteres, miVenta
         );
     }
 
@@ -464,7 +465,7 @@ public class ProductoService {
     private ProductoResponse armarRespuesta(Producto p, Integer porcentajeDesc, String catNombre, String vendNombre, List<ImagenDto> imgs) {
         String principal = imgs.isEmpty() ? null : imgs.get(0).url();
         BigDecimal precioFinal = calcularPrecioFinal(p.getPrecio(), porcentajeDesc);
-        return new ProductoResponse(p.getId(), p.getTitulo(), p.getDescripcion(), p.getPrecio(), precioFinal,
+        return new ProductoResponse(p.getId(), p.getTitulo(), p.getDescripcion(), p.getCantidad(), p.getPrecio(), precioFinal,
                 porcentajeDesc, p.getEstado(), p.isModerado(), p.getCategoriaId(), catNombre, p.getVendedorId(), vendNombre,
                 principal, imgs, p.getFechaCreacion());
     }
@@ -474,6 +475,13 @@ public class ProductoService {
         String limpio = valor.trim();
         if (limpio.length() > maxLen) throw new IllegalArgumentException(msgLargo);
         return limpio;
+    }
+
+    private static int validarCantidad(Integer cantidad) {
+        if (cantidad == null || cantidad < 1 || cantidad > 999) {
+            throw new ReglaNegocio("CANTIDAD_INVALIDA", "La cantidad debe ser un entero entre 1 y 999");
+        }
+        return cantidad;
     }
 
     public static BigDecimal validarPrecio(BigDecimal precio) {

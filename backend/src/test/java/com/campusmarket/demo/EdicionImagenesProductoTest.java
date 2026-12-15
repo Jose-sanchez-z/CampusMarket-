@@ -103,6 +103,34 @@ class EdicionImagenesProductoTest {
     }
 
     @Test
+    void fotoDePerfilConSesionReemplazoYBorradoSeguro() throws Exception {
+        String ruta = "/usuarios/yo/foto";
+        Cookie cookie = login(vendedor.getCorreo());
+        mvc.perform(multipart(ruta).file(crearPngValido("perfil.png"))).andExpect(status().isUnauthorized());
+        mvc.perform(delete(ruta)).andExpect(status().isUnauthorized());
+        mvc.perform(patch("/usuarios/yo").cookie(cookie).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fotoPerfil\":\"ruta\"}")).andExpect(status().isUnprocessableContent());
+        mvc.perform(multipart(ruta).file(crearPngValido("uno.png")).cookie(cookie))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.fotoUrl").isString());
+        String foto = usuarios.findById(vendedor.getId()).orElseThrow().getFotoPerfil();
+        mvc.perform(get("/productos/" + producto.getId())).andExpect(jsonPath("$.vendedorFotoUrl").value("/imagenes/" + foto));
+        mvc.perform(get("/auth/yo").cookie(cookie)).andExpect(jsonPath("$.fotoUrl").value("/imagenes/" + foto));
+        for (byte[] bytes : new byte[][] { {1}, new byte[5242881] }) {
+            mvc.perform(multipart(ruta).file(new MockMultipartFile("archivo", "x.png", "image/png", bytes)).cookie(cookie))
+                    .andExpect(status().isUnprocessableContent());
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(tempUploads.resolve(foto).toFile().exists());
+        mvc.perform(multipart(ruta).file(crearPngValido("dos.png")).cookie(cookie)).andExpect(status().isOk());
+        org.junit.jupiter.api.Assertions.assertFalse(tempUploads.resolve(foto).toFile().exists());
+        String segunda = usuarios.findById(vendedor.getId()).orElseThrow().getFotoPerfil();
+        org.junit.jupiter.api.Assertions.assertTrue(tempUploads.resolve(segunda).toFile().exists());
+        mvc.perform(delete(ruta).cookie(cookie)).andExpect(status().isNoContent());
+        mvc.perform(delete(ruta).cookie(cookie)).andExpect(status().isNoContent());
+        org.junit.jupiter.api.Assertions.assertFalse(tempUploads.resolve(segunda).toFile().exists());
+        mvc.perform(get("/usuarios/yo").cookie(cookie)).andExpect(jsonPath("$.fotoUrl").doesNotExist());
+    }
+
+    @Test
     void duenoEditaProductoYRechazaTercerosCon403() throws Exception {
         Cookie cookieDueno = login(vendedor.getCorreo());
         Cookie cookieIntruso = login(otroUsuario.getCorreo());
@@ -112,7 +140,7 @@ class EdicionImagenesProductoTest {
                   "titulo": "Portátil Lenovo ThinkPad",
                   "descripcion": "16GB RAM y SSD 512GB",
                   "categoriaId": %d,
-                  "precio": 1350000.00
+                  "cantidad": 4, "precio": 1350000.00
                 }
                 """.formatted(categoria.getId());
 
@@ -128,7 +156,8 @@ class EdicionImagenesProductoTest {
                         .content(bodyEdicion))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.titulo").value("Portátil Lenovo ThinkPad"))
-                .andExpect(jsonPath("$.precio").value(1350000.00));
+                .andExpect(jsonPath("$.precio").value(1350000.00))
+                .andExpect(jsonPath("$.cantidad").value(4));
     }
 
     @Test
@@ -211,16 +240,52 @@ class EdicionImagenesProductoTest {
         assertEquals(1, imagenes.findByProductoIdOrderByIdAsc(producto.getId()).size());
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"0", "1000", "null"})
+    void rechazaCantidadInvalida(String cantidad) throws Exception {
+        var datos = new MockMultipartFile("producto", "", "application/json", """
+                {"titulo":"Libro","descripcion":"Nuevo","categoriaId":%d,"precio":45000,"cantidad":%s}
+                """.formatted(categoria.getId(), cantidad).getBytes(StandardCharsets.UTF_8));
+        mvc.perform(multipart("/productos").file(datos).file(crearPngValido("a.png")).cookie(login(vendedor.getCorreo())))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.cantidad").exists());
+        assertEquals(1, productos.count());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints = {1, 3, 5, 6})
+    void publicacionConVariasFotos(int cantidadFotos) throws Exception {
+        var datos = new MockMultipartFile("producto", "", "application/json", """
+                {"titulo":"Libro","descripcion":"Nuevo","categoriaId":%d,"cantidad":3,"precio":45000}
+                """.formatted(categoria.getId()).getBytes(StandardCharsets.UTF_8));
+        var peticion = multipart("/productos").file(datos);
+        for (int i = 0; i < cantidadFotos; i++) peticion.file(crearPngValido(i + ".png"));
+        var respuesta = mvc.perform(peticion.cookie(login(vendedor.getCorreo())));
+        if (cantidadFotos > 5) {
+            respuesta.andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.codigo").value("LIMITE_IMAGENES"));
+            assertEquals(1, productos.count());
+            assertEquals(0, imagenes.count());
+        } else {
+            respuesta.andExpect(status().isCreated()).andExpect(jsonPath("$.cantidad").value(3)).andExpect(jsonPath("$.imagenes.length()").value(cantidadFotos));
+        }
+    }
+
     @Test
     void publicaProductoConFotoYRevierteSiElArchivoEsInvalido() throws Exception {
         Cookie cookie = login(vendedor.getCorreo());
         long productosAntes = productos.count();
 
         MockMultipartFile datos = new MockMultipartFile("producto", "", "application/json", """
-                {"titulo":"Libro de cálculo","descripcion":"Como nuevo","categoriaId":%d,"precio":45000}
+                {"titulo":"Libro de cálculo","descripcion":"Como nuevo","categoriaId":%d,"cantidad":3,"precio":45000}
                 """.formatted(categoria.getId()).getBytes(StandardCharsets.UTF_8));
         MockMultipartFile archivoInvalido = new MockMultipartFile("archivo", "foto.png", "image/png", new byte[]{1});
 
+        long antes;
+        try (var rutas = java.nio.file.Files.list(tempUploads)) { antes = rutas.count(); }
+        mvc.perform(multipart("/productos").file(datos).file(crearPngValido("a.png"))
+                        .file(archivoInvalido).file(crearPngValido("b.png")).cookie(cookie))
+                .andExpect(status().isUnprocessableContent());
+        assertEquals(0, imagenes.count());
+        try (var rutas = java.nio.file.Files.list(tempUploads)) { assertEquals(antes, rutas.count()); }
         mvc.perform(multipart("/productos").file(datos).file(archivoInvalido).cookie(cookie))
                 .andExpect(status().isUnprocessableContent());
 

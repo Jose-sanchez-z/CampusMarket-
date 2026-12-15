@@ -48,9 +48,9 @@ ON CONFLICT (producto_id, comprador_id) DO NOTHING;
 -- ---------------------------------------------------------------------
 -- 3) PRODUCTO VENDIDO Y CALIFICADO (HU-13 y HU-14)
 -- ---------------------------------------------------------------------
-INSERT INTO productos (vendedor_id, categoria_id, titulo, descripcion, precio, estado)
+INSERT INTO productos (vendedor_id, categoria_id, titulo, descripcion, precio, estado, cantidad)
 SELECT u.id, c.id, 'Mouse Inalámbrico Logitech',
-       'Entregado en biblioteca central.', 40000.00, 'VENDIDO'
+       'Entregado en biblioteca central.', 40000.00, 'VENDIDO', 0
   FROM usuarios u, categorias c
  WHERE u.correo = 'activa1@gmail.com' AND c.nombre = 'Electrónica'
    AND NOT EXISTS (
@@ -63,7 +63,7 @@ SELECT p.id, comp.id, p.vendedor_id
   FROM productos p
   JOIN usuarios comp ON comp.correo = 'activa2@gmail.com'
  WHERE p.titulo = 'Mouse Inalámbrico Logitech'
-ON CONFLICT (producto_id) DO NOTHING;
+ON CONFLICT (producto_id, comprador_id) DO NOTHING;
 
 INSERT INTO calificaciones (venta_id, estrellas, comentario)
 SELECT v.id, 5, 'Excelente entrega en el campus, muy recomendado.'
@@ -75,9 +75,9 @@ ON CONFLICT (venta_id) DO NOTHING;
 -- ---------------------------------------------------------------------
 -- 4) PRODUCTO VENDIDO SIN CALIFICAR (HU-13 pendiente de HU-14)
 -- ---------------------------------------------------------------------
-INSERT INTO productos (vendedor_id, categoria_id, titulo, descripcion, precio, estado)
+INSERT INTO productos (vendedor_id, categoria_id, titulo, descripcion, precio, estado, cantidad)
 SELECT u.id, c.id, 'Teclado Mecánico Redragon',
-       'Vendido en cafetería, pendiente por calificar.', 95000.00, 'VENDIDO'
+       'Vendido en cafetería, pendiente por calificar.', 95000.00, 'VENDIDO', 0
   FROM usuarios u, categorias c
  WHERE u.correo = 'activa1@gmail.com' AND c.nombre = 'Electrónica'
    AND NOT EXISTS (
@@ -90,4 +90,4 @@ SELECT p.id, comp.id, p.vendedor_id
   FROM productos p
   JOIN usuarios comp ON comp.correo = 'activa2@gmail.com'
  WHERE p.titulo = 'Teclado Mecánico Redragon'
-ON CONFLICT (producto_id) DO NOTHING;
+ON CONFLICT (producto_id, comprador_id) DO NOTHING;

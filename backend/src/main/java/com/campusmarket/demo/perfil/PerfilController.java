@@ -3,6 +3,8 @@ package com.campusmarket.demo.perfil;
 import com.campusmarket.demo.sesion.RequiereSesion;
 import com.campusmarket.demo.sesion.SesionInterceptor;
 import com.campusmarket.demo.sesion.Usuario;
+import com.campusmarket.demo.producto.ImagenStorageService;
+import org.springframework.web.multipart.MultipartFile;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,7 +22,7 @@ import java.util.Map;
 public class PerfilController {
 
     public record ContactoResponse(Long id, String tipo, String valor, boolean esPublico) {}
-    public record PerfilResponse(Long id, String nombre, String correo, List<ContactoResponse> contactos) {}
+    public record PerfilResponse(Long id, String nombre, String correo, String fotoUrl, List<ContactoResponse> contactos) {}
     /** Cualquier otro campo del cuerpo (usuarioId, id...) se ignora. */
     public record ContactoRequest(String tipo, String valor, Boolean esPublico) {}
     public record VisibilidadRequest(Boolean esPublico) {}
@@ -34,6 +36,17 @@ public class PerfilController {
     @GetMapping
     public PerfilResponse obtener(HttpServletRequest req) {
         return perfil(usuarioActual(req));
+    }
+
+    @PostMapping(value = "/foto", consumes = "multipart/form-data")
+    public PerfilResponse subirFoto(@RequestPart("archivo") MultipartFile archivo, HttpServletRequest req) {
+        return perfil(servicio.cambiarFoto(usuarioActual(req).getId(), archivo));
+    }
+
+    @DeleteMapping("/foto")
+    public ResponseEntity<Void> quitarFoto(HttpServletRequest req) {
+        servicio.cambiarFoto(usuarioActual(req).getId(), null);
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping
@@ -62,7 +75,7 @@ public class PerfilController {
 
     private PerfilResponse perfil(Usuario u) {
         List<ContactoResponse> lista = servicio.contactosDe(u.getId()).stream().map(PerfilController::aRespuesta).toList();
-        return new PerfilResponse(u.getId(), u.getNombre(), u.getCorreo(), lista);
+        return new PerfilResponse(u.getId(), u.getNombre(), u.getCorreo(), ImagenStorageService.urlImagen(u.getFotoPerfil()), lista);
     }
 
     private static ContactoResponse aRespuesta(Contacto c) {

@@ -1,6 +1,8 @@
 package com.campusmarket.demo.venta;
 
 import com.campusmarket.demo.sesion.RequiereSesion;
+import com.campusmarket.demo.api.CantidadEntera;
+import tools.jackson.databind.annotation.JsonDeserialize;
 import com.campusmarket.demo.sesion.SesionInterceptor;
 import com.campusmarket.demo.sesion.Usuario;
 import com.campusmarket.demo.venta.VentaService.VentaCreada;
@@ -9,12 +11,12 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-/** HU-13 (S3-T10). El vendedor sale SIEMPRE de la sesión; lo único que llega del cliente es compradorId. */
+/** HU-13 (S3-T10). El vendedor sale SIEMPRE de la sesión; el cliente indica comprador y cantidad. */
 @RestController
 @RequiereSesion
 public class VentaController {
 
-    public record VentaRequest(Long compradorId) {}
+    public record VentaRequest(Long compradorId, @JsonDeserialize(using = CantidadEntera.class) Integer cantidad) {}
 
     private final VentaService servicio;
 
@@ -32,6 +34,6 @@ public class VentaController {
     public ResponseEntity<VentaCreada> vender(@PathVariable Long id, @RequestBody VentaRequest body,
                                               HttpServletRequest req) {
         Usuario vendedor = (Usuario) req.getAttribute(SesionInterceptor.ATTR_USUARIO);
-        return ResponseEntity.status(201).body(servicio.vender(id, vendedor, body.compradorId()));
+        return ResponseEntity.status(201).body(servicio.vender(id, vendedor, body.compradorId(), body.cantidad() == null ? 1 : body.cantidad()));
     }
 }

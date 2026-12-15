@@ -61,6 +61,33 @@ paths:
         '400': { description: Cuerpo ausente o JSON inválido., content: { application/json: { schema: { $ref: './error-api.yaml' } } } }
         '401': { $ref: '#/components/responses/NoAutenticado' }
         '422': { $ref: '#/components/responses/Invalido' }
+  /usuarios/yo/foto:
+    post:
+      summary: Subir o reemplazar la foto del usuario en sesión
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [archivo]
+              properties:
+                archivo: { type: string, format: binary, description: JPG o PNG o WEBP hasta 5 MiB }
+      responses:
+        '200':
+          description: Perfil actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Perfil' }
+        '400': { description: Archivo ausente o vacío }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '413': { description: Tamaño superior al permitido por Spring }
+        '422': { description: REGLA_NEGOCIO por extensión o contenido inválido o tamaño excesivo }
+    delete:
+      summary: Quitar la foto de la sesión actual
+      responses:
+        '204': { description: Sin foto incluso si ya se había eliminado }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
   /usuarios/yo/contactos:
     post:
       tags: [Contactos]
@@ -167,6 +194,7 @@ components:
         id: { type: integer, format: int64, example: 1 }
         nombre: { type: string, example: Ana }
         correo: { type: string, example: ana@uni.edu }
+        fotoUrl: { type: string, nullable: true, description: Ruta local o URL de Cloudinary }
         contactos:
           type: array
           items: { $ref: '#/components/schemas/Contacto' }

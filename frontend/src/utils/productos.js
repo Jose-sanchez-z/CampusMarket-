@@ -11,3 +11,11 @@ export function esPropietario(producto, usuario) {
   if (producto.vendedorId == null || usuario.id == null) return false
   return Number(producto.vendedorId) === Number(usuario.id)
 }
+
+export function textoStock(cantidad) {
+  return cantidad === 1 ? 'Queda 1 unidad' : `Quedan ${cantidad} unidades`
+}
+
+export function cantidadValida(valor, maximo = 999) {
+  return Number.isInteger(valor) && valor >= 1 && valor <= maximo
+}

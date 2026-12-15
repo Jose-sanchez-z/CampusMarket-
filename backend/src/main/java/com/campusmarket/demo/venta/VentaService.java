@@ -7,7 +7,6 @@ import com.campusmarket.demo.producto.Producto;
 import com.campusmarket.demo.producto.ProductoRepository;
 import com.campusmarket.demo.producto.ProductoService;
 import com.campusmarket.demo.sesion.Usuario;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,11 +18,11 @@ import java.math.BigDecimal;
 @Service
 public class VentaService {
 
-    public record VentaCreada(Long ventaId, Long productoId, Long compradorId, Long vendedorId, Instant fecha) {}
+    public record VentaCreada(Long ventaId, Long productoId, Long compradorId, Long vendedorId, Instant fecha, int cantidad, int cantidadRestante) {}
 
     public record CompraDto(Long id, Long productoId, String tituloProducto, BigDecimal precio,
                             String imagenUrl, String vendedorNombre, Instant fechaVenta,
-                            boolean calificada, Short estrellas) {}
+                            boolean calificada, Short estrellas, int cantidad) {}
 
     @Transactional(readOnly = true)
     public List<CompraDto> misCompras(Usuario comprador) {
@@ -34,7 +33,7 @@ public class VentaService {
             String imagen = ImagenStorageService.urlImagen(compra.getArchivo());
             return new CompraDto(compra.getId(), compra.getProductoId(), compra.getTituloProducto(),
                     precio, imagen, compra.getVendedorNombre(), compra.getFechaVenta(),
-                    compra.getEstrellas() != null, compra.getEstrellas());
+                    compra.getEstrellas() != null, compra.getEstrellas(), compra.getCantidad());
         }).toList();
     }
 
@@ -53,7 +52,7 @@ public class VentaService {
      * Los demás interesados no se tocan.
      */
     @Transactional
-    public VentaCreada vender(Long productoId, Usuario vendedor, Long compradorId) {
+    public VentaCreada vender(Long productoId, Usuario vendedor, Long compradorId, int cantidad) {
         // i. Bloquear la fila del producto (SELECT ... FOR UPDATE): otra venta del mismo producto espera aquí.
         Producto producto = productos.buscarParaActualizar(productoId)
                 .orElseThrow(() -> new RecursoNoEncontrado("Producto no encontrado"));
@@ -82,18 +81,15 @@ public class VentaService {
             throw VentaException.compradorSinInteres();
         }
 
-        // v. Insertar la venta. Última defensa: la restricción única ventas(producto_id).
-        Venta venta;
-        try {
-            venta = ventas.saveAndFlush(new Venta(productoId, compradorId, vendedor.getId()));
-        } catch (DataIntegrityViolationException e) {
-            throw VentaException.productoYaVendido();
+        if (ventas.findByProductoIdAndCompradorId(productoId, compradorId).isPresent()) {
+            throw VentaException.compradorRepetido();
         }
 
-        // vi. Cambiar el producto a VENDIDO (misma transacción que la venta).
-        producto.setEstado(Producto.ESTADO_VENDIDO);
+        // El bloqueo se mantiene hasta confirmar tanto la venta como las existencias.
+        producto.descontar(cantidad);
+        Venta venta = ventas.saveAndFlush(new Venta(productoId, compradorId, vendedor.getId(), cantidad));
         productos.save(producto);
 
-        return new VentaCreada(venta.getId(), productoId, compradorId, vendedor.getId(), venta.getFecha());
+        return new VentaCreada(venta.getId(), productoId, compradorId, vendedor.getId(), venta.getFecha(), cantidad, producto.getCantidad());
     }
 }

@@ -112,7 +112,7 @@ BEGIN
   SELECT id INTO v_vend FROM usuarios  WHERE correo = 's3.vendedor@gmail.com';
 
   BEGIN
-    UPDATE productos SET estado = 'VENDIDO' WHERE id = v_prod;
+    UPDATE productos SET estado = 'VENDIDO', cantidad = 0 WHERE id = v_prod;
     -- Falla intencionalmente por ck_venta_partes (comprador = vendedor)
     INSERT INTO ventas (producto_id, comprador_id, vendedor_id)
     VALUES (v_prod, v_vend, v_vend);
@@ -149,7 +149,7 @@ BEGIN
   INSERT INTO ventas (producto_id, comprador_id, vendedor_id)
   VALUES (v_prod, v_comp1, v_vend);
 
-  UPDATE productos SET estado = 'VENDIDO' WHERE id = v_prod;
+  UPDATE productos SET estado = 'VENDIDO', cantidad = 0 WHERE id = v_prod;
 
   RAISE NOTICE 'OK    S3 transacción de venta exitosa (venta creada y producto VENDIDO)';
 END $$;
@@ -160,16 +160,25 @@ SELECT pg_temp.afirmar(
   AND (SELECT count(*) = 1 FROM ventas v JOIN productos p ON p.id = v.producto_id
         WHERE p.titulo = 'Prod S3 Venta Exitosa'));
 
--- Caso C: Segundo intento concurrente / duplicado sobre el mismo producto
-SELECT pg_temp.debe_fallar(
-  'S3 segunda venta del mismo producto falla uq_ventas_producto',
+-- Caso C: el comprador no se repite aunque haya más unidades.
+SELECT pg_temp.debe_fallar('Venta repetida del mismo comprador',
   $q$INSERT INTO ventas (producto_id, comprador_id, vendedor_id)
-     SELECT p.id, c.id, v.id
-       FROM productos p, usuarios c, usuarios v
-      WHERE p.titulo = 'Prod S3 Venta Exitosa'
-        AND c.correo = 's3.comprador2@gmail.com'
-        AND v.correo = 's3.vendedor@gmail.com'$q$,
-  '23505');
+     SELECT v.producto_id, v.comprador_id, v.vendedor_id FROM ventas v
+       JOIN productos p ON p.id = v.producto_id WHERE p.titulo = 'Prod S3 Venta Exitosa'$q$, '23505');
+
+-- Caso D: dos compradores distintos. Saldo conocido, sin reposiciones.
+UPDATE productos SET cantidad = 5 WHERE titulo = 'Prod S3 Venta Rollback';
+INSERT INTO ventas (producto_id, comprador_id, vendedor_id, cantidad)
+SELECT p.id, u.id, p.vendedor_id, 2 FROM productos p CROSS JOIN usuarios u
+WHERE p.titulo = 'Prod S3 Venta Rollback' AND u.correo IN ('s3.comprador1@gmail.com', 's3.comprador2@gmail.com');
+UPDATE productos SET cantidad = cantidad - 4 WHERE titulo = 'Prod S3 Venta Rollback';
+SELECT pg_temp.afirmar('Dos ventas parciales conservan el saldo inicial',
+  (SELECT p.cantidad = 1 AND p.cantidad + sum(v.cantidad) = 5
+   FROM productos p JOIN ventas v ON v.producto_id = p.id
+   WHERE p.titulo = 'Prod S3 Venta Rollback' GROUP BY p.id));
+SELECT pg_temp.debe_fallar('Venta sin unidades',
+  $q$UPDATE ventas SET cantidad = 0 WHERE producto_id IN
+      (SELECT id FROM productos WHERE titulo = 'Prod S3 Venta Rollback')$q$, '23514');
 
 -- ---------------------------------------------------------------------
 -- 5) Calificaciones (HU-14)
@@ -207,11 +216,11 @@ SELECT pg_temp.debe_fallar(
 -- 6) Consultas de integridad (todas deben devolver cero filas)
 -- ---------------------------------------------------------------------
 SELECT pg_temp.afirmar(
-  'S3 integridad: ninguna venta con producto distinto de VENDIDO',
+  'S3 integridad: coherencia entre estado y saldo',
   NOT EXISTS (
     SELECT 1 FROM ventas v
      JOIN productos p ON p.id = v.producto_id
-    WHERE p.estado <> 'VENDIDO'
+    WHERE (p.estado = 'VENDIDO') <> (p.cantidad = 0)
   ));
 
 SELECT pg_temp.afirmar(

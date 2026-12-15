@@ -1,6 +1,7 @@
 package com.campusmarket.demo.producto;
 
 import jakarta.persistence.*;
+import com.campusmarket.demo.venta.VentaException;
 import java.math.BigDecimal;
 import java.time.Instant;
 
@@ -31,6 +32,19 @@ public class Producto {
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal precio;
+
+    @Column(nullable = false)
+    private int cantidad = 1;
+
+    public int getCantidad() { return cantidad; }
+    public void setCantidad(int cantidad) { this.cantidad = cantidad; }
+
+    public void descontar(int unidades) {
+        if (unidades < 1) throw VentaException.cantidadInvalida();
+        if (unidades > cantidad) throw VentaException.cantidadInsuficiente();
+        cantidad -= unidades;
+        if (cantidad == 0) estado = ESTADO_VENDIDO;
+    }
 
     @Column(nullable = false, length = 15)
     private String estado = ESTADO_DISPONIBLE;

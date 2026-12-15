@@ -5,10 +5,10 @@ export async function listarCategorias() {
   return datos
 }
 
-export async function crearProducto(producto, imagen) {
+export async function crearProducto(producto, imagenes) {
   const formulario = new FormData()
   formulario.append('producto', new Blob([JSON.stringify(producto)], { type: 'application/json' }))
-  formulario.append('archivo', imagen)
+  for (const imagen of [imagenes].flat()) formulario.append('archivo', imagen)
   const { datos } = await post('/productos', formulario)
   return datos
 }
@@ -17,7 +17,7 @@ export async function crearProducto(producto, imagen) {
 // S2-T08 · Edición, retiro e imágenes de una publicación propia.
 // Contrato del backend (ProductoController, S2-T12):
 //   GET    /productos/{id}                  -> 200 producto · 404
-//   PUT    /productos/{id}                  { titulo, descripcion, categoriaId, precio } -> 200 · 400/422 · 403 · 404
+//   PUT    /productos/{id}                  { titulo, descripcion, categoriaId, precio, cantidad } -> 200 · 400/422 · 403 · 404
 //   PATCH  /productos/{id}/estado           { estado }  -> 200 · 403 · 404
 //   POST   /productos/{id}/imagenes         multipart `archivo` -> 201 { id, url, ... } · 413/422 · 403 · 404
 //   DELETE /productos/{id}/imagenes/{imagenId} -> 204 · 403 · 404
@@ -28,7 +28,7 @@ export async function obtenerProducto(id) {
   return datos
 }
 
-/** Edita título, descripción, categoría y precio (el backend exige los cuatro). */
+/** Edita título, descripción, categoría, precio y cantidad. */
 export async function editarProducto(id, producto) {
   const { datos } = await peticion(`/productos/${id}`, { metodo: 'PUT', cuerpo: producto })
   return datos

@@ -75,8 +75,9 @@ ON CONFLICT DO NOTHING;
 -- 4) PRODUCTOS DISPONIBLES (10), VENDIDOS (2) y el INAPROPIADO (1)
 --    Todos del vendedor demo; clave natural = (vendedor, título).
 -- ---------------------------------------------------------------------
-INSERT INTO productos (vendedor_id, categoria_id, titulo, descripcion, precio, estado)
-SELECT u.id, c.id, v.titulo, v.descripcion, v.precio, v.estado
+INSERT INTO productos (vendedor_id, categoria_id, titulo, descripcion, precio, estado, cantidad)
+SELECT u.id, c.id, v.titulo, v.descripcion, v.precio, v.estado,
+       CASE WHEN v.estado = 'VENDIDO' THEN 0 WHEN v.titulo LIKE 'Cálculo de Stewart%' THEN 4 ELSE 1 END
   FROM (VALUES
     ('Libros',                 'Cálculo de Stewart 8va Edición (demo)',   'Excelente estado, sin rayones.',                    85000.00, 'DISPONIBLE'),
     ('Electrónica',            'Calculadora Casio fx-991LAX (demo)',      'Incluye tapa protectora y batería nueva.',          65000.00, 'DISPONIBLE'),
@@ -160,7 +161,7 @@ SELECT p.id, c.id, v.id
   JOIN usuarios v ON v.correo = 'demo.vendedor@gmail.com'  AND p.vendedor_id = v.id
   JOIN usuarios c ON c.correo = 'demo.comprador@gmail.com'
  WHERE p.titulo IN ('Mouse Inalámbrico Logitech (demo)', 'Teclado Mecánico Redragon (demo)')
-ON CONFLICT (producto_id) DO NOTHING;
+ON CONFLICT (producto_id, comprador_id) DO NOTHING;
 
 INSERT INTO calificaciones (venta_id, estrellas, comentario)
 SELECT ve.id, 5, 'Excelente entrega en el campus, muy recomendado.'

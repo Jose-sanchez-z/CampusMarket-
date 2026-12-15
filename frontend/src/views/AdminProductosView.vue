@@ -341,6 +341,7 @@ onBeforeUnmount(() => {
                 </div>
                 <div class="celda-producto__info">
                   <strong class="celda-producto__titulo">{{ producto.titulo }}</strong>
+                  <span>Unidades restantes: {{ producto.cantidad ?? (producto.estado === 'VENDIDO' ? 0 : 1) }}</span>
                   <span class="celda-producto__meta">
                     ID #{{ producto.id }}
                     <template v-if="producto.categoriaNombre"> · {{ producto.categoriaNombre }}</template>

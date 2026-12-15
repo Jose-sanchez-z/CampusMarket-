@@ -1,7 +1,7 @@
 <script setup>
 // S3-T08 · HU-14. Formulario para que el comprador califique su compra, una sola vez.
 // Props: miVenta ({ id, fecha, calificada, estrellas, comentario } o null) y estado del producto. Emite `actualizado`.
-// Se oculta si el producto no está VENDIDO o no hay miVenta; la API también rechaza (403) a quien no participó.
+// Se oculta si no hay una compra confirmada; la API también rechaza (403) a quien no participó.
 import { ref, computed, watch } from 'vue'
 import { calificarVenta } from '@/services/calificacionApi'
 import {

@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import com.campusmarket.demo.venta.VentaRepository;
 
 /** HU-12: registrar el interés de compra y dejar que el vendedor vea quiénes están interesados. */
 @Service
@@ -24,7 +25,7 @@ public class InteresService {
 
     public record InteresCreado(Long id, Long productoId, Instant fecha) {}
     public record CompradorResumen(Long id, String nombre) {}
-    public record ItemInteresado(Long interesId, CompradorResumen comprador, List<ContactoPublico> contactos, Instant fecha) {}
+    public record ItemInteresado(Long interesId, CompradorResumen comprador, List<ContactoPublico> contactos, Instant fecha, boolean yaCompro) {}
     public record ListaInteresados(List<ItemInteresado> items, int total) {}
 
     private final InteresRepository intereses;
@@ -32,9 +33,11 @@ public class InteresService {
     private final ProductoService productoService;
     private final UsuarioRepository usuarios;
     private final PerfilService perfil;
+    private final VentaRepository ventas;
 
     public InteresService(InteresRepository intereses, ProductoRepository productos, ProductoService productoService,
-                          UsuarioRepository usuarios, PerfilService perfil) {
+                          UsuarioRepository usuarios, PerfilService perfil, VentaRepository ventas) {
+        this.ventas = ventas;
         this.intereses = intereses;
         this.productos = productos;
         this.productoService = productoService;
@@ -85,13 +88,14 @@ public class InteresService {
         Map<Long, Usuario> compradores = usuarios.findAllById(lista.stream().map(Interes::getCompradorId).toList())
                 .stream().collect(Collectors.toMap(Usuario::getId, Function.identity()));
 
+        var compradoresPrevios = ventas.compradoresDe(productoId);
         List<ItemInteresado> items = lista.stream().map(i -> {
             Usuario c = compradores.get(i.getCompradorId());
             return new ItemInteresado(
                     i.getId(),
                     new CompradorResumen(i.getCompradorId(), c != null ? c.getNombre() : null),
                     perfil.contactosPublicos(i.getCompradorId()),   // solo es_publico = true (CA-05-02)
-                    i.getFechaCreacion());
+                    i.getFechaCreacion(), compradoresPrevios.contains(i.getCompradorId()));
         }).toList();
         return new ListaInteresados(items, items.size());
     }

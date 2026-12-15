@@ -1,6 +1,7 @@
 <!-- Layout con cabecera y pie, según HU-07 y HU-06 (S1-T05 / S2-T05 / S2-T06).
      Con sesión: cabecera del catálogo. Sin sesión: cabecera de la bienvenida. -->
 <script setup>
+import AvatarUsuario from '@/components/AvatarUsuario.vue'
 import { ref, computed, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
@@ -53,9 +54,7 @@ async function salir() {
           <span>{{ usuario?.correo }}</span>
         </div>
         <button type="button" class="avatar" aria-label="Cuenta" :aria-expanded="menuUsuario" @click="menuUsuario = !menuUsuario">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
-          </svg>
+          <AvatarUsuario :nombre="usuario?.nombre" :url="usuario?.fotoUrl" />
         </button>
         <div v-if="menuUsuario" class="menu-usuario">
           <button type="button" @click="salir">Cerrar sesión</button>
@@ -124,7 +123,7 @@ async function salir() {
 .datos { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; min-width: 0; max-width: 190px; }
 .datos strong { font-size: 0.95rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .datos span { font-size: 0.75rem; color: var(--texto-suave); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.avatar { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 12px; background: var(--vivo); color: #fff; cursor: pointer; }
+.avatar { padding: 0; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
 .menu-usuario { position: absolute; right: 0; top: 52px; z-index: 5; min-width: 160px; padding: 0.35rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: 10px; box-shadow: 0 8px 24px rgba(27, 27, 58, 0.15); }
 .menu-usuario button { width: 100%; min-height: 40px; border: 0; border-radius: 8px; background: transparent; color: var(--texto); font: inherit; text-align: left; padding: 0 0.75rem; cursor: pointer; }
 .menu-usuario button:hover { background: var(--suave); }

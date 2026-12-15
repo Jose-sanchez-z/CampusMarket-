@@ -11,7 +11,9 @@ Usa la misma revisión del repositorio para ambos servicios. Los comandos de Git
 3. Conserva por separado host, base, usuario y contraseña. Para los scripts usa la URI con la forma `postgresql://USUARIO:CLAVE@HOST/DB?sslmode=require`. Copia los valores codificados de la URI de Neon, especialmente si la contraseña tiene caracteres reservados. Deja solo `sslmode=require` en la consulta.
 4. Para Render usa `jdbc:postgresql://HOST/DB?sslmode=require`. Sustituye HOST y DB. El usuario y la contraseña original, sin codificación de URL, van en dos variables independientes. Omite `channel_binding`.
 
-### Aplicar V1 a V6 y cargar la demostración
+### Aplicar V1 a V8 y cargar la demostración
+
+Si la base ya contiene datos de V6, sigue [la guía de actualización](../../DataBase/docs/GUIA_BD.md#7-actualizar-desde-v6) antes de desplegar. Omite las semillas en producción.
 
 En Windows instala las herramientas de consola de PostgreSQL y comprueba `psql --version`. Si falta el comando, añade al PATH la carpeta `bin` de tu instalación y abre otra terminal. Usa una copia limpia del proyecto sin `DataBase/.env` local porque `lib.sh` lo carga al iniciar. Una URI completa basta para los scripts de migración y respaldo.
 
@@ -32,7 +34,7 @@ Si coinciden con la rama y el rol elegidos, ejecuta lo siguiente.
 bash scripts/deploy.sh && bash scripts/deploy.sh --check
 ```
 
-Deben aparecer V1 a V6 como APLICADA. Cada archivo y su huella quedan registrados en `schema_migrations`. En despliegues posteriores repite el comando para aplicar solo lo pendiente. Si aparece MODIFICADA, recupera la versión original de la migración antes de continuar.
+Deben aparecer V1 a V8 como APLICADA. Cada archivo y su huella quedan registrados en `schema_migrations`. En despliegues posteriores repite el comando para aplicar solo lo pendiente. Si aparece MODIFICADA, recupera la versión original de la migración antes de continuar.
 
 Para la sustentación, carga el conjunto de demostración solo en una base destinada a esa actividad. La opción `--seed` de `deploy.sh` corresponde a las semillas de desarrollo. Usa el archivo específico de demo y comprueba las 13 imágenes.
 
@@ -58,9 +60,9 @@ Remove-Item Env:DATABASE_URL, Env:ENVIRONMENT
 
 ### Alternativa sin psql
 
-En **SQL Editor** verifica rama y base. En una base vacía, abre los archivos de `DataBase/db/migration` en orden V1, V2, V3, V4, V5 y V6. Copia un archivo completo por ejecución y detente ante cualquier error. Para la demo pega después `DataBase/scripts/seed_demo.sql`, omitiendo la línea `\set ON_ERROR_STOP on`, exclusiva de psql. Conserva `BEGIN` y `COMMIT` de la semilla.
+En **SQL Editor** verifica rama y base. En una base vacía, abre los archivos de `DataBase/db/migration` en orden V1, V2, V3, V4, V5, V6, V7 y V8. Copia un archivo completo por ejecución y detente ante cualquier error. Para la demo pega después `DataBase/scripts/seed_demo.sql`, omitiendo la línea `\set ON_ERROR_STOP on`, exclusiva de psql. Conserva `BEGIN` y `COMMIT` de la semilla.
 
-El editor deja las migraciones sin registrar en `schema_migrations`. Antes de pasar a los scripts, verifica que las seis migraciones aplicadas coincidan exactamente con los archivos de esa revisión. Con psql disponible y la URI configurada, ejecuta desde `DataBase` una sola vez `bash scripts/deploy.sh --registrar-existentes --confirmo` y luego `bash scripts/deploy.sh --check`. Registrar solo guarda las huellas. Evita registrar archivos que todavía falten por aplicar.
+El editor deja las migraciones sin registrar en `schema_migrations`. Antes de pasar a los scripts, verifica que las ocho migraciones aplicadas coincidan exactamente con los archivos de esa revisión. Con psql disponible y la URI configurada, ejecuta desde `DataBase` una sola vez `bash scripts/deploy.sh --registrar-existentes --confirmo` y luego `bash scripts/deploy.sh --check`. Registrar solo guarda las huellas. Evita registrar archivos que todavía falten por aplicar.
 
 ### Respaldos
 
