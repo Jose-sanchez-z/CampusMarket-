@@ -90,3 +90,11 @@ frontend/
 | `/verificar?registro=ok` | S1-T03 (E04) | "¡Registro exitoso!" |
 | `/verificar/codigo` | S1-T04 (E04) | Listo: código de 6 dígitos, contador de 15 min, reenvío con bloqueo, estados de error y éxito |
 | `/login` | S1-T06 (E05) | Marcador de posición |
+
+## Fotos y cantidades
+
+La creación envía una parte JSON `producto` y entre una y cinco partes `archivo`. La primera foto es la portada. La creación y edición requieren `cantidad` entera de 1 a 999. Una venta parcial conserva la publicación y permite calificar la compra desde Mi Perfil. Cada comprador puede adquirir varias unidades en una sola venta por producto.
+
+`src/components/AvatarUsuario.vue` recibe `nombre`, `url` y `tamano`. Muestra las iniciales si falta la foto o falla su carga. El menú autenticado vive en `PublicLayout.vue`. La portada usa `BarraPrincipal.vue`.
+
+Para probar en una base **local desechable** con V1–V8 y semillas S1–S3, inicia el backend y Vite, instala Playwright con Chromium y ejecuta `node tests/regresion/fotos-perfil-cantidad.cjs`. Acepta `WEB_URL` y `CHROMIUM`. Cambia la foto de la cuenta de prueba y crea publicaciones, ventas y calificaciones en 390 y 1280 px.

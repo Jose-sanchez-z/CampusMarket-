@@ -11,7 +11,7 @@
 // NO se ejecuta con `npm test` (necesita backend, base y navegador): se corre a mano.
 //
 // Requisitos (ver docs/evidencias/S4-T04/README.md):
-//   1. PostgreSQL con V1–V6 y las semillas S1–S3 recién cargadas
+//   1. PostgreSQL con V1–V8 y las semillas S1–S3 recién cargadas
 //      (DataBase/scripts/reset.sh --seed). Las pruebas cambian datos: resetear antes de cada corrida.
 //   2. Backend en http://localhost:8080 con el correo hacia un SMTP local que guarde los
 //      mensajes como .eml en CORREOS_DIR (para leer los códigos de verificación y recuperación).

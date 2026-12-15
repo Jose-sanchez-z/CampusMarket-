@@ -3,7 +3,7 @@
 **Estado: Sprints 1, 2 y 3 auditados (0 ERROR, 0 AVISO).** Los resultados de este informe cubren todas
 las tablas del sistema: Sprint 1 (`usuarios`, `tokens`, `sesiones`), Sprint 2 (`tokens_recuperacion`,
 `contactos`, `categorias`, `productos`, `imagenes`) y Sprint 3 (`descuentos`, `intereses`, `ventas`,
-`calificaciones`), incluyendo la verificación de coherencia `producto VENDIDO ⇔ venta`.
+`calificaciones`), incluyendo la verificación de coherencia `VENDIDO ⇔ cantidad = 0`.
 
 ## 1. Cómo correrla
 
@@ -48,11 +48,11 @@ Se creó una tabla mal hecha a propósito (sin PK, `estado` sin CHECK, `precio` 
 | `tokens_recuperacion` | `tokens_recuperacion_pkey (id)` | `fk_tokens_rec_usuario → usuarios (CASCADE)` | `uq_tokens_rec_token_hash` | 1: vencimiento > creación |
 | `contactos` | `contactos_pkey (id)` | `fk_contactos_usuario → usuarios (CASCADE)` | — | 2: `tipo` válido, `valor` no vacío |
 | `categorias` | `categorias_pkey (id)` | — | `uq_categorias_nombre` (+ índice `uq_categorias_nombre_ci`) | 1: `nombre` no vacío |
-| `productos` | `productos_pkey (id)` | `fk_productos_usuario (RESTRICT)`, `fk_productos_categoria (RESTRICT)` | — | 4: título/descripción no vacíos, `precio > 0`, `estado` válido |
+| `productos` | `productos_pkey (id)` | `fk_productos_usuario (RESTRICT)`, `fk_productos_categoria (RESTRICT)` | — | 8: moderación, rango y coherencia de cantidad, título/descripción no vacíos, `precio > 0`, `estado` válido |
 | `imagenes` | `imagenes_pkey (id)` | `fk_imagenes_producto → productos (CASCADE)` | `uq_imagenes_nombre_archivo` | 3: nombre/MIME no vacíos, `tamano_bytes > 0` |
 | `descuentos` | `descuentos_pkey (producto_id)` | `fk_descuentos_producto → productos (CASCADE)` | — | 1: `porcentaje BETWEEN 1 AND 99` |
 | `intereses` | `intereses_pkey (id)` | `fk_intereses_producto (CASCADE)`, `fk_intereses_comprador (RESTRICT)` | `uq_intereses_producto_comprador` | — |
-| `ventas` | `ventas_pkey (id)` | `fk_ventas_producto (RESTRICT)`, `fk_ventas_comprador (RESTRICT)`, `fk_ventas_vendedor (RESTRICT)` | `uq_ventas_producto` | 1: `comprador_id <> vendedor_id` |
+| `ventas` | `ventas_pkey (id)` | `fk_ventas_producto (RESTRICT)`, `fk_ventas_comprador (RESTRICT)`, `fk_ventas_vendedor (RESTRICT)` | `uq_ventas_producto_comprador` | 2: `comprador_id <> vendedor_id` y cantidad positiva |
 | `calificaciones` | `calificaciones_pkey (id)` | `fk_calificaciones_venta → ventas (RESTRICT)` | `uq_calificaciones_venta` | 1: `estrellas BETWEEN 1 AND 5` |
 
 **Reglas `ON DELETE` verificadas (V4–V5):**
@@ -85,12 +85,12 @@ INFO | 09_TABLA | contactos | 1 PK, 1 FK, 0 UNIQUE, 2 CHECK
 INFO | 09_TABLA | descuentos | 1 PK, 1 FK, 0 UNIQUE, 1 CHECK
 INFO | 09_TABLA | imagenes | 1 PK, 1 FK, 1 UNIQUE, 3 CHECK
 INFO | 09_TABLA | intereses | 1 PK, 2 FK, 1 UNIQUE, 0 CHECK
-INFO | 09_TABLA | productos | 1 PK, 2 FK, 0 UNIQUE, 4 CHECK
+INFO | 09_TABLA | productos | 1 PK, 2 FK, 0 UNIQUE, 8 CHECK
 INFO | 09_TABLA | sesiones | 1 PK, 1 FK, 0 UNIQUE, 2 CHECK
 INFO | 09_TABLA | tokens | 1 PK, 1 FK, 0 UNIQUE, 4 CHECK
 INFO | 09_TABLA | tokens_recuperacion | 1 PK, 1 FK, 1 UNIQUE, 1 CHECK
 INFO | 09_TABLA | usuarios | 1 PK, 0 FK, 1 UNIQUE, 5 CHECK
-INFO | 09_TABLA | ventas | 1 PK, 3 FK, 1 UNIQUE, 1 CHECK
+INFO | 09_TABLA | ventas | 1 PK, 3 FK, 1 UNIQUE, 2 CHECK
 ----------------------------------------
 Resumen: 0 ERROR, 0 AVISO
 AUDITORÍA SUPERADA (sin ERROR).
@@ -104,9 +104,25 @@ AUDITORÍA SUPERADA (sin ERROR).
 
 ## 5. Cierre de S4-T13 (Sprint 4)
 
-- [x] En `auditoria_integridad.sql`, chequeo 10: activadas todas las restricciones de Sprint 1, 2 y 3 (`ck_productos_precio`, `ck_descuentos_porcentaje`, `uq_ventas_producto`, `uq_calificaciones_venta`, `ck_calificaciones_estrellas`, etc.).
-- [x] Chequeo 11: activados los chequeos de datos (`11_DATOS_VENDIDO_SIN_VENTA`, `11_DATOS_VENTA_SIN_VENDIDO`, `11_DATOS_DESCUENTO_EN_VENDIDO`).
+- [x] En `auditoria_integridad.sql`, chequeo 10: activadas todas las restricciones de Sprint 1, 2 y 3 (`ck_productos_precio`, `ck_descuentos_porcentaje`, `uq_ventas_producto_comprador`, `uq_calificaciones_venta`, `ck_calificaciones_estrellas`, etc.).
+- [x] Chequeo 11: activados los chequeos de datos (`11_DATOS_VENDIDO_SIN_VENTA`, `11_DATOS_STOCK`, `11_DATOS_SALDO`, `11_DATOS_DESCUENTO_EN_VENDIDO`).
 - [x] Ejecutado `./scripts/auditar.sh` sobre las 12 tablas completas (`V1`–`V5` + semillas `S1`–`S3`): **0 ERROR, 0 AVISO**.
 - [x] Revisadas las reglas `ON DELETE` de todas las FK (`RESTRICT` en categorías con productos, vendedores con productos, ventas y calificaciones; `CASCADE` en tokens, sesiones, contactos, imágenes, descuentos e intereses por producto).
 - [x] Confirmado rango de descuento `BETWEEN 1 AND 99` (`ck_descuentos_porcentaje` en `V5`).
 - [x] Documento actualizado con el resultado final de la auditoría.
+
+
+## V8 · Ventas parciales
+
+Un producto DISPONIBLE necesita cantidad positiva. VENDIDO equivale a saldo cero y requiere al menos una venta. El control de datos también señala un INACTIVO con cero unidades. Una venta parcial permite que queden unidades disponibles o retiradas. Cada comprador aparece una vez por producto y puede calificar su propia venta.
+
+El esquema conserva el saldo actual. Si se conoce el saldo inicial y no hubo ajustes, se puede contrastar con el saldo más la suma de unidades vendidas. En la misma sesión de psql, para un producto de ejemplo con id 42 y saldo inicial 5, ejecuta desde DataBase:
+
+```sql
+BEGIN;
+SET LOCAL campusmarket.stock_inicial = '{"42":5}';
+\i db/audit/auditoria_integridad.sql
+ROLLBACK;
+```
+
+Sin ese dato, la auditoría omite la comparación histórica. Una reposición o una edición manual del saldo impide inferir el inventario inicial a partir de las ventas.

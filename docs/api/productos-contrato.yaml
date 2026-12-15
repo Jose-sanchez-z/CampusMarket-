@@ -4,9 +4,8 @@ info:
   version: 2.1.0
   description: |
     Contrato cerrado de productos, imágenes y categorías de CampusMarket.
-    Todos los errores devuelven `{ "mensaje": "..." }`.
-    Nota Sprint 3 (Decisión 4): los contactos públicos del vendedor en el detalle del producto
-    (`GET /productos/{id}`) quedan diferidos para el Sprint 3.
+    Los errores incluyen codigo, mensaje y campos. La cantidad de cada producto
+    es el saldo disponible y el precio se expresa por unidad.
 servers:
   - url: http://localhost:8080
 paths:
@@ -108,11 +107,19 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Producto'
+                type: object
+                properties:
+                  contenido:
+                    type: array
+                    items: { $ref: '#/components/schemas/Producto' }
+                  pagina: { type: integer }
+                  tamano: { type: integer }
+                  totalElementos: { type: integer }
+                  totalPaginas: { type: integer }
+                  ultima: { type: boolean }
     post:
-      summary: Publicar producto con imagen principal obligatoria (multipart/form-data)
+      summary: Publicar con una a cinco fotos
+      description: Repetir archivo en orden. La primera es la portada. Sin imagen devuelve 400, con más de cinco devuelve 422 LIMITE_IMAGENES. Formatos JPG, PNG y WEBP de hasta 5 MiB por foto. El límite total es de 25 MiB incluido el multipart.
       requestBody:
         required: true
         content:
@@ -124,11 +131,18 @@ paths:
                 producto:
                   $ref: '#/components/schemas/ProductoInput'
                 archivo:
-                  type: string
-                  format: binary
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  items: { type: string, format: binary }
+            encoding:
+              producto: { contentType: application/json }
       responses:
         '201':
           description: Producto creado en estado DISPONIBLE
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Producto' }
         '400':
           $ref: '#/components/responses/Error'
         '401':
@@ -139,6 +153,24 @@ paths:
           $ref: '#/components/responses/Error'
         '422':
           $ref: '#/components/responses/Error'
+  /productos/compras:
+    get:
+      summary: Compras resumidas del usuario en sesión
+      responses:
+        '401': { description: Sin sesión }
+        '200':
+          description: Compras más recientes primero
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    productoId: { type: integer, format: int64 }
+                    titulo: { type: string }
+                    cantidad: { type: integer, minimum: 1 }
+                    calificada: { type: boolean }
   /productos/mios:
     get:
       summary: Listar publicaciones del vendedor autenticado
@@ -160,6 +192,9 @@ paths:
       responses:
         '200':
           description: Detalle del producto
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Detalle' }
         '404':
           $ref: '#/components/responses/Error'
     put:
@@ -180,6 +215,9 @@ paths:
       responses:
         '200':
           description: Producto actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Producto' }
         '400':
           $ref: '#/components/responses/Error'
         '401':
@@ -314,8 +352,9 @@ components:
           format: int64
     ProductoInput:
       type: object
-      required: [titulo, descripcion, categoriaId, precio]
+      required: [titulo, descripcion, categoriaId, precio, cantidad]
       properties:
+        cantidad: { type: integer, minimum: 1, maximum: 999, example: 3 }
         titulo:
           type: string
         descripcion:
@@ -328,6 +367,7 @@ components:
     Producto:
       type: object
       properties:
+        cantidad: { type: integer, minimum: 0, maximum: 999 }
         id:
           type: integer
           format: int64
@@ -362,3 +402,22 @@ components:
         fechaCreacion:
           type: string
           format: date-time
+    Detalle:
+      allOf:
+        - $ref: '#/components/schemas/Producto'
+        - type: object
+          properties:
+            vendedorFotoUrl: { type: string, nullable: true }
+            esPropietario: { type: boolean }
+            yaMostreInteres: { type: boolean }
+            miVenta:
+              type: object
+              nullable: true
+              description: Solo la compra de la sesión actual, incluso con existencias disponibles.
+              properties:
+                id: { type: integer, format: int64 }
+                fecha: { type: string, format: date-time }
+                cantidad: { type: integer, minimum: 1 }
+                calificada: { type: boolean }
+                estrellas: { type: integer, nullable: true }
+                comentario: { type: string, nullable: true }
