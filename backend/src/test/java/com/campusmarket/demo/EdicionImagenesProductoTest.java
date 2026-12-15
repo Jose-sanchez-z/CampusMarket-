@@ -103,6 +103,34 @@ class EdicionImagenesProductoTest {
     }
 
     @Test
+    void fotoDePerfilConSesionReemplazoYBorradoSeguro() throws Exception {
+        String ruta = "/usuarios/yo/foto";
+        Cookie cookie = login(vendedor.getCorreo());
+        mvc.perform(multipart(ruta).file(crearPngValido("perfil.png"))).andExpect(status().isUnauthorized());
+        mvc.perform(delete(ruta)).andExpect(status().isUnauthorized());
+        mvc.perform(patch("/usuarios/yo").cookie(cookie).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fotoPerfil\":\"ruta\"}")).andExpect(status().isUnprocessableContent());
+        mvc.perform(multipart(ruta).file(crearPngValido("uno.png")).cookie(cookie))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.fotoUrl").isString());
+        String foto = usuarios.findById(vendedor.getId()).orElseThrow().getFotoPerfil();
+        mvc.perform(get("/productos/" + producto.getId())).andExpect(jsonPath("$.vendedorFotoUrl").value("/imagenes/" + foto));
+        mvc.perform(get("/auth/yo").cookie(cookie)).andExpect(jsonPath("$.fotoUrl").value("/imagenes/" + foto));
+        for (byte[] bytes : new byte[][] { {1}, new byte[5242881] }) {
+            mvc.perform(multipart(ruta).file(new MockMultipartFile("archivo", "x.png", "image/png", bytes)).cookie(cookie))
+                    .andExpect(status().isUnprocessableContent());
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(tempUploads.resolve(foto).toFile().exists());
+        mvc.perform(multipart(ruta).file(crearPngValido("dos.png")).cookie(cookie)).andExpect(status().isOk());
+        org.junit.jupiter.api.Assertions.assertFalse(tempUploads.resolve(foto).toFile().exists());
+        String segunda = usuarios.findById(vendedor.getId()).orElseThrow().getFotoPerfil();
+        org.junit.jupiter.api.Assertions.assertTrue(tempUploads.resolve(segunda).toFile().exists());
+        mvc.perform(delete(ruta).cookie(cookie)).andExpect(status().isNoContent());
+        mvc.perform(delete(ruta).cookie(cookie)).andExpect(status().isNoContent());
+        org.junit.jupiter.api.Assertions.assertFalse(tempUploads.resolve(segunda).toFile().exists());
+        mvc.perform(get("/usuarios/yo").cookie(cookie)).andExpect(jsonPath("$.fotoUrl").doesNotExist());
+    }
+
+    @Test
     void duenoEditaProductoYRechazaTercerosCon403() throws Exception {
         Cookie cookieDueno = login(vendedor.getCorreo());
         Cookie cookieIntruso = login(otroUsuario.getCorreo());

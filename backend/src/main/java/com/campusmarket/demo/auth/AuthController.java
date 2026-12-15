@@ -1,5 +1,7 @@
 package com.campusmarket.demo.auth;
 
+import com.campusmarket.demo.producto.ImagenStorageService;
+
 import com.campusmarket.demo.sesion.*;
 import com.campusmarket.demo.api.ErrorApi;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,8 +21,8 @@ import java.time.Duration;
 public class AuthController {
 
     public record LoginRequest(@NotBlank String correo, @NotBlank String password) {}
-    public record LoginResponse(Long id, String nombre, String rol) {}
-    public record YoResponse(Long id, String nombre, String correo, String rol) {}
+    public record LoginResponse(Long id, String nombre, String rol, String fotoUrl) {}
+    public record YoResponse(Long id, String nombre, String correo, String rol, String fotoUrl) {}
     public record Mensaje(String mensaje) {}
 
     // Hash válido de relleno: gasta el mismo tiempo cuando el correo no existe (evita enumerar usuarios)
@@ -82,7 +84,7 @@ public class AuthController {
         String token = sesiones.crear(usuario);
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie(token, sesiones.getDuracion()).toString()) // CA-03-01
-                .body(new LoginResponse(usuario.getId(), usuario.getNombre(), usuario.getRol()));
+                .body(new LoginResponse(usuario.getId(), usuario.getNombre(), usuario.getRol(), ImagenStorageService.urlImagen(usuario.getFotoPerfil())));
     }
 
     @RequiereSesion
@@ -99,7 +101,7 @@ public class AuthController {
     @GetMapping("/yo")
     public YoResponse yo(HttpServletRequest req) {
         Usuario u = (Usuario) req.getAttribute(SesionInterceptor.ATTR_USUARIO);
-        return new YoResponse(u.getId(), u.getNombre(), u.getCorreo(), u.getRol());
+        return new YoResponse(u.getId(), u.getNombre(), u.getCorreo(), u.getRol(), ImagenStorageService.urlImagen(u.getFotoPerfil()));
     }
 
     private ResponseCookie cookie(String valor, Duration maxAge) {

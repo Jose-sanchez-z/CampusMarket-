@@ -67,7 +67,7 @@ public class ProductoService {
             Long id, String titulo, String descripcion, BigDecimal precio, BigDecimal precioFinal,
             Integer descuentoPorcentaje, String estado, boolean moderado, Long categoriaId, String categoriaNombre,
             Long vendedorId, String vendedorNombre, String imagenPrincipal, List<ImagenDto> imagenes,
-            Instant fechaCreacion, List<ContactoPublicoDto> contactosPublicos,
+            Instant fechaCreacion, String vendedorFotoUrl, List<ContactoPublicoDto> contactosPublicos,
             boolean esPropietario, boolean yaMostreInteres, MiVentaDto miVenta
     ) {}
 
@@ -435,7 +435,9 @@ public class ProductoService {
                 base.id(), base.titulo(), base.descripcion(), base.precio(), base.precioFinal(),
                 base.descuentoPorcentaje(), base.estado(), base.moderado(), base.categoriaId(), base.categoriaNombre(),
                 base.vendedorId(), base.vendedorNombre(), base.imagenPrincipal(), base.imagenes(),
-                base.fechaCreacion(), contactosPublicos, esPropietario, yaMostreInteres, miVenta
+                base.fechaCreacion(), usuarios.findById(base.vendedorId()).map(Usuario::getFotoPerfil)
+                        .map(ImagenStorageService::urlImagen).orElse(null),
+                contactosPublicos, esPropietario, yaMostreInteres, miVenta
         );
     }
 

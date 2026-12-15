@@ -12,7 +12,7 @@ import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useAuth } from '@/stores/auth'
 import { obtenerDetalleProducto } from '@/services/productosService'
 import { formatearCOP } from '@/utils/descuentos'
-import { iniciales } from '@/utils/contactos'
+import AvatarUsuario from '@/components/AvatarUsuario.vue'
 import {
   contactosParaVista,
   porcentajeDescuento,
@@ -388,7 +388,7 @@ function volver() {
             </span>
           </div>
           <div class="persona">
-            <span class="avatar" aria-hidden="true">{{ iniciales(producto.vendedorNombre) }}</span>
+            <AvatarUsuario :nombre="producto.vendedorNombre" :url="producto.vendedorFotoUrl" :tamano="48" />
             <div>
               <p class="nombre">{{ producto.vendedorNombre || 'Vendedor' }}</p>
               <p v-if="publicado" class="sub">Publicado {{ publicado }}</p>
@@ -509,7 +509,6 @@ hr { margin: 1.5rem 0; border: 0; border-top: 1px solid var(--cm-borde); }
 .activo { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--cm-primario-suave); color: var(--cm-primario); font-size: 0.75rem; font-weight: 700; }
 .persona { display: flex; align-items: center; gap: 1rem; min-width: 0; }
 .persona > div { min-width: 0; overflow-wrap: anywhere; }
-.avatar { flex: 0 0 56px; height: 56px; display: grid; place-items: center; border-radius: 12px; background: var(--azul); color: #fff; font-weight: 800; font-size: 1.1rem; }
 .nombre { margin: 0; font-size: 1.2rem; font-weight: 700; }
 .sub { margin: 0.15rem 0 0; font-size: 0.85rem; color: var(--cm-texto-suave); }
 .contactos { display: grid; gap: 0.5rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
@@ -564,7 +563,6 @@ hr { margin: 1.5rem 0; border: 0; border-top: 1px solid var(--cm-borde); }
   .tachado { font-size: 0.95rem; }
   .ahorro { background: #fde2e1; color: #9a3412; border-radius: 6px; }
   .acciones { grid-template-columns: 1fr; }
-  .avatar { flex-basis: 48px; height: 48px; }
   .vacio { margin: 1rem 0; padding: 2rem 1.25rem; }
   .vacio h1 { font-size: 1.35rem; }
 }

@@ -114,3 +114,15 @@ const simulado = (() => {
     },
   }
 })()
+
+
+export async function subirFoto(archivo) {
+  const cuerpo = new FormData()
+  cuerpo.append('archivo', archivo)
+  const { datos } = await peticion('/usuarios/yo/foto', { metodo: 'POST', cuerpo })
+  return datos
+}
+
+export function quitarFoto() {
+  return peticion('/usuarios/yo/foto', { metodo: 'DELETE' })
+}

@@ -7,6 +7,9 @@
 // - "Vista pública" (CA-05-01 / CA-05-02): solo muestra los contactos públicos; los privados
 //   nunca aparecen ni ocupan espacio ahí. El correo de la cuenta tampoco se muestra.
 // Estados del mockup: cargando, error de formato, éxito y vacío (sin contactos).
+import AvatarUsuario from '@/components/AvatarUsuario.vue'
+import ConfirmarDialogo from '@/components/ConfirmarDialogo.vue'
+import { validarImagen, TIPOS_IMAGEN_PERMITIDOS } from '@/utils/imagen'
 import { listarCompras } from '@/services/productosService'
 import { formatearCOP } from '@/utils/descuentos'
 import { ref, reactive, computed, nextTick, onMounted } from 'vue'
@@ -14,6 +17,7 @@ import { useRouter } from 'vue-router'
 import { BaseAlert, BaseButton, BaseInput, FormField } from '@/components/ui'
 import { useAuth } from '@/stores/auth'
 import {
+  subirFoto, quitarFoto,
   obtenerPerfil,
   actualizarNombre,
   agregarContacto,
@@ -31,7 +35,6 @@ import {
   normalizarNombrePerfil,
   formatearContacto,
   contactosPublicos,
-  iniciales,
   dominioCorreo,
 } from '@/utils/contactos'
 
@@ -41,6 +44,37 @@ const { actualizarUsuario, cerrarSesion } = useAuth()
 const estado = ref('cargando') // 'cargando' | 'listo' | 'error'
 const errorCarga = ref('')
 const perfil = ref(null)
+const selectorFoto = ref(null)
+const confirmarFoto = ref(false)
+const guardandoFoto = ref(false)
+const errorFoto = ref('')
+
+function elegirFoto(evento) {
+  const archivo = evento.target.files[0]
+  evento.target.value = ''
+  if (!archivo) return
+  errorFoto.value = validarImagen(archivo)
+  if (!errorFoto.value) cambiarFoto(archivo)
+}
+
+async function cambiarFoto(archivo) {
+  if (guardandoFoto.value) return
+  guardandoFoto.value = true
+  errorFoto.value = ''
+  try {
+    if (archivo) perfil.value.fotoUrl = (await subirFoto(archivo)).fotoUrl
+    else {
+      await quitarFoto()
+      perfil.value.fotoUrl = null
+    }
+    actualizarUsuario({ fotoUrl: perfil.value.fotoUrl })
+  } catch (error) {
+    errorFoto.value = mensajeDeError(error, 'No pudimos actualizar la foto.')
+  } finally {
+    confirmarFoto.value = false
+    guardandoFoto.value = false
+  }
+}
 
 // Avisos generales (banner superior del mockup)
 const aviso = reactive({ tipo: '', texto: '' })
@@ -247,7 +281,7 @@ onMounted(cargarCompras)
       <div class="columna">
         <!-- Cabecera del perfil -->
         <article class="tarjeta cabecera-perfil">
-          <div class="avatar" aria-hidden="true">{{ iniciales(perfil.nombre) }}</div>
+          <AvatarUsuario :nombre="perfil.nombre" :url="perfil.fotoUrl" :tamano="64" />
           <div class="datos">
             <p class="sobretitulo">Perfil de vendedor</p>
 
@@ -280,6 +314,22 @@ onMounted(cargarCompras)
             </div>
           </div>
         </article>
+        <section class="tarjeta" aria-labelledby="titulo-foto">
+          <h2 id="titulo-foto">Foto de perfil</h2>
+          <p class="ayuda">JPG, PNG o WEBP de hasta 5 MB. Aparecerá en tus publicaciones.</p>
+          <input hidden ref="selectorFoto" type="file" :accept="TIPOS_IMAGEN_PERMITIDOS.join(',')" @change="elegirFoto" />
+          <div class="acciones-foto">
+            <AvatarUsuario :nombre="perfil.nombre" :url="perfil.fotoUrl" :tamano="64" />
+            <BaseButton size="sm" :loading="guardandoFoto" @click="selectorFoto.click()">
+              {{ perfil.fotoUrl ? 'Cambiar foto' : 'Subir foto' }}
+            </BaseButton>
+            <BaseButton v-if="perfil.fotoUrl" size="sm" variant="secondary" :disabled="guardandoFoto"
+              @click="confirmarFoto = true">Quitar foto</BaseButton>
+          </div>
+          <BaseAlert v-if="errorFoto" tipo="error">{{ errorFoto }}</BaseAlert>
+          <ConfirmarDialogo :abierto="confirmarFoto" titulo="¿Quitar tu foto de perfil?" texto-confirmar="Quitar foto"
+            :ocupado="guardandoFoto" @confirmar="cambiarFoto(null)" @cancelar="confirmarFoto = false" />
+        </section>
 
         <BaseAlert v-if="aviso.texto" :tipo="aviso.tipo">{{ aviso.texto }}</BaseAlert>
 
@@ -411,7 +461,7 @@ onMounted(cargarCompras)
 
         <div class="tarjeta-publica">
           <div class="publica-cabecera">
-            <div class="avatar avatar--sm" aria-hidden="true">{{ iniciales(perfil.nombre) }}</div>
+            <AvatarUsuario :nombre="perfil.nombre" :url="perfil.fotoUrl" />
             <div>
               <p class="publica-nombre">{{ perfil.nombre }}</p>
               <p class="ayuda">Vendedor verificado · {{ dominioCorreo(perfil.correo) }}</p>
@@ -472,11 +522,7 @@ h2, h3, p { margin: 0; }
 
 /* ---------------- Cabecera del perfil ---------------- */
 .cabecera-perfil { display: flex; align-items: center; gap: var(--cm-esp-md); position: relative; overflow: hidden; }
-.avatar {
-  flex: none; width: 64px; height: 64px; border-radius: 12px; display: grid; place-items: center;
-  background: var(--cm-primario); color: var(--cm-sobre-primario); font-size: 22px; font-weight: 700;
-}
-.avatar--sm { width: 44px; height: 44px; border-radius: 10px; font-size: 16px; }
+.acciones-foto { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cm-esp-sm); margin-top: var(--cm-esp-md); }
 .datos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--cm-esp-xs); }
 .sobretitulo { font-size: var(--cm-label-sm); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--cm-primario); }
 .nombre { display: flex; align-items: center; gap: var(--cm-esp-sm); min-width: 0; }
