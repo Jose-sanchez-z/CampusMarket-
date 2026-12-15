@@ -298,6 +298,25 @@ SELECT pg_temp.debe_fallar('Disponible caducado',
 SELECT pg_temp.debe_fallar('Caducado y moderado',
   $q$UPDATE productos SET estado='INACTIVO', caducado=true, moderado=true WHERE titulo='Prod Img Cero'$q$, '23514');
 SELECT pg_temp.afirmar('Existe la tabla de reportes', to_regclass('public.reportes') IS NOT NULL);
+-- V11 · La lista y su contenido solo duran esta transacción.
+INSERT INTO listas_favoritos (usuario_id, nombre, es_predeterminada)
+SELECT id, 'Favoritos', true FROM usuarios WHERE correo='smoke.s2@gmail.com';
+SELECT pg_temp.debe_fallar('Lista repetida tras normalizar',
+  $q$INSERT INTO listas_favoritos(usuario_id,nombre)
+     SELECT id,'  FAVORITOS ' FROM usuarios WHERE correo='smoke.s2@gmail.com'$q$, '23505');
+SELECT pg_temp.debe_fallar('Una predeterminada por usuario',
+  $q$INSERT INTO listas_favoritos(usuario_id,nombre,es_predeterminada)
+     SELECT id,'Otra',true FROM usuarios WHERE correo='smoke.s2@gmail.com'$q$, '23505');
+INSERT INTO favoritos (lista_id, producto_id)
+SELECT l.id, p.id FROM listas_favoritos l JOIN usuarios u ON u.id=l.usuario_id
+CROSS JOIN productos p WHERE u.correo='smoke.s2@gmail.com' AND p.titulo='Prod Img Cero';
+SELECT pg_temp.afirmar('Existe el favorito de prueba',
+  EXISTS (SELECT 1 FROM favoritos f JOIN productos p ON p.id=f.producto_id WHERE p.titulo='Prod Img Cero'));
+SELECT pg_temp.debe_fallar('Favorito repetido',
+  $q$INSERT INTO favoritos(lista_id,producto_id) SELECT lista_id,producto_id FROM favoritos LIMIT 1$q$, '23505');
+DELETE FROM listas_favoritos WHERE usuario_id=(SELECT id FROM usuarios WHERE correo='smoke.s2@gmail.com');
+SELECT pg_temp.afirmar('Eliminar una lista borra sus favoritos',
+  NOT EXISTS (SELECT 1 FROM favoritos f JOIN productos p ON p.id=f.producto_id WHERE p.titulo='Prod Img Cero'));
 ROLLBACK;
 \o
 \echo

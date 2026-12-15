@@ -171,4 +171,21 @@ SELECT ve.id, 5, 'Excelente entrega en el campus, muy recomendado.'
 ON CONFLICT (venta_id) DO NOTHING;
 -- (El Teclado queda VENDIDO sin calificación: el comprador demo lo califica en vivo.)
 
+-- 9) Listas privadas de ejemplo para los dos compradores.
+INSERT INTO listas_favoritos (usuario_id, nombre, es_predeterminada)
+SELECT u.id, l.nombre, l.predeterminada FROM usuarios u
+CROSS JOIN (VALUES ('Favoritos', true), ('Libros', false)) AS l(nombre, predeterminada)
+WHERE u.correo IN ('demo.comprador@gmail.com', 'demo.tercero@gmail.com')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO favoritos (lista_id, producto_id)
+SELECT l.id, p.id FROM listas_favoritos l
+JOIN usuarios u ON u.id = l.usuario_id
+JOIN productos p ON p.titulo = CASE l.nombre
+    WHEN 'Libros' THEN 'Cálculo de Stewart 8va Edición (demo)'
+    WHEN 'Favoritos' THEN 'Lámpara LED de Escritorio (demo)' END
+JOIN usuarios v ON v.id = p.vendedor_id AND v.correo = 'demo.vendedor@gmail.com'
+WHERE u.correo IN ('demo.comprador@gmail.com', 'demo.tercero@gmail.com')
+ON CONFLICT (lista_id, producto_id) DO NOTHING;
+
 COMMIT;
