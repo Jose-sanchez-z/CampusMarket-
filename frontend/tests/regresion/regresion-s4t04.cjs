@@ -479,6 +479,8 @@ async function suiteEscritorio() {
     afirmar(l.estado === 200, `Se esperaba 200 y llegó ${l.estado}`)
     await rita.waitForURL(/\/catalogo/)
     await rita.waitForLoadState('networkidle')
+    // El cambio de ruta de Vue puede completarse antes de solicitar la nueva página.
+    await rita.locator('main article').filter({ hasText: SELLO }).getByText(/90\.000/).waitFor()
     const texto = await rita.locator('main').first().innerText()
     afirmar(/90\.000/.test(texto), 'El catálogo no muestra el precio editado')
     afirmar(/Cambios guardados/.test(texto), 'No aparece la confirmación "Cambios guardados"')

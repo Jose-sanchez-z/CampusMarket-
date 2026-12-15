@@ -70,7 +70,8 @@ async function salir() {
 
       <nav class="navegacion" :class="{ abierto: menuAbierto }" aria-label="Principal">
         <template v-for="e in enlaces" :key="e.nombre">
-          <RouterLink v-if="e.existe" :to="{ name: e.nombre }" class="enlace" :class="{ activo: e.activo }">{{ e.texto }}
+          <RouterLink v-if="e.existe" :to="{ name: e.nombre }" class="enlace" :class="{ activo: e.activo }">
+            <span>{{ e.texto }}</span>
             <span v-if="e.nombre === 'admin-reportes' && pendientes != null" class="pendientes"
                   :aria-label="pendientes + ' pendientes'">{{ pendientes }}</span>
           </RouterLink>
@@ -124,7 +125,7 @@ async function salir() {
 .marca { grid-column: 1; grid-row: 1; justify-self: start; display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1.1rem; color: var(--texto); text-decoration: none; white-space: nowrap; }
 .navegacion { grid-column: 2; grid-row: 1; justify-self: center; display: flex; gap: 0.35rem; }
 .enlace { padding: 0.55rem 0.85rem; border-radius: 8px; color: var(--texto-suave); font-weight: 600; text-decoration: none; white-space: nowrap; }
-.pendientes { background: var(--cm-campo); color: var(--cm-primario); padding: var(--cm-esp-xs) var(--cm-esp-sm); border-radius: var(--cm-radio-lg); }
+.pendientes { margin-left: var(--cm-esp-xs); background: var(--cm-campo); color: var(--cm-primario); padding: var(--cm-esp-xs) var(--cm-esp-sm); border-radius: var(--cm-radio-lg); }
 @media (min-width: 1081px) {
   .navegacion { flex-wrap: wrap; justify-content: center; }
 }

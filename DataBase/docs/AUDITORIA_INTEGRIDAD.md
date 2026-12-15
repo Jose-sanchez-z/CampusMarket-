@@ -126,3 +126,15 @@ ROLLBACK;
 ```
 
 Sin ese dato, la auditoría omite la comparación histórica. Una reposición o una edición manual del saldo impide inferir el inventario inicial a partir de las ventas.
+
+## V9 y V10 · Reportes y vigencia
+
+El control 10 comprueba las restricciones por nombre, incluidas las tres claves externas de reportes, los motivos, la descripción obligatoria para OTRO, el estado, la fecha de atención y la unicidad por publicación y reportante.
+
+| Control 11 | Condición de error |
+|---|---|
+| 11_DATOS_CADUCIDAD | Un producto caducado tiene estado distinto de INACTIVO o está moderado. |
+| 11_DATOS_REPORTE_HUERFANO | Falta el producto, el reportante o el administrador referenciado. Al borrar al administrador se admite atendido_por nulo. |
+| 11_DATOS_REPORTE_SIN_FECHA | Un reporte atendido o descartado carece de fecha_atencion. |
+
+La eliminación de producto o reportante borra los reportes en cascada. El retiro por vigencia y la desactivación administrativa conservan las referencias. El control de nomenclatura puede generar dos avisos por el índice y la restricción automáticos `schema_migrations_archivo_key` del historial de deploy.sh.
