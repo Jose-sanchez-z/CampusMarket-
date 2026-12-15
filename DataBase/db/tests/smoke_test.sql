@@ -290,6 +290,14 @@ SELECT pg_temp.debe_fallar('Existencias superiores al máximo',
   $q$UPDATE productos SET cantidad = 1000 WHERE titulo = 'Prod Img Cero'$q$, '23514');
 SELECT pg_temp.debe_fallar('Foto de perfil demasiado larga',
   $q$UPDATE usuarios SET foto_perfil = repeat('a',501) WHERE correo = 'smoke.s2@gmail.com'$q$, '22001');
+SELECT pg_temp.afirmar('V10 concede un plazo completo sin aviso',
+  EXISTS (SELECT 1 FROM productos WHERE titulo='Prod Img Cero' AND fecha_renovacion=now()
+           AND NOT caducado AND aviso_caducidad_en IS NULL));
+SELECT pg_temp.debe_fallar('Disponible caducado',
+  $q$UPDATE productos SET caducado=true WHERE titulo='Prod Img Cero'$q$, '23514');
+SELECT pg_temp.debe_fallar('Caducado y moderado',
+  $q$UPDATE productos SET estado='INACTIVO', caducado=true, moderado=true WHERE titulo='Prod Img Cero'$q$, '23514');
+SELECT pg_temp.afirmar('Existe la tabla de reportes', to_regclass('public.reportes') IS NOT NULL);
 ROLLBACK;
 \o
 \echo

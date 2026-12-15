@@ -1,6 +1,6 @@
 # CampusMarket — Base de datos (E09)
 
-PostgreSQL 13+ · migraciones compatibles con Flyway · Sprint 1 (S1-T13 y S1-T14).
+PostgreSQL 13+ · migraciones SQL V1 a V10 con `scripts/deploy.sh`.
 
 ## Levantar todo desde cero (S4-T14)
 
@@ -30,6 +30,10 @@ Guía completa (backup, restauración, smoke test, problemas frecuentes): [`docs
 ```
 db/migration/V1__usuarios_tokens_sesiones.sql   S1-T13  tablas base
 db/migration/V2__sesiones_id_hash_token.sql     S1-T13  sesiones.id = hash SHA-256 (pedido de E08)
+db/migration/V3__... a V8__...                 catálogo, ventas, moderación, fotos y existencias
+db/migration/V9__reportes.sql                  reportes y gestión de moderación
+db/migration/V10__caducidad_productos.sql      vigencia y avisos
+db/seeds/S4_vigencia_reportes.sql              datos de prueba posteriores a S1, S2 y S3
 db/seeds/S1_datos_prueba.sql                    S1-T14  datos de prueba
 db/tests/smoke_test.sql                         S1-T14  restricciones + flujo HU-01..03
 scripts/                                        despliegue, respaldo y smoke test (ver tabla arriba)
@@ -38,9 +42,7 @@ demo/imagenes/                                  imágenes del dataset de demostr
 docker-compose.yml
 ```
 
-Para Spring Boot + Flyway: copiar `db/migration/` a `src/main/resources/db/migration/`
-(o `spring.flyway.locations=filesystem:db/migration`). **Nunca** editar una migración ya
-mergeada: los cambios van en `V2__...`, `V3__...`.
+Spring Boot comprueba el esquema con `ddl-auto=validate`. Aplica los archivos SQL con `deploy.sh` antes de arrancar el backend. Conserva las migraciones aplicadas sin cambios y usa una versión nueva para cada cambio de esquema.
 
 ## Modelo (Sprint 1)
 
@@ -91,3 +93,11 @@ Contraseñas: estudiantes `Campus123*`, admin `Admin123*`.
 - `db/migration/V8__cantidad_productos_ventas.sql` añade las existencias, las unidades vendidas y la unicidad por producto y comprador.
 
 Con PostgreSQL en marcha y las variables de conexión configuradas, ejecuta `bash scripts/deploy.sh --check` y después `bash scripts/deploy.sh`. El script recorre V*.sql por versión, registra el checksum y usa una transacción por archivo. Docker Compose arranca PostgreSQL y no aplica las migraciones por sí mismo. Consulta [la guía](docs/GUIA_BD.md#7-actualizar-desde-v6) para bases existentes.
+
+## Reportes y vigencia
+
+- V9 crea `reportes`. La combinación producto y reportante es única. Desactivar por moderación resuelve los pendientes en la misma transacción.
+- V10 añade `fecha_renovacion`, `caducado`, `aviso_caducidad_en` e índice parcial para el catálogo. La cantidad se conserva al caducar.
+- La reputación se calcula a partir de ventas y calificaciones. Cada venta cuenta una operación.
+
+Aplica las dos migraciones antes de actualizar Render siguiendo [la guía desde V8](docs/GUIA_BD.md#8-actualizar-desde-v8-en-neon). Las semillas de desarrollo S4 requieren V10. Usa un servidor de correo local de pruebas para impedir envíos externos a las cuentas de ejemplo.

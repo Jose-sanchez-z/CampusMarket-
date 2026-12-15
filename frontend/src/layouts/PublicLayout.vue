@@ -1,6 +1,7 @@
 <!-- Layout con cabecera y pie, según HU-07 y HU-06 (S1-T05 / S2-T05 / S2-T06).
      Con sesión: cabecera del catálogo. Sin sesión: cabecera de la bienvenida. -->
 <script setup>
+import { actualizarPendientes, pendientes } from '@/services/reportesService'
 import AvatarUsuario from '@/components/AvatarUsuario.vue'
 import { ref, computed, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -15,11 +16,13 @@ const { usuario, estaAutenticado, esAdmin, cerrarSesion } = useAuth()
 const menuAbierto = ref(false) // menú de navegación en celular
 const menuUsuario = ref(false) // menú del avatar
 
+watch([esAdmin, () => route.name], ([admin]) => actualizarPendientes(admin), { immediate: true })
+
 const enlaces = computed(() =>
   [
     { texto: 'Catálogo', nombre: 'catalogo' },
     { texto: 'Categorías', nombre: 'categorias' },
-    ...(esAdmin.value ? [{ texto: 'Moderación', nombre: 'admin-productos' }] : []),
+    ...(esAdmin.value ? [{ texto: 'Moderación', nombre: 'admin-productos' }, { texto: 'Reportes', nombre: 'admin-reportes' }] : []),
     { texto: 'Publicar', nombre: 'nuevo-producto' }, // S4-T04: la ruta se llama 'nuevo-producto' (antes el enlace quedaba en "#")
     { texto: 'Panel Vendedor', nombre: 'panel-vendedor' }, // S3-T04
     { texto: 'Mi Perfil', nombre: 'perfil' },
@@ -67,7 +70,11 @@ async function salir() {
 
       <nav class="navegacion" :class="{ abierto: menuAbierto }" aria-label="Principal">
         <template v-for="e in enlaces" :key="e.nombre">
-          <RouterLink v-if="e.existe" :to="{ name: e.nombre }" class="enlace" :class="{ activo: e.activo }">{{ e.texto }}</RouterLink>
+          <RouterLink v-if="e.existe" :to="{ name: e.nombre }" class="enlace" :class="{ activo: e.activo }">
+            <span>{{ e.texto }}</span>
+            <span v-if="e.nombre === 'admin-reportes' && pendientes != null" class="pendientes"
+                  :aria-label="pendientes + ' pendientes'">{{ pendientes }}</span>
+          </RouterLink>
           <a v-else href="#" class="enlace" @click.prevent>{{ e.texto }}</a>
         </template>
       </nav>
@@ -118,6 +125,10 @@ async function salir() {
 .marca { grid-column: 1; grid-row: 1; justify-self: start; display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1.1rem; color: var(--texto); text-decoration: none; white-space: nowrap; }
 .navegacion { grid-column: 2; grid-row: 1; justify-self: center; display: flex; gap: 0.35rem; }
 .enlace { padding: 0.55rem 0.85rem; border-radius: 8px; color: var(--texto-suave); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.pendientes { margin-left: var(--cm-esp-xs); background: var(--cm-campo); color: var(--cm-primario); padding: var(--cm-esp-xs) var(--cm-esp-sm); border-radius: var(--cm-radio-lg); }
+@media (min-width: 1081px) {
+  .navegacion { flex-wrap: wrap; justify-content: center; }
+}
 .enlace.activo { background: var(--vivo); color: #fff; }
 .usuario { grid-column: 3; grid-row: 1; justify-self: end; position: relative; display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
 .datos { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; min-width: 0; max-width: 190px; }

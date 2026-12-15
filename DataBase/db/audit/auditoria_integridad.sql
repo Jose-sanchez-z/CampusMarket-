@@ -167,6 +167,16 @@ hallazgos(severidad, chequeo, objeto, detalle) AS (
             ,('fk_calificaciones_venta',        'calificación pertenece a una venta (RESTRICT)')
             ,('uq_calificaciones_venta',        'una calificación por venta')
             ,('ck_calificaciones_estrellas',    'estrellas entre 1 y 5')
+            ,('ck_productos_caducado_inactivo', 'caducado implica inactivo')
+            ,('ck_productos_caducado_no_moderado', 'caducidad y moderación excluyentes')
+            ,('fk_reportes_producto', 'publicación del reporte')
+            ,('fk_reportes_reportante', 'autor del reporte')
+            ,('fk_reportes_admin', 'administrador de la resolución')
+            ,('uq_reportes_producto_reportante', 'un reporte por usuario y publicación')
+            ,('ck_reportes_motivo', 'motivo reconocido')
+            ,('ck_reportes_descripcion', 'OTRO exige descripción')
+            ,('ck_reportes_estado', 'estado reconocido')
+            ,('ck_reportes_atencion', 'resolución fechada')
          ) AS e(nombre, regla)
    WHERE NOT EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conname = e.nombre)
 
@@ -217,6 +227,17 @@ hallazgos(severidad, chequeo, objeto, detalle) AS (
     FROM descuentos d
     JOIN productos p ON p.id = d.producto_id
    WHERE p.estado = 'VENDIDO'
+  UNION ALL
+  SELECT 'ERROR', '11_DATOS_CADUCIDAD', 'producto ' || id, 'Caducado activo, vendido o moderado'
+    FROM productos WHERE caducado AND (estado <> 'INACTIVO' OR moderado)
+  UNION ALL
+  SELECT 'ERROR', '11_DATOS_REPORTE_HUERFANO', 'reporte ' || r.id, 'Falta la publicación o una cuenta referenciada'
+    FROM reportes r LEFT JOIN productos p ON p.id=r.producto_id
+    LEFT JOIN usuarios u ON u.id=r.reportante_id LEFT JOIN usuarios a ON a.id=r.atendido_por
+   WHERE p.id IS NULL OR u.id IS NULL OR (r.atendido_por IS NOT NULL AND a.id IS NULL)
+  UNION ALL
+  SELECT 'ERROR', '11_DATOS_REPORTE_SIN_FECHA', 'reporte ' || id, 'Resolución sin fecha de atención'
+    FROM reportes WHERE estado <> 'PENDIENTE' AND fecha_atencion IS NULL
 )
 SELECT severidad, chequeo, objeto, detalle
   FROM hallazgos

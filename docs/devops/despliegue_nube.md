@@ -11,7 +11,9 @@ Usa la misma revisión del repositorio para ambos servicios. Los comandos de Git
 3. Conserva por separado host, base, usuario y contraseña. Para los scripts usa la URI con la forma `postgresql://USUARIO:CLAVE@HOST/DB?sslmode=require`. Copia los valores codificados de la URI de Neon, especialmente si la contraseña tiene caracteres reservados. Deja solo `sslmode=require` en la consulta.
 4. Para Render usa `jdbc:postgresql://HOST/DB?sslmode=require`. Sustituye HOST y DB. El usuario y la contraseña original, sin codificación de URL, van en dos variables independientes. Omite `channel_binding`.
 
-### Aplicar V1 a V8 y cargar la demostración
+### Aplicar V1 a V10 y cargar la demostración
+
+Para una base existente en V8, sigue [la secuencia de actualización en Neon](../../DataBase/docs/GUIA_BD.md#8-actualizar-desde-v8-en-neon). Comprueba el historial antes de aplicar V9 y V10. Despliega Render antes de Vercel.
 
 Si la base ya contiene datos de V6, sigue [la guía de actualización](../../DataBase/docs/GUIA_BD.md#7-actualizar-desde-v6) antes de desplegar. Omite las semillas en producción.
 
@@ -34,7 +36,7 @@ Si coinciden con la rama y el rol elegidos, ejecuta lo siguiente.
 bash scripts/deploy.sh && bash scripts/deploy.sh --check
 ```
 
-Deben aparecer V1 a V8 como APLICADA. Cada archivo y su huella quedan registrados en `schema_migrations`. En despliegues posteriores repite el comando para aplicar solo lo pendiente. Si aparece MODIFICADA, recupera la versión original de la migración antes de continuar.
+Deben aparecer V1 a V10 como APLICADA. Cada archivo y su huella quedan registrados en `schema_migrations`. En despliegues posteriores repite el comando para aplicar solo lo pendiente. Si aparece MODIFICADA, recupera la versión original de la migración antes de continuar.
 
 Para la sustentación, carga el conjunto de demostración solo en una base destinada a esa actividad. La opción `--seed` de `deploy.sh` corresponde a las semillas de desarrollo. Usa el archivo específico de demo y comprueba las 13 imágenes.
 
@@ -60,9 +62,9 @@ Remove-Item Env:DATABASE_URL, Env:ENVIRONMENT
 
 ### Alternativa sin psql
 
-En **SQL Editor** verifica rama y base. En una base vacía, abre los archivos de `DataBase/db/migration` en orden V1, V2, V3, V4, V5, V6, V7 y V8. Copia un archivo completo por ejecución y detente ante cualquier error. Para la demo pega después `DataBase/scripts/seed_demo.sql`, omitiendo la línea `\set ON_ERROR_STOP on`, exclusiva de psql. Conserva `BEGIN` y `COMMIT` de la semilla.
+En **SQL Editor** verifica rama y base. En una base vacía, abre los archivos de `DataBase/db/migration` en orden V1, V2, V3, V4, V5, V6, V7, V8, V9 y V10. Copia un archivo completo por ejecución y detente ante cualquier error. Para la demo pega después `DataBase/scripts/seed_demo.sql`, omitiendo la línea `\set ON_ERROR_STOP on`, exclusiva de psql. Conserva `BEGIN` y `COMMIT` de la semilla.
 
-El editor deja las migraciones sin registrar en `schema_migrations`. Antes de pasar a los scripts, verifica que las ocho migraciones aplicadas coincidan exactamente con los archivos de esa revisión. Con psql disponible y la URI configurada, ejecuta desde `DataBase` una sola vez `bash scripts/deploy.sh --registrar-existentes --confirmo` y luego `bash scripts/deploy.sh --check`. Registrar solo guarda las huellas. Evita registrar archivos que todavía falten por aplicar.
+El editor deja las migraciones sin registrar en `schema_migrations`. Antes de pasar a los scripts, verifica que las diez migraciones aplicadas coincidan exactamente con los archivos de esa revisión. Con psql disponible y la URI configurada, ejecuta desde `DataBase` una sola vez `bash scripts/deploy.sh --registrar-existentes --confirmo` y luego `bash scripts/deploy.sh --check`. Registrar solo guarda las huellas. Evita registrar archivos que todavía falten por aplicar.
 
 ### Respaldos
 
@@ -137,3 +139,20 @@ Render Free se duerme tras unos 15 minutos de inactividad. El arranque puede tar
 - [ ] Comprueba que se vean las fotos demo y que `/api/imagenes/demo-01.png` responda como imagen.
 
 **Al terminar la sustentación**, desactiva todas las cuentas demo o cambia sus claves antes de mantener abierta la URL. Las credenciales de `demo.admin@gmail.com`, vendedor, comprador y tercero son públicas en la semilla. Restringe el acceso durante las pruebas mientras sigan activas con esas claves.
+
+## 8. Caducidad en Render
+
+| Propiedad de Spring | Valor predeterminado |
+|---|---|
+| campusmarket.caducidad.habilitada | true |
+| campusmarket.caducidad.dias | 60 |
+| campusmarket.caducidad.aviso-dias | 7 |
+| campusmarket.frontend.url | app.cors.origen, primer origen si hay varios |
+
+No se requieren variables nuevas. Coloca el origen de producción primero para que el correo enlace a `/panel-vendedor/{id}`. El aviso usa el transporte configurado para verificación, con HTML y alternativa de texto.
+
+El plazo comienza al crear, editar por PUT, aplicar o retirar un descuento, reactivar o renovar. El interés de un comprador y las ventas parciales conservan la fecha. Editar o cambiar un descuento reinicia el reloj pero mantiene el estado de una publicación inactiva. Para volver al catálogo debe renovarse o reactivarse. La moderación prevalece. La caducidad conserva las unidades y solo retira artículos disponibles.
+
+La revisión automática se ejecuta cada hora. Cuando Render Free duerme, se interrumpe el temporizador. La primera consulta del catálogo o de publicaciones propias desencadena la revisión, como máximo una vez cada cinco minutos por instancia. La retirada se hace en línea y los avisos se envían en segundo plano en lotes de hasta 50. Un fallo deja el aviso pendiente. Si Render duerme durante toda la ventana de aviso, el artículo caduca al despertar sin correo anticipado.
+
+Con sesión ADMIN, `POST /admin/productos/caducidad/ejecutar` ejecuta ambas operaciones y devuelve los totales. Tiene efectos reales incluso cuando se desactivan las tareas automáticas. Un lote en curso devuelve 409. El guardia es local a la instancia. El correo y la actualización del indicador de envío no forman una transacción distribuida. Un reinicio después de entregar un mensaje podría hacer que se repita.

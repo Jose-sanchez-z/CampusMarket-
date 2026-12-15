@@ -249,6 +249,28 @@ SELECT pg_temp.afirmar(
      WHERE p.estado = 'VENDIDO'
   ));
 
+-- V9 y V10 · resolución, privacidad referencial y saldo al vencer
+INSERT INTO reportes (producto_id, reportante_id, motivo)
+SELECT p.id, u.id, 'SPAM' FROM productos p, usuarios u
+ WHERE p.titulo='Prod S3 Descuento' AND u.correo='s3.comprador1@gmail.com';
+SELECT pg_temp.debe_fallar('Reporte duplicado',
+  $q$INSERT INTO reportes (producto_id, reportante_id, motivo)
+     SELECT producto_id, reportante_id, 'FRAUDE' FROM reportes
+      WHERE producto_id=(SELECT id FROM productos WHERE titulo='Prod S3 Descuento')$q$, '23505');
+SELECT pg_temp.debe_fallar('Otro sin descripción',
+  $q$UPDATE reportes SET motivo='OTRO', descripcion='  '
+      WHERE producto_id=(SELECT id FROM productos WHERE titulo='Prod S3 Descuento')$q$, '23514');
+SELECT pg_temp.debe_fallar('Atendido sin fecha',
+  $q$UPDATE reportes SET estado='ATENDIDO'
+      WHERE producto_id=(SELECT id FROM productos WHERE titulo='Prod S3 Descuento')$q$, '23514');
+UPDATE productos SET cantidad=4, fecha_renovacion=now()-interval '61 days' WHERE titulo='Prod S3 Descuento';
+UPDATE productos SET estado='INACTIVO', caducado=true WHERE estado='DISPONIBLE'
+  AND fecha_renovacion < now()-interval '60 days' AND titulo='Prod S3 Descuento';
+SELECT pg_temp.afirmar('Caducidad conserva saldo',
+  EXISTS (SELECT 1 FROM productos WHERE titulo='Prod S3 Descuento' AND caducado AND cantidad=4));
+DELETE FROM productos WHERE titulo='Prod S3 Descuento';
+SELECT pg_temp.afirmar('Borrado en cascada de reportes',
+  NOT EXISTS (SELECT 1 FROM reportes r JOIN usuarios u ON u.id=r.reportante_id WHERE u.correo='s3.comprador1@gmail.com'));
 ROLLBACK;
 \o
 \echo

@@ -177,6 +177,11 @@ paths:
       responses:
         '200':
           description: Lista propia (DISPONIBLE, INACTIVO, VENDIDO)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Producto' }
         '401':
           $ref: '#/components/responses/Error'
   /productos/{id}:
@@ -228,9 +233,44 @@ paths:
           $ref: '#/components/responses/Error'
         '422':
           $ref: '#/components/responses/Error'
+  /productos/{id}/renovar:
+    post:
+      summary: Reiniciar el plazo de un producto disponible o reactivar uno caducado
+      description: Solo el propietario en sesión. Conserva las existencias y limpia el aviso.
+      security: [{ cookieSesion: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: Publicación renovada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Producto' }
+        '401': { description: NO_AUTENTICADO }
+        '403': { description: ACCESO_DENEGADO }
+        '404': { description: RECURSO_NO_ENCONTRADO }
+        '422': { description: 'PRODUCTO_RETIRADO, PRODUCTO_MODERADO o PRODUCTO_YA_VENDIDO' }
+  /admin/productos/caducidad/ejecutar:
+    post:
+      summary: Ejecutar expiración y avisos como ADMIN
+      security: [{ cookieSesion: [] }]
+      responses:
+        '200':
+          description: Publicaciones retiradas y avisos enviados
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  caducados: { type: integer }
+                  avisos: { type: integer }
+        '401': { description: NO_AUTENTICADO }
+        '403': { description: ACCESO_DENEGADO }
+        '409': { description: CADUCIDAD_EN_CURSO }
   /productos/{id}/estado:
     patch:
-      summary: Cambiar estado (DISPONIBLE <-> INACTIVO, DISPONIBLE -> VENDIDO)
+      summary: Retirar o reactivar una publicación propia
+      description: Reactivar una publicación caducada reinicia su plazo. El estado VENDIDO se alcanza al agotar las existencias mediante ventas.
       parameters:
         - name: id
           in: path
@@ -248,7 +288,7 @@ paths:
               properties:
                 estado:
                   type: string
-                  enum: [DISPONIBLE, INACTIVO, VENDIDO]
+                  enum: [DISPONIBLE, INACTIVO]
       responses:
         '200':
           description: Estado actualizado
@@ -260,8 +300,8 @@ paths:
           $ref: '#/components/responses/Error'
         '404':
           $ref: '#/components/responses/Error'
-        '422':
-          $ref: '#/components/responses/Error'
+        '409': { description: PRODUCTO_MODERADO }
+        '422': { description: TRANSICION_INVALIDA o PRODUCTO_YA_VENDIDO }
   /productos/{id}/imagenes:
     post:
       summary: Agregar imagen al producto (máx 5, hasta 5 MB, JPG/PNG/WEBP)
@@ -315,6 +355,8 @@ paths:
         '422':
           $ref: '#/components/responses/Error'
 components:
+  securitySchemes:
+    cookieSesion: { type: apiKey, in: cookie, name: CM_SESION }
   responses:
     Error:
       description: Error estándar
@@ -327,6 +369,13 @@ components:
               mensaje:
                 type: string
   schemas:
+    Reputacion:
+      type: object
+      required: [promedio, calificaciones, ventas]
+      properties:
+        promedio: { type: number, nullable: true, description: Media de estrellas con un decimal o null si no hay opiniones. }
+        calificaciones: { type: integer, format: int64, minimum: 0 }
+        ventas: { type: integer, format: int64, minimum: 0, description: Número de operaciones de venta independientemente de las unidades. }
     Categoria:
       type: object
       properties:
@@ -367,6 +416,10 @@ components:
     Producto:
       type: object
       properties:
+        vendedorReputacion: { $ref: '#/components/schemas/Reputacion' }
+        moderado: { type: boolean }
+        caducado: { type: boolean, description: Inactivo por caducidad y sin moderación. }
+        fechaCaducidad: { type: string, format: date-time, nullable: true, description: Plazo desde la última renovación. Solo para el propietario en sus operaciones o detalle. Null en catálogo y moderación. }
         cantidad: { type: integer, minimum: 0, maximum: 999 }
         id:
           type: integer

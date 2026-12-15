@@ -25,6 +25,17 @@ tags:
 security:
   - cookieSesion: []
 paths:
+  /usuarios/yo/reputacion:
+    get:
+      summary: Reputación del vendedor en sesión
+      tags: [Perfil]
+      responses:
+        '200':
+          description: Solo estadísticas agregadas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reputacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
   /usuarios/yo:
     get:
       tags: [Perfil]
@@ -181,6 +192,13 @@ components:
         application/json:
           schema: { $ref: './error-api.yaml' }
   schemas:
+    Reputacion:
+      type: object
+      required: [promedio, calificaciones, ventas]
+      properties:
+        promedio: { type: number, nullable: true, description: Media de estrellas con un decimal o null si no hay opiniones. }
+        calificaciones: { type: integer, format: int64, minimum: 0 }
+        ventas: { type: integer, format: int64, minimum: 0, description: Número de operaciones de venta independientemente de las unidades. }
     Contacto:
       type: object
       properties:

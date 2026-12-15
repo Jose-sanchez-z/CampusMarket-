@@ -126,3 +126,8 @@ export async function subirFoto(archivo) {
 export function quitarFoto() {
   return peticion('/usuarios/yo/foto', { metodo: 'DELETE' })
 }
+
+export async function obtenerReputacion() {
+  const { datos } = await peticion('/usuarios/yo/reputacion')
+  return datos
+}

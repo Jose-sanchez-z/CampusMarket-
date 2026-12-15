@@ -1,4 +1,5 @@
 <script setup>
+import ReputacionVendedor from './ReputacionVendedor.vue'
 import { textoStock } from '@/utils/productos'
 // Tarjeta de producto del catálogo, según los mockups "catalogo con filtro" (desktop y móvil).
 // El precio final ya viene calculado por el backend; aquí solo se da formato.
@@ -50,6 +51,7 @@ const precioBase = computed(() => formato(props.producto.precioBase))
       <small>{{ textoStock(producto.cantidad) }}</small>
       <p v-if="producto.descripcion" class="detalle">{{ producto.descripcion }}</p>
 
+      <ReputacionVendedor :datos="producto.vendedorReputacion" compacta />
       <div class="pie">
         <div class="precios">
           <span v-if="producto.descuento" class="tachado">{{ precioBase }}<span class="solo-pc"> COP</span></span>

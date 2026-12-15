@@ -60,6 +60,7 @@ function aProducto(p) {
     precio: final,
     descuento: final < base ? Math.round((1 - final / base) * 100) : 0,
     vendedor: p.vendedorNombre,
+    vendedorReputacion: p.vendedorReputacion,
     imagen: urlImagen(p.imagenPrincipal),
   }
 }
@@ -179,4 +180,9 @@ async function detalleSimulado(id) {
         ? [{ id: 1, tipo: 'WHATSAPP', valor: '573124567890' }, { id: 2, tipo: 'TELEFONO', valor: '3001234567', esPublico: false }]
         : id === 2 ? [] : [{ id: 3, tipo: 'WHATSAPP', valor: '573001112233' }],
   }
+}
+
+export async function renovarProducto(id) {
+  const { datos } = await peticion(`/productos/${id}/renovar`, { metodo: 'POST' })
+  return datos
 }

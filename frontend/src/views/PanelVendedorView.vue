@@ -1,4 +1,7 @@
 <script setup>
+import { renovarProducto } from '@/services/productosService'
+import { BaseButton, BaseAlert } from '@/components/ui'
+import ReputacionVendedor from '@/components/ReputacionVendedor.vue'
 // S3-T04 · Panel de descuentos del vendedor (HU-11), según
 // "panel de vendedor (desktop).png" y "panel de vendedor (movil).png" (Diseno/Sprint3).
 // - Solo el dueño ve el panel: se carga con GET /productos/mios, así que una publicación
@@ -21,6 +24,15 @@ import {
   tieneDescuento,
   mensajeErrorDescuento,
 } from '@/utils/descuentos'
+
+import { obtenerReputacion } from '@/services/perfilService'
+
+const reputacion = ref(null)
+const errorReputacion = ref(false)
+onMounted(async () => {
+  try { reputacion.value = await obtenerReputacion() }
+  catch { errorReputacion.value = true }
+})
 
 const route = useRoute()
 const router = useRouter()
@@ -50,8 +62,31 @@ const producto = computed(() => {
 })
 const noEsTuyo = computed(() => !cargando.value && !errorCarga.value && idRuta.value !== null && !producto.value)
 const esVendido = computed(() => producto.value?.estado === 'VENDIDO')
-const ocupado = computed(() => guardando.value || quitando.value)
-const estado = computed(() => ESTADOS[producto.value?.estado] ?? { texto: producto.value?.estado, clase: '' })
+const renovando = ref(null)
+const avisoRenovacion = ref('')
+const falloRenovacion = ref('')
+const ocupado = computed(() => guardando.value || quitando.value || renovando.value !== null)
+function insignia(p) {
+  if (p?.caducado) return { texto: 'Caducada', clase: 'retirada' }
+  if (p?.moderado) return { texto: 'Desactivada por moderación', clase: 'retirada' }
+  return ESTADOS[p?.estado] ?? { texto: p?.estado, clase: '' }
+}
+const estado = computed(() => insignia(producto.value))
+const dias = p => Math.max(0, Math.ceil((Date.parse(p.fechaCaducidad) - Date.now()) / 86400000))
+
+async function renovar(p) {
+  if (ocupado.value) return
+  renovando.value = p.id
+  avisoRenovacion.value = falloRenovacion.value = ''
+  try {
+    reemplazar(await renovarProducto(p.id))
+    avisoRenovacion.value = 'Publicación renovada · ' + p.titulo
+  } catch (e) {
+    if (!manejarAcceso(e)) falloRenovacion.value = e.datos?.mensaje || 'No pudimos renovar la publicación.'
+  } finally {
+    renovando.value = null
+  }
+}
 
 // ---- Vista previa en tiempo real -----------------------------------------
 const porcentaje = computed(() => leerPorcentaje(porcentajeTexto.value))
@@ -150,7 +185,7 @@ async function quitar() {
   quitando.value = true
   try {
     await quitarDescuento(producto.value.id)
-    reemplazar({ id: producto.value.id, descuentoPorcentaje: null, precioFinal: producto.value.precio })
+    productos.value = await listarMisProductos()
     porcentajeTexto.value = ''
     exito.value = `Descuento retirado. El precio vuelve a ${formatearCOP(producto.value.precio)}.`
   } catch (e) {
@@ -181,6 +216,12 @@ async function quitar() {
         <RouterLink :to="{ name: 'editar-producto', params: { id: producto.id } }">Editar publicación</RouterLink>
       </template>
     </nav>
+
+    <section aria-label="Mi reputación">
+      <strong>Mi reputación</strong>
+      <ReputacionVendedor :datos="reputacion" />
+      <p v-if="errorReputacion" role="status">No se pudo consultar tu reputación.</p>
+    </section>
 
     <p v-if="cargando" class="estado" role="status">Cargando tus publicaciones…</p>
 
@@ -304,6 +345,8 @@ async function quitar() {
             </div>
             <span class="contador">{{ productos.length }} {{ productos.length === 1 ? 'publicación' : 'publicaciones' }}</span>
           </div>
+          <BaseAlert v-if="avisoRenovacion" tipo="exito">{{ avisoRenovacion }}</BaseAlert>
+          <BaseAlert v-if="falloRenovacion" tipo="error">{{ falloRenovacion }}</BaseAlert>
           <ul>
             <li v-for="p in productos" :key="p.id">
               <RouterLink :to="{ name: 'panel-vendedor', params: { id: p.id } }" class="item"
@@ -320,8 +363,17 @@ async function quitar() {
                     <span v-if="tieneDescuento(p)" class="insignia-desc">-{{ p.descuentoPorcentaje }}%</span>
                   </span>
                 </span>
-                <span class="insignia" :class="(ESTADOS[p.estado] ?? {}).clase">{{ (ESTADOS[p.estado] ?? { texto: p.estado }).texto }}</span>
+                <span class="insignia" :class="insignia(p).clase">{{ insignia(p).texto }}</span>
               </RouterLink>
+              <div v-if="p.caducado || p.estado === 'DISPONIBLE'" class="vigencia">
+                <span v-if="!p.caducado && p.fechaCaducidad" :class="{ urgente: dias(p) <= 7 }">
+                  Vence en {{ dias(p) }} {{ dias(p) === 1 ? 'día' : 'días' }}
+                </span>
+                <BaseButton size="xs" :variant="p.caducado ? 'primary' : 'secondary'" :loading="renovando === p.id"
+                            :disabled="ocupado" @click="renovar(p)">
+                  {{ p.caducado ? 'Renovar publicación' : 'Renovar' }}
+                </BaseButton>
+              </div>
             </li>
           </ul>
         </section>
@@ -331,6 +383,8 @@ async function quitar() {
 </template>
 
 <style scoped>
+.vigencia { display: flex; align-items: center; flex-wrap: wrap; justify-content: end; gap: var(--cm-esp-sm); padding-block: var(--cm-esp-sm); font-size: var(--cm-body-md); }
+.urgente { color: var(--cm-error); font-weight: 700; }
 .panel {
   width: 100%; max-width: 1240px; margin: 0 auto; padding: 2rem 1.5rem 3rem; box-sizing: border-box;
   font-family: var(--cm-fuente); color: var(--cm-texto);

@@ -3,7 +3,7 @@
 #   ./scripts/smoke_test.sh                  BD + API (el backend debe estar levantado)
 #   ./scripts/smoke_test.sh --solo-bd        solo la parte de BD (sin backend)
 #   ./scripts/smoke_test.sh --con-demo       además verifica que seed_demo.sql dejó el dataset completo
-#   ./scripts/smoke_test.sh --completo       SOLO desarrollo local: reset + semillas S1-S3 + seed_demo + todo lo anterior
+#   ./scripts/smoke_test.sh --completo       SOLO desarrollo local: reset + semillas S1-S4 + seed_demo + todo lo anterior
 #                                            (BORRA la base; se niega en prod o en servidores no locales)
 #
 # Es NO destructivo salvo --completo: las pruebas SQL corren dentro de transacciones con ROLLBACK.
@@ -61,7 +61,7 @@ if "$ROOT/scripts/deploy.sh" --check >/dev/null 2>&1; then ok "base al día con 
 else mal "migraciones pendientes o inconsistentes (mira el detalle con ./scripts/deploy.sh --check)"; fi
 
 paso "3/6 Existen todas las tablas del sistema"
-TABLAS="usuarios tokens sesiones tokens_recuperacion contactos categorias productos imagenes descuentos intereses ventas calificaciones"
+TABLAS="usuarios tokens sesiones tokens_recuperacion contactos categorias productos imagenes descuentos intereses ventas calificaciones reportes"
 FALTAN=""
 for t in $TABLAS; do
   [[ "$(psql_q -c "SELECT to_regclass('public.$t') IS NOT NULL")" == t ]] || FALTAN="$FALTAN $t"
@@ -75,7 +75,10 @@ else mal "falta la moderación de V6 (columnas productos.moderado / motivo_moder
 paso "4/6 Pruebas SQL (transaccionales, no dejan datos)"
 shopt -s nullglob
 for f in "$ROOT"/db/tests/*.sql "$ROOT"/db/tests/flujos/*.sql; do correr_sql "$f"; done
-if [[ "$COMPLETO" == si ]]; then correr_sql "$ROOT/db/tests/con_semillas/semillas_s1_s3.sql"; fi
+if [[ "$COMPLETO" == si ]]; then
+  correr_sql "$ROOT/db/tests/con_semillas/semillas_s1_s3.sql"
+  correr_sql "$ROOT/db/tests/con_semillas/semillas_s4.sql"
+fi
 if [[ "$CON_DEMO" == si ]]; then
   if [[ "$ENVIRONMENT" == prod ]]; then mal "no se verifica el dataset demo con ENVIRONMENT=prod"
   else

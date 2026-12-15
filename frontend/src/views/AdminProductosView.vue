@@ -5,6 +5,7 @@
 //   - GET /admin/productos?busqueda=&estado=&pagina=0&tamano=15
 //   - PATCH /admin/productos/{id}/estado  { estado, motivo? }
 // =====================================================================
+import { actualizarPendientes } from '@/services/reportesService'
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { BaseAlert, BaseButton, BaseSpinner } from '@/components/ui'
 import {
@@ -192,6 +193,7 @@ async function confirmarModeracion() {
       estado: estadoDestino,
       motivo: motivo.value,
     })
+    actualizarPendientes()
 
     modalAbierto.value = false
     productoSeleccionado.value = null

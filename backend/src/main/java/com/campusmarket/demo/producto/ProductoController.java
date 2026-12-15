@@ -112,6 +112,12 @@ public class ProductoController {
     }
 
     @RequiereSesion
+    @PostMapping("/{id}/renovar")
+    public ProductoResponse renovar(@PathVariable Long id, @RequestAttribute(SesionInterceptor.ATTR_USUARIO) Usuario vendedor) {
+        return servicio.renovar(id, vendedor);
+    }
+
+    @RequiereSesion
     @PatchMapping("/{id}/estado")
     public ProductoResponse cambiarEstado(@PathVariable Long id,
                                           @Valid @RequestBody CambiarEstadoRequest body,

@@ -97,4 +97,12 @@ La creación envía una parte JSON `producto` y entre una y cinco partes `archiv
 
 `src/components/AvatarUsuario.vue` recibe `nombre`, `url` y `tamano`. Muestra las iniciales si falta la foto o falla su carga. El menú autenticado vive en `PublicLayout.vue`. La portada usa `BarraPrincipal.vue`.
 
-Para probar en una base **local desechable** con V1–V8 y semillas S1–S3, inicia el backend y Vite, instala Playwright con Chromium y ejecuta `node tests/regresion/fotos-perfil-cantidad.cjs`. Acepta `WEB_URL` y `CHROMIUM`. Cambia la foto de la cuenta de prueba y crea publicaciones, ventas y calificaciones en 390 y 1280 px.
+Para probar en una base **local desechable** con V1–V10 y semillas S1–S4, inicia el backend y Vite, instala Playwright con Chromium y ejecuta `node tests/regresion/fotos-perfil-cantidad.cjs`. Acepta `WEB_URL` y `CHROMIUM`. Cambia la foto de la cuenta de prueba y crea publicaciones, ventas y calificaciones en 390 y 1280 px.
+
+## Reputación, reportes y caducidad
+
+`ReputacionVendedor.vue` recibe `datos` y la opción `compacta`. Muestra solo el promedio, las opiniones y el número de operaciones. El catálogo, la ficha y el Panel Vendedor comparten el componente.
+
+En el detalle de otra persona, un estudiante puede abrir `ReportarDialogo.vue`. El enlace Reportes con el número de pendientes es exclusivo de ADMIN y lleva a `/admin/reportes`. Allí se revisan los reportes por estado y se puede desactivar la publicación. El panel del vendedor permite reiniciar el plazo de cada artículo disponible o caducado. El detalle propio también permite renovar un artículo caducado.
+
+Con la API real, Chromium, Playwright y una base local desechable V10 recién sembrada con S1–S4, ejecuta `node tests/regresion/reputacion-reportes-caducidad.cjs`. Acepta WEB_URL y CHROMIUM. Prueba a 390 y 1280 px, modifica los reportes y renueva dos publicaciones. Vuelve a preparar los datos antes de repetir la prueba. Usa SMTP de prueba para los avisos de vencimiento.

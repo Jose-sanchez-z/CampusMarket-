@@ -1,0 +1,133 @@
+openapi: 3.0.3
+info:
+  title: CampusMarket - Reportes privados
+  version: 1.0.0
+  description: |
+    La cookie identifica al usuario activo. Los reportes no alteran la disponibilidad.
+    Solo ADMIN accede a la cola, al resumen y a las resoluciones. Se excluyen sus propias publicaciones.
+    Al desactivar mediante PATCH /admin/productos/{id}/estado se atienden todos sus pendientes
+    en la misma transacción. Reactivar conserva las resoluciones. Los errores incluyen codigo y mensaje.
+security: [{ cookieSesion: [] }]
+paths:
+  /productos/{id}/reportes:
+    post:
+      summary: Reportar una publicación disponible de otro vendedor
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { $ref: '#/components/schemas/Motivo' }
+                descripcion: { type: string, nullable: true, maxLength: 500, description: Texto plano obligatorio y no vacío para OTRO. }
+      responses:
+        '201': { $ref: '#/components/responses/Resultado' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/Denegado' }
+        '404': { description: RECURSO_NO_ENCONTRADO para publicación inexistente o no disponible }
+        '409': { description: REPORTE_DUPLICADO }
+        '422': { description: 'REPORTE_PROPIO, MOTIVO_INVALIDO, DESCRIPCION_INVALIDA o LIMITE_REPORTES (10 por cuenta en las últimas 24 horas)' }
+  /admin/reportes:
+    get:
+      summary: Revisar reportes por fecha descendente
+      parameters:
+        - name: estado
+          in: query
+          schema: { type: string, enum: [PENDIENTE, ATENDIDO, DESCARTADO], default: PENDIENTE }
+        - { name: pagina, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: tamano, in: query, schema: { type: integer, minimum: 1, maximum: 48, default: 15 } }
+      responses:
+        '200':
+          description: Página de reportes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pagina: { type: integer }
+                  tamano: { type: integer }
+                  totalElementos: { type: integer, format: int64 }
+                  totalPaginas: { type: integer }
+                  contenido:
+                    type: array
+                    items: { $ref: '#/components/schemas/Reporte' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/Denegado' }
+        '422': { description: ESTADO_INVALIDO o PAGINACION_INVALIDA }
+  /admin/reportes/resumen:
+    get:
+      summary: Contar pendientes visibles para el administrador
+      responses:
+        '200':
+          description: Total pendiente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pendientes: { type: integer, format: int64 }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/Denegado' }
+  /admin/reportes/{id}:
+    patch:
+      summary: Atender o descartar un reporte pendiente
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties:
+                estado: { type: string, enum: [ATENDIDO, DESCARTADO] }
+                nota: { type: string, nullable: true, maxLength: 300 }
+      responses:
+        '200': { $ref: '#/components/responses/Resultado' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/Denegado' }
+        '404': { description: RECURSO_NO_ENCONTRADO }
+        '409': { description: REPORTE_RESUELTO }
+        '422': { description: ESTADO_INVALIDO o NOTA_INVALIDA }
+components:
+  securitySchemes:
+    cookieSesion: { type: apiKey, in: cookie, name: CM_SESION }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+  responses:
+    SinSesion: { description: NO_AUTENTICADO }
+    Denegado: { description: ACCESO_DENEGADO }
+    Resultado:
+      description: Identificador y estado resultante
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Resultado' }
+  schemas:
+    Motivo:
+      type: string
+      enum: [SPAM, FRAUDE, INFORMACION_FALSA, CONTENIDO_INAPROPIADO, PRODUCTO_PROHIBIDO, OTRO]
+    Resultado:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        estado: { type: string, enum: [PENDIENTE, ATENDIDO, DESCARTADO] }
+    Reporte:
+      allOf:
+        - $ref: '#/components/schemas/Resultado'
+        - type: object
+          properties:
+            motivo: { $ref: '#/components/schemas/Motivo' }
+            descripcion: { type: string, nullable: true }
+            fechaCreacion: { type: string, format: date-time }
+            productoId: { type: integer, format: int64 }
+            productoTitulo: { type: string }
+            productoEstado: { type: string, enum: [DISPONIBLE, INACTIVO, VENDIDO] }
+            reportanteNombre: { type: string }
+            reportesPendientesDelProducto: { type: integer, format: int64 }
+            notaAdmin: { type: string, nullable: true }
+            fechaAtencion: { type: string, format: date-time, nullable: true }

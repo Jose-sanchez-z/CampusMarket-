@@ -55,6 +55,19 @@ public class EmailService {
         contexto.setVariable("minutos", minutos);
         String html = plantillas.process("correos/" + plantilla, contexto);
 
+        entregar(destino, nombre, titulo, texto, html);
+    }
+
+    public void avisarCaducidad(String destino, String nombre, String producto, long dias, String panel) {
+        Context contexto = new Context();
+        contexto.setVariables(Map.of("nombre", nombre, "producto", producto, "dias", dias, "panel", panel));
+        String texto = "Hola, " + nombre + ". La publicación «" + producto + "» vence en " + dias
+                + (dias == 1 ? " día." : " días.") + " Puedes renovarla en " + panel;
+        entregar(destino, nombre, "CampusMarket - Tu publicación está por vencer", texto,
+                plantillas.process("correos/aviso-caducidad", contexto));
+    }
+
+    private void entregar(String destino, String nombre, String titulo, String texto, String html) {
         if (!claveBrevo.isBlank()) {
             enviarPorBrevo(destino, nombre, titulo, texto, html);
             return;

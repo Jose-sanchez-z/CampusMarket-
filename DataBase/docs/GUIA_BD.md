@@ -1,13 +1,13 @@
 # Guía de Base de Datos — CampusMarket (E09)
 
-PostgreSQL 16 · pgAdmin 4 · migraciones Flyway-compatibles.
-Estado: Sprint 1 (S1-T13 migración, S1-T14 semillas + smoke test).
+PostgreSQL 16 · pgAdmin 4 · migraciones V1 a V10 con `scripts/deploy.sh`.
+Para Neon con datos existentes en V8, consulta la [sección 8](#8-actualizar-desde-v8-en-neon).
 
 ---
 
 ## 1. Conectar pgAdmin 4
 
-1. Levanta la base: `docker compose up -d` y luego `./scripts/reset.sh --seed`.
+1. En desarrollo, levanta PostgreSQL con `docker compose up -d` y aplica las migraciones con `bash scripts/deploy.sh`. Usa `--seed` únicamente en una base desechable, porque reemplaza los datos.
 2. En pgAdmin 4: clic derecho en **Servers → Register → Server…**
    - **General → Name:** `CampusMarket local`
    - **Connection → Host:** `localhost` · **Port:** `5432`
@@ -24,15 +24,14 @@ Estado: Sprint 1 (S1-T13 migración, S1-T14 semillas + smoke test).
 
 ## 2. Reglas duras (no negociables)
 
-1. **Nunca editar una migración ya mergeada.** Un cambio nuevo es `V2__...sql`, `V3__...sql`. Flyway guarda un
-   checksum; editar una migración vieja rompe el arranque de todos.
+1. **Nunca editar una migración ya mergeada.** Añade un archivo con el siguiente número libre. `deploy.sh` compara las huellas con `schema_migrations` y rechaza archivos modificados.
 2. **Todo cambio de estructura = migración.** Nada a mano en pgAdmin.
 3. **La BD protege las reglas por sí sola:** PK, FK, UNIQUE, CHECK y NOT NULL. No depender solo del backend.
 4. **Backend con `ddl-auto=validate`** (nunca `update` ni `create`): Hibernate no debe tocar el esquema.
 5. **Sin datos reales** en semillas ni en el repo. Las semillas son solo para desarrollo.
 6. **Contraseñas y tokens nunca en texto plano:** solo hash.
 7. **Cada migración es repetible desde cero:** `./scripts/reset.sh` debe funcionar siempre en una base vacía.
-8. **Probar antes del PR:** `./scripts/smoke_test.sh` debe terminar con `SMOKE TEST SUPERADO`.
+8. **Probar antes del PR:** `./scripts/smoke_test.sh` debe terminar con `SMOKE TEST: TODO OK`.
 
 ---
 
@@ -98,10 +97,8 @@ spring.datasource.password=
 # Define SPRING_DATASOURCE_PASSWORD en el entorno antes de iniciar.
 
 spring.jpa.hibernate.ddl-auto=validate
-spring.flyway.enabled=true
-spring.flyway.locations=classpath:db/migration
 ```
-Dependencias (Flyway 10 o superior): `flyway-core` **y** `flyway-database-postgresql`, más el driver `postgresql`.
+La aplicación usa el driver PostgreSQL y el historial externo de `scripts/deploy.sh`.
 
 **Mapeo de columnas (para evitar errores de tipos):**
 | Columna | Tipo en BD | Tipo Java sugerido |
@@ -154,8 +151,8 @@ Con pocas filas (como las semillas) Postgres usa *Seq Scan* aunque exista el ín
 ## 7. Actualizar desde V6
 
 1. Confirma la rama de Neon y la base. Crea una rama de respaldo antes de migrar. Pausa las escrituras hasta actualizar los dos servicios.
-2. Comprueba `SELECT to_regclass('public.schema_migrations');`. Si existe y contiene V1–V6, desde DataBase con `DATABASE_URL` de PostgreSQL y `ENVIRONMENT=prod`, usa `bash scripts/deploy.sh --check`. Deben quedar pendientes solo V7 y V8. Ejecuta `bash scripts/deploy.sh` y repite la comprobación.
-3. Si V1–V6 se aplicaron manualmente, verifica que existen `productos.moderado` y `uq_ventas_producto`, y que las columnas nuevas todavía no existen. En el editor SQL ejecuta en un solo bloque `BEGIN;`, el contenido de V7, el de V8 y `COMMIT;`. Si usas Flyway, deja que su propio historial gestione los archivos. Evita mezclar métodos.
+2. Comprueba `SELECT to_regclass('public.schema_migrations');`. Si existe y contiene V1–V6, desde DataBase con `DATABASE_URL` de PostgreSQL y `ENVIRONMENT=prod`, usa `bash scripts/deploy.sh --check`. Para este paso utiliza la revisión V8. Deben quedar pendientes solo V7 y V8. Ejecuta `bash scripts/deploy.sh` y repite la comprobación.
+3. Si V1–V6 se aplicaron manualmente, verifica que existen `productos.moderado` y `uq_ventas_producto`, y que las columnas nuevas todavía no existen. En el editor SQL ejecuta en un solo bloque `BEGIN;`, el contenido de V7, el de V8 y `COMMIT;`. Consulta el paso 3 de la sección 8 para pasar de una instalación manual a `deploy.sh`.
 4. V7 deja la foto vacía. V8 asigna una unidad a cada venta anterior y una a cada producto salvo los vendidos, que reciben cero. Comprueba que la consulta siguiente devuelve cero filas y compara los recuentos de usuarios, productos, ventas y calificaciones con los anteriores.
 
 ```sql
@@ -166,3 +163,35 @@ WHERE (estado = 'VENDIDO') <> (cantidad = 0)
 
 5. Arranca el backend con `ddl-auto=validate` y actualiza el frontend antes de reabrir las escrituras. En producción evita reset, semillas y registro manual de migraciones pendientes.
 6. En pruebas, H2 usa `create-drop` a partir de las entidades. Las restricciones y la actualización de datos se comprueban por separado en PostgreSQL con las migraciones, `db/tests/smoke_test.sql`, `db/tests/pruebas_transaccionales_s3.sql` y la auditoría.
+
+## 8. Actualizar desde V8 en Neon
+
+V9 crea `reportes` con su historial de atención. V10 añade los campos de vigencia a `productos`. Todas las filas existentes reciben la hora de migración y comienzan sin aviso ni caducidad, incluso si fueron publicadas hace años. Las nuevas columnas tienen valores predeterminados o admiten nulos. El backend V8 puede seguir trabajando durante la actualización. El cambio de esquema puede bloquear escrituras brevemente. Antes de volver a V8 después de expirar artículos, revisa los caducados. Esa versión desconoce la marca y sus intentos de reactivarlos o moderarlos pueden violar las nuevas restricciones.
+
+1. Crea una rama de respaldo en Neon. Verifica la rama de producción, base, usuario y host directo (pooling desactivado). Usa Git Bash, psql y una copia de esta revisión sin `DataBase/.env`. Desde la raíz ejecuta lo siguiente. La URI debe ser PostgreSQL con `sslmode=require`.
+
+```bash
+cd DataBase
+read -rs -p 'URI directa de Neon: ' DATABASE_URL
+echo
+export DATABASE_URL ENVIRONMENT=prod
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "SELECT current_database(), current_user, to_regclass('public.schema_migrations'); SELECT count(*) AS productos_antes FROM productos;"
+bash scripts/deploy.sh --check
+```
+
+2. **Comprueba el resultado antes de aplicar.** V1–V8 deben aparecer como APLICADA, y únicamente V9 y V10 como PENDIENTE (salida 2). Con MODIFICADA, FUERA_ORDEN, versiones inesperadas o historial ausente, detente. Si ya están las diez aplicadas, omite la aplicación.
+3. Para una instalación V8 **manual sin historial**, contrasta primero el esquema completo con V1–V8. Verifica que falten V9 y V10. Solo si coincide, en una copia separada de la revisión V8 (`5d4f129`) sin .env y con esas mismas variables, ejecuta `bash DataBase/scripts/deploy.sh --registrar-existentes --confirmo` desde su raíz. Esto registra todos los archivos presentes en esa copia. Nunca lo hagas desde una copia que ya incluya V9 y V10 pendientes. Regresa al paso 1 con la revisión nueva.
+4. Aplica los archivos pendientes. Cada migración se confirma en una transacción con su huella. El segundo control debe dar diez APLICADA y salida 0.
+
+```bash
+bash scripts/deploy.sh && bash scripts/deploy.sh --check
+bash scripts/auditar.sh
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "SELECT count(*) AS productos, count(*) FILTER (WHERE caducado) AS caducados FROM productos; SELECT count(*) AS reportes FROM reportes;"
+unset DATABASE_URL ENVIRONMENT
+```
+
+5. Comprueba que se mantienen los totales previos y que al migrar por primera vez hay cero caducados y cero reportes. Despliega el backend en Render con `ddl-auto=validate`, comprueba el catálogo y luego despliega el frontend en Vercel. En producción evita las semillas y los scripts de reinicio. Spring Boot no ejecuta las migraciones.
+
+### Pruebas locales
+
+En una base desechable y con SMTP local, ejecuta `bash scripts/deploy.sh --seed` y `bash scripts/smoke_test.sh --solo-bd`. S4 agrega otro vendedor calificado, reportes y dos publicaciones caducadas. La semilla S1 vacía los datos. La primera consulta de catálogo puede generar un correo para el balón que está próximo a vencer.
