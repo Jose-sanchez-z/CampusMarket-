@@ -1,4 +1,5 @@
 <script setup>
+import VolverInicio from '@/components/VolverInicio.vue'
 // =====================================================================
 // S1-T06 · Pantalla de login (HU-03). POST /auth/login según el contrato.
 // S4-T03 · Corrección de formularios y errores (HU-01/HU-04):
@@ -51,7 +52,6 @@ const TEXTOS = {
   conectando: 'Conectando con el servidor de autenticación…',
   sinCuenta: '¿No tienes cuenta?',
   registrate: 'Regístrate aquí',
-  volver: 'Volver',
   // 401 (CA-03-02 del mockup "errores al iniciar sesion.png")
   fallaTitulo: 'Fallo de autenticación',
   fallaTexto: 'Correo o contraseña incorrectos. Revisa tus datos e inténtalo de nuevo.',
@@ -194,18 +194,12 @@ async function reenviar() {
   }
 }
 
-function volver() {
-  if (window.history.state?.back) router.back()
-  else router.push({ name: 'bienvenida' })
-}
 </script>
 
 <template>
   <div class="cm-pagina-acceso" :class="{ 'pagina-login--movil': esMovil }">
     <section class="tarjeta-login" :class="{ 'tarjeta-login--movil': esMovil }" aria-labelledby="titulo-login">
-      <button type="button" class="volver" :aria-label="TEXTOS.volver" @click="volver">
-        <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-      </button>
+      <VolverInicio class="volver" />
       <img class="logo" :src="logo" alt="CampusMarket" width="64" height="64" />
       <h1 id="titulo-login">{{ TEXTOS.titulo }}</h1>
       <p class="subtitulo">{{ enviando ? TEXTOS.subtituloCargando : TEXTOS.subtitulo }}</p>
@@ -401,7 +395,7 @@ input[aria-invalid='true'] { border-color: #c62828; }
   min-height: 44px; margin-top: 0.4rem; border: 0; border-radius: 6px;
   background: #b45309; color: #fff; font: inherit; font-weight: 600; cursor: pointer;
 }
-.boton-pendiente:focus-visible, .boton-ingresar:focus-visible, .volver:focus-visible {
+.boton-pendiente:focus-visible, .boton-ingresar:focus-visible {
   outline: 3px solid #0050d4; outline-offset: 2px;
 }
 
@@ -427,11 +421,7 @@ input[aria-invalid='true'] { border-color: #c62828; }
   min-height: 44px; padding: 0 0.25rem; border: 0; background: transparent;
   color: #0050cf; font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline;
 }
-.volver {
-  display: none; position: absolute; top: 1rem; left: 1rem; width: 44px; height: 44px;
-  align-items: center; justify-content: center; border: 0; border-radius: 10px;
-  background: #e8e8fb; color: #1b1b3a; cursor: pointer;
-}
+.volver { position: absolute; top: 1rem; left: 1rem; }
 
 /* Celular (mockup 390 px): pantalla completa, flecha para volver y logo pequeño arriba */
 .pagina-login--movil { padding: 0; align-items: stretch; }
@@ -439,7 +429,7 @@ input[aria-invalid='true'] { border-color: #c62828; }
   border: 0; border-radius: 0; box-shadow: none; min-height: 100vh; padding: 1.25rem;
   display: flex; flex-direction: column;
 }
-.tarjeta-login--movil .volver { display: inline-flex; }
+
 .tarjeta-login--movil .logo { width: 44px; height: 44px; margin-top: 0.25rem; }
 .tarjeta-login--movil h1 { text-align: left; font-size: 1.5rem; margin-top: 1rem; }
 .tarjeta-login--movil .subtitulo { text-align: left; }

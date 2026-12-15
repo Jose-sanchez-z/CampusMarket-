@@ -1,4 +1,5 @@
 <script setup>
+import VolverInicio from '@/components/VolverInicio.vue'
 // =====================================================================
 // Pantalla de registro — HU-01 (S1-T03, responsable E04).
 // Réplica de los mockups de S1-T01 (frontend/Diseno):
@@ -105,7 +106,6 @@ const TEXTOS_MOVIL = {
   botonConflicto: 'Crear cuenta',
   conflictoTexto:
     'Este correo ya está registrado en CampusMarket. Inicia sesión o recupera tu contraseña.',
-  volver: 'Volver',
   verPassword: 'Mostrar contraseña',
   ocultarPassword: 'Ocultar contraseña'
 }
@@ -193,11 +193,6 @@ const iconoConfirmacion = computed(() => {
 })
 const iconoError = computed(() => (esMovil.value ? 'warning' : 'close'))
 
-/** Botón "←" del celular: vuelve a la pantalla anterior o, si no hay, al login. */
-function volver() {
-  if (window.history.state?.back) router.back()
-  else router.push({ name: 'login' })
-}
 
 // Mientras carga, BaseButton dibuja su propio spinner.
 const iconoBoton = computed(() => {
@@ -335,13 +330,10 @@ async function enviar() {
 <template>
   <main class="cm-pagina-acceso" :class="{ 'registro-movil': esMovil }">
     <BaseCard class="registro" :class="{ 'registro--cargando': cargando }" aria-labelledby="titulo-registro">
-      <!-- Celular: botón volver + logo centrado (P1.3) -->
-      <div v-if="esMovil" class="movil__barra">
-        <button type="button" class="movil__volver" :aria-label="T.volver" @click="volver">
-          <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-        </button>
-        <img :src="logo" alt="CampusMarket" class="movil__logo" width="32" height="32" />
-        <span class="movil__espacio" aria-hidden="true"></span>
+      <div class="movil__barra">
+        <VolverInicio />
+        <img v-if="esMovil" :src="logo" alt="CampusMarket" class="movil__logo" width="32" height="32" />
+        <span v-if="esMovil" class="movil__espacio" aria-hidden="true"></span>
       </div>
 
       <!-- Encabezado: título, subtítulo y logo (escritorio) -->
@@ -361,10 +353,6 @@ async function enviar() {
           <template #acciones>
             <BaseButton size="xs" :to="{ name: 'login', query: { correo: form.correo } }">
               {{ T.conflictoIniciar }}
-            </BaseButton>
-            <!-- S4-T03: lleva a la recuperación (S2-T03) con el correo escrito; antes iba al login. -->
-            <BaseButton size="xs" variant="secondary" :to="{ name: 'recuperar-contrasena', state: { correo: form.correo } }">
-              {{ T.conflictoOlvido }}
             </BaseButton>
           </template>
         </BaseAlert>
@@ -404,6 +392,7 @@ async function enviar() {
 
             <FormField
               id="correo"
+              :ayuda-id="conflicto ? 'recuperar-correo' : ''"
               :label="T.correo"
               :error="errores.correo"
               :error-icono="conflicto ? '' : iconoError"
@@ -423,6 +412,12 @@ async function enviar() {
                 @blur="alSalir('correo')"
                 @input="alEscribir('correo')"
               />
+              <template v-if="conflicto" #pie>
+                <RouterLink id="recuperar-correo" class="recuperar-correo"
+                  :to="{ name: 'recuperar-contrasena', state: { correo: form.correo } }">
+                  {{ T.conflictoOlvido }}
+                </RouterLink>
+              </template>
             </FormField>
 
             <FormField
@@ -762,27 +757,14 @@ async function enviar() {
   justify-content: space-between;
 }
 
-.movil__volver {
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 1px solid #e2e8f0;
-  border-radius: 9999px;
-  background: #f1f5f9;
-  color: #475569;
-  cursor: pointer;
+.recuperar-correo {
+  align-self: flex-end;
+  color: #0050cf;
+  font-size: .85rem;
+  font-weight: 600;
+  text-decoration: none;
 }
-
-.movil__volver:hover {
-  color: #0f172a;
-}
-
-.movil__volver .material-symbols-outlined {
-  font-size: 18px;
-}
+.recuperar-correo:hover { text-decoration: underline; }
 
 .movil__logo {
   height: 32px;
@@ -791,7 +773,7 @@ async function enviar() {
 }
 
 .movil__espacio {
-  width: 32px;
+  width: 44px;
 }
 
 /* Título y subtítulo */
