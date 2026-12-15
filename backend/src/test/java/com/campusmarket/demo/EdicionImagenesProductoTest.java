@@ -211,6 +211,24 @@ class EdicionImagenesProductoTest {
         assertEquals(1, imagenes.findByProductoIdOrderByIdAsc(producto.getId()).size());
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints = {1, 3, 5, 6})
+    void publicacionConVariasFotos(int cantidadFotos) throws Exception {
+        var datos = new MockMultipartFile("producto", "", "application/json", """
+                {"titulo":"Libro","descripcion":"Nuevo","categoriaId":%d,"precio":45000}
+                """.formatted(categoria.getId()).getBytes(StandardCharsets.UTF_8));
+        var peticion = multipart("/productos").file(datos);
+        for (int i = 0; i < cantidadFotos; i++) peticion.file(crearPngValido(i + ".png"));
+        var respuesta = mvc.perform(peticion.cookie(login(vendedor.getCorreo())));
+        if (cantidadFotos > 5) {
+            respuesta.andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.codigo").value("LIMITE_IMAGENES"));
+            assertEquals(1, productos.count());
+            assertEquals(0, imagenes.count());
+        } else {
+            respuesta.andExpect(status().isCreated()).andExpect(jsonPath("$.imagenes.length()").value(cantidadFotos));
+        }
+    }
+
     @Test
     void publicaProductoConFotoYRevierteSiElArchivoEsInvalido() throws Exception {
         Cookie cookie = login(vendedor.getCorreo());
@@ -221,6 +239,13 @@ class EdicionImagenesProductoTest {
                 """.formatted(categoria.getId()).getBytes(StandardCharsets.UTF_8));
         MockMultipartFile archivoInvalido = new MockMultipartFile("archivo", "foto.png", "image/png", new byte[]{1});
 
+        long antes;
+        try (var rutas = java.nio.file.Files.list(tempUploads)) { antes = rutas.count(); }
+        mvc.perform(multipart("/productos").file(datos).file(crearPngValido("a.png"))
+                        .file(archivoInvalido).file(crearPngValido("b.png")).cookie(cookie))
+                .andExpect(status().isUnprocessableContent());
+        assertEquals(0, imagenes.count());
+        try (var rutas = java.nio.file.Files.list(tempUploads)) { assertEquals(antes, rutas.count()); }
         mvc.perform(multipart("/productos").file(datos).file(archivoInvalido).cookie(cookie))
                 .andExpect(status().isUnprocessableContent());
 

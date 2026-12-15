@@ -136,9 +136,10 @@ public class ProductoService {
         return producto;
     }
     @Transactional
-    public ProductoResponse crearConImagen(Usuario vendedor, String titulo, String descripcion,
-                                           Long categoriaId, BigDecimal precio, MultipartFile archivo) {
-        if (archivo == null || archivo.isEmpty()) throw new IllegalArgumentException("La imagen principal es obligatoria");
+    public ProductoResponse crearConImagenes(Usuario vendedor, String titulo, String descripcion,
+                                           Long categoriaId, BigDecimal precio, List<MultipartFile> archivos) {
+        if (archivos == null || archivos.isEmpty() || archivos.get(0).isEmpty()) throw new IllegalArgumentException("La imagen principal es obligatoria");
+        validarLimite(archivos.size());
         if (vendedor == null || !"ACTIVA".equals(vendedor.getEstado())) {
             throw new AccesoDenegado("Solo vendedores activos pueden publicar productos");
         }
@@ -150,7 +151,7 @@ public class ProductoService {
 
         Producto guardado = productos.save(new Producto(
                 vendedor.getId(), categoria.getId(), tituloLimpio, descLimpia, precioValido));
-        guardarImagen(guardado.getId(), archivo);
+        for (MultipartFile archivo : archivos) guardarImagen(guardado.getId(), archivo);
         return obtenerPorId(guardado.getId(), vendedor);
     }
 
@@ -279,10 +280,14 @@ public class ProductoService {
         Producto producto = productos.buscarParaActualizar(productoId)
                 .orElseThrow(() -> new RecursoNoEncontrado("Producto no encontrado"));
         exigirPropietario(producto, vendedor);
-        if (imagenes.findByProductoIdOrderByIdAsc(productoId).size() >= MAX_IMAGENES_POR_PRODUCTO) {
+        validarLimite(imagenes.findByProductoIdOrderByIdAsc(productoId).size() + 1);
+        return guardarImagen(productoId, archivo);
+    }
+
+    private void validarLimite(int total) {
+        if (total > MAX_IMAGENES_POR_PRODUCTO) {
             throw new ReglaNegocio("LIMITE_IMAGENES", "Un producto no puede tener más de " + MAX_IMAGENES_POR_PRODUCTO + " imágenes");
         }
-        return guardarImagen(productoId, archivo);
     }
 
     private ImagenDto guardarImagen(Long productoId, MultipartFile archivo) {

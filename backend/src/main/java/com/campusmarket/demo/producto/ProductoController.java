@@ -86,14 +86,11 @@ public class ProductoController {
     @RequiereSesion
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ProductoResponse> publicar(@Valid @RequestPart("producto") ProductoRequest body,
-                                                     @RequestPart(value = "archivo", required = false) MultipartFile archivo,
+                                                     @RequestPart(value = "archivo", required = false) List<MultipartFile> archivos,
                                                      HttpServletRequest req) {
-        if (archivo == null || archivo.isEmpty()) {
-            throw new IllegalArgumentException("La imagen principal es obligatoria");
-        }
         Usuario vendedor = (Usuario) req.getAttribute(SesionInterceptor.ATTR_USUARIO);
-        ProductoResponse creado = servicio.crearConImagen(
-                vendedor, body.titulo(), body.descripcion(), body.categoriaId(), body.precio(), archivo);
+        ProductoResponse creado = servicio.crearConImagenes(
+                vendedor, body.titulo(), body.descripcion(), body.categoriaId(), body.precio(), archivos);
         return ResponseEntity.status(HttpStatus.CREATED).body(creado);
     }
 

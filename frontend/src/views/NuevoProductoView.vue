@@ -2,13 +2,13 @@
 import { computed, ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { listarCategorias, crearProducto } from '@/services/productosApi'
-import { validarImagen, TIPOS_IMAGEN_PERMITIDOS } from '@/utils/imagen'
+import { MAX_IMAGENES_POR_PRODUCTO, validarImagen, TIPOS_IMAGEN_PERMITIDOS } from '@/utils/imagen'
 
 const router = useRouter()
 
 const form = reactive({ titulo: '', descripcion: '', categoriaId: '', precio: '' })
-const imagen = ref(null)
-const vistaImagen = ref('')
+const fotos = ref([])
+const vistaImagen = computed(() => fotos.value[0]?.url)
 const selectorImagen = ref(null)
 const arrastrando = ref(false)
 const errores = reactive({})
@@ -35,35 +35,38 @@ async function cargarCategorias() {
 }
 onMounted(cargarCategorias)
 
-function liberarVista() {
-  if (vistaImagen.value) URL.revokeObjectURL(vistaImagen.value)
-  vistaImagen.value = ''
-}
-onBeforeUnmount(liberarVista)
+onBeforeUnmount(() => fotos.value.forEach(foto => URL.revokeObjectURL(foto.url)))
 
-function seleccionarImagen(archivo) {
-  if (enviando.value || !archivo) return
-  liberarVista()
-  imagen.value = null
+function quitarFoto(indice) {
+  const [foto] = fotos.value.splice(indice, 1)
+  URL.revokeObjectURL(foto.url)
   delete errores.imagen
+}
 
-  const error = validarImagen(archivo)
+function seleccionarImagenes(lista) {
+  if (enviando.value || !lista?.length) return
+  if (fotos.value.length + lista.length > MAX_IMAGENES_POR_PRODUCTO) {
+    errores.imagen = `Puedes subir hasta ${MAX_IMAGENES_POR_PRODUCTO} fotos.`
+    return
+  }
+  const archivos = Array.from(lista)
+  const error = archivos.map(validarImagen).find(Boolean)
   if (error) {
     errores.imagen = error
-  } else {
-    imagen.value = archivo
-    vistaImagen.value = URL.createObjectURL(archivo)
+    return
   }
+  delete errores.imagen
+  for (const archivo of archivos) fotos.value.push({ archivo, url: URL.createObjectURL(archivo) })
 }
 
 function alElegirImagen(evento) {
-  seleccionarImagen(evento.target.files?.[0])
+  seleccionarImagenes(evento.target.files)
   evento.target.value = ''
 }
 
 function alSoltarImagen(evento) {
   arrastrando.value = false
-  seleccionarImagen(evento.dataTransfer.files[0])
+  seleccionarImagenes(evento.dataTransfer.files)
 }
 
 function validar() {
@@ -76,7 +79,7 @@ function validar() {
   if (!precio) errores.precio = 'El precio es obligatorio.'
   else if (!/^\d+(\.\d{1,2})?$/.test(precio) || Number(precio) <= 0)
     errores.precio = 'Ingresa un precio numérico mayor que cero.'
-  if (!imagen.value) errores.imagen ||= 'Selecciona una imagen.'
+  if (!fotos.value.length) errores.imagen ||= 'Selecciona al menos una imagen.'
   else delete errores.imagen
   return Object.keys(errores).length === 0
 }
@@ -103,7 +106,7 @@ async function publicar() {
       descripcion: form.descripcion.trim(),
       categoriaId: Number(form.categoriaId),
       precio: Number(String(form.precio).trim()),
-    }, imagen.value)
+    }, fotos.value.map(foto => foto.archivo))
     router.push({ path: '/catalogo', query: { publicado: '1' } })
   } catch (e) {
     if (e.status === 401) {
@@ -174,15 +177,23 @@ async function publicar() {
       <div class="campo">
         <label for="imagen">Fotografía del producto <span class="rq">*</span></label>
         <p id="imagen-formatos" class="ayuda">JPG, PNG o WEBP · Máximo 5 MB</p>
-        <input id="imagen" ref="selectorImagen" type="file" :accept="TIPOS_IMAGEN_PERMITIDOS.join(',')"
+        <input id="imagen" ref="selectorImagen" type="file" multiple :accept="TIPOS_IMAGEN_PERMITIDOS.join(',')"
                hidden :disabled="enviando" @change="alElegirImagen" />
         <button type="button" class="zona-imagen" :class="{ arrastrando, mal: errores.imagen }"
                 :disabled="enviando" :aria-describedby="errores.imagen ? 'imagen-formatos imagen-error' : 'imagen-formatos'"
                 @click="selectorImagen.click()" @dragover.prevent="arrastrando = !enviando"
                 @dragleave="arrastrando = false" @drop.prevent="alSoltarImagen">
-          <strong>{{ imagen ? 'Cambiar imagen' : 'Seleccionar imagen' }}</strong>
-          <span>{{ imagen ? imagen.name : 'O arrastra y suelta aquí' }}</span>
+          <strong>{{ fotos.length ? 'Añadir fotos' : 'Seleccionar imágenes' }}</strong>
+          <span>O arrastra y suelta aquí</span>
         </button>
+        <p class="ayuda" aria-live="polite">{{ fotos.length }} de {{ MAX_IMAGENES_POR_PRODUCTO }} fotos</p>
+        <div class="miniaturas">
+          <div v-for="(foto, i) in fotos" :key="foto.url">
+            <img :src="foto.url" :alt="foto.archivo.name" />
+            <strong v-if="i === 0">Portada</strong>
+            <button type="button" :disabled="enviando" :aria-label="`Quitar foto ${i + 1}`" @click="quitarFoto(i)">Quitar</button>
+          </div>
+        </div>
         <p v-if="errores.imagen" id="imagen-error" class="error" role="alert">{{ errores.imagen }}</p>
       </div>
 
@@ -241,6 +252,10 @@ input.mal, select.mal, textarea.mal { border-color: #b3261e; background: #fff5f4
 .btn:disabled { opacity: .6; cursor: not-allowed; }
 .enlace { background: none; border: 0; padding: 0; color: #1d5cff; font: inherit; text-decoration: underline; cursor: pointer; }
 textarea { resize: vertical; }
+.miniaturas { display: flex; flex-wrap: wrap; gap: var(--cm-esp-sm); }
+.miniaturas div { display: grid; text-align: center; }
+.miniaturas img { width: calc(3 * var(--cm-esp-xl)); aspect-ratio: 1; object-fit: cover; border-radius: var(--cm-radio-lg); }
+.miniaturas button { cursor: pointer; background: var(--cm-campo); color: var(--cm-primario); padding: var(--cm-esp-sm); }
 .zona-imagen {
   display: grid; gap: 6px; place-content: center; width: 100%; min-height: 138px;
   margin-top: 10px; padding: 16px; border: 2px dashed #aeb8e7; border-radius: 8px;
