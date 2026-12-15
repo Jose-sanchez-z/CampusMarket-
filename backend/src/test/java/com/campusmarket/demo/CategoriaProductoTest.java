@@ -89,7 +89,7 @@ class CategoriaProductoTest {
     }
 
     private MockMultipartFile parteProducto(String titulo, String descripcion, Long categoriaId, String precio) {
-        String json = "{\"titulo\":\"%s\",\"descripcion\":\"%s\",\"categoriaId\":%d,\"precio\":%s}"
+        String json = "{\"titulo\":\"%s\",\"descripcion\":\"%s\",\"categoriaId\":%d,\"cantidad\":1,\"precio\":%s}"
                 .formatted(titulo, descripcion, categoriaId, precio);
         return new MockMultipartFile("producto", "", MediaType.APPLICATION_JSON_VALUE, json.getBytes(StandardCharsets.UTF_8));
     }
@@ -165,7 +165,7 @@ class CategoriaProductoTest {
                 .andExpect(jsonPath("$.mensaje").value("La imagen principal es obligatoria"));
 
         mvc.perform(post("/productos").cookie(cookieVendedor).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"titulo\":\"Json\",\"descripcion\":\"Desc\",\"categoriaId\":" + libros.getId() + ",\"precio\":25000}"))
+                        .content("{\"titulo\":\"Json\",\"descripcion\":\"Desc\",\"categoriaId\":" + libros.getId() + ",\"cantidad\":1,\"precio\":25000}"))
                 .andExpect(status().isUnsupportedMediaType());
     }
 

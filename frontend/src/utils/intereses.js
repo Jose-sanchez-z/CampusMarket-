@@ -58,6 +58,12 @@ export function resolverErrorInteres(err) {
  */
 export function resolverErrorVenta(err) {
   const { status, codigo, mensaje } = leer(err)
+  if (status === 409 && codigo === 'CANTIDAD_INSUFICIENTE') {
+    return { aviso: mensaje || 'No quedan suficientes unidades.', refrescar: true }
+  }
+  if (status === 409 && codigo === 'COMPRADOR_YA_COMPRO') {
+    return { aviso: mensaje || 'Este comprador ya adquirió el producto.', refrescar: true }
+  }
   if (status === 409 && codigo === 'PRODUCTO_YA_VENDIDO') {
     // CA-13-02: se comunica claramente y la pantalla se refresca sin romperse.
     return { vendido: true, aviso: mensaje || 'Este producto ya fue vendido.', refrescar: true }

@@ -348,7 +348,7 @@ onMounted(cargarCompras)
                 <span v-else class="sin-foto">Sin imagen</span>
                 <span class="resumen-compra">
                   <strong>{{ compra.tituloProducto }}</strong>
-                  <span>{{ formatearCOP(compra.precio) }}</span>
+                  <span>{{ formatearCOP(compra.precio) }} por unidad · Cantidad: {{ compra.cantidad }}</span>
                   <span class="vendedor-compra">Vendedor: {{ compra.vendedorNombre }}</span>
                 </span>
               </RouterLink>

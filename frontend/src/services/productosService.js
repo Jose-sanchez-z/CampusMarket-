@@ -55,6 +55,7 @@ function aProducto(p) {
     descripcion: p.descripcion || '',
     categoriaId: p.categoriaId,
     categoriaNombre: p.categoriaNombre || '',
+    cantidad: p.cantidad ?? 1,
     precioBase: base,
     precio: final,
     descuento: final < base ? Math.round((1 - final / base) * 100) : 0,
@@ -79,7 +80,7 @@ const I = [4, 'Implementos de Salud']
 const S = [5, 'Snacks']
 
 const prod = (id, titulo, descripcion, precio, precioFinal, [categoriaId, categoriaNombre]) => ({
-  id, titulo, descripcion, precio, precioFinal, categoriaId, categoriaNombre, imagenPrincipal: null,
+  id, titulo, descripcion, precio, precioFinal, cantidad: 1, categoriaId, categoriaNombre, imagenPrincipal: null,
 })
 
 const SIMULADOS = [

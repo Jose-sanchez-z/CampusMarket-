@@ -10,7 +10,18 @@ public class VentaException extends CatalogoException {
         super(status, codigo, mensaje);
     }
 
-    /** 409: el producto ya está VENDIDO, o la restricción única de ventas(producto_id) detectó una venta doble. */
+    public static VentaException cantidadInvalida() {
+        return new VentaException(HttpStatus.UNPROCESSABLE_CONTENT, "CANTIDAD_INVALIDA", "La cantidad debe ser positiva");
+    }
+
+    public static VentaException cantidadInsuficiente() {
+        return new VentaException(HttpStatus.CONFLICT, "CANTIDAD_INSUFICIENTE", "No quedan suficientes unidades");
+    }
+
+    public static VentaException compradorRepetido() {
+        return new VentaException(HttpStatus.CONFLICT, "COMPRADOR_YA_COMPRO", "Este comprador ya adquirió el producto");
+    }
+
     public static VentaException productoYaVendido() {
         return new VentaException(HttpStatus.CONFLICT, "PRODUCTO_YA_VENDIDO", "El producto ya fue vendido");
     }

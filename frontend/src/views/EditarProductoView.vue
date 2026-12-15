@@ -1,4 +1,5 @@
 <script setup>
+import { cantidadValida } from '@/utils/productos'
 // S2-T08 · Edición de una publicación propia (HU-08) y gestión de sus fotos (HU-07).
 // Ocultar el acceso a quien no es dueño es solo interfaz (CA-08-02): si el backend
 // responde 403 o 404, se muestra el aviso en el catálogo.
@@ -32,7 +33,7 @@ const id = computed(() => route.params.id)
 const cargando = ref(true)
 const errorCarga = ref('')
 const producto = ref(null)
-const form = reactive({ titulo: '', descripcion: '', categoriaId: '', precio: '' })
+const form = reactive({ titulo: '', descripcion: '', categoriaId: '', precio: '', cantidad: 1 })
 const errores = reactive({})
 const errorGeneral = ref('')
 const guardando = ref(false)
@@ -86,6 +87,7 @@ async function cargar() {
     form.titulo = p.titulo
     form.descripcion = p.descripcion
     form.categoriaId = p.categoriaId
+    form.cantidad = p.cantidad
     form.precio = String(p.precio)
     imagenes.value = p.imagenes ?? []
   } catch (e) {
@@ -102,11 +104,12 @@ onMounted(() => {
 
 // ---- Datos de la publicación ------------------------------------------
 function validar() {
-  for (const campo of ['titulo', 'descripcion', 'categoriaId', 'precio']) delete errores[campo]
+  for (const campo of ['titulo', 'descripcion', 'categoriaId', 'precio', 'cantidad']) delete errores[campo]
   if (!form.titulo.trim()) errores.titulo = 'El título no puede estar vacío ni tener solo espacios.'
   else if (form.titulo.trim().length > 150) errores.titulo = 'El título no puede superar 150 caracteres.'
   if (!form.descripcion.trim()) errores.descripcion = 'La descripción no puede estar vacía ni tener solo espacios.'
   if (!form.categoriaId) errores.categoriaId = 'Selecciona una categoría.'
+  if (!cantidadValida(form.cantidad)) errores.cantidad = 'Ingresa una cantidad entera entre 1 y 999.'
   const precio = String(form.precio).trim()
   if (!precio) errores.precio = 'El precio es obligatorio.'
   else if (!/^\d+(\.\d{1,2})?$/.test(precio) || Number(precio) <= 0)
@@ -120,6 +123,7 @@ function campoDe(mensaje) {
   if (m.includes('título') || m.includes('titulo')) return 'titulo'
   if (m.includes('descripci')) return 'descripcion'
   if (m.includes('categor')) return 'categoriaId'
+  if (m.includes('cantidad')) return 'cantidad'
   if (m.includes('precio')) return 'precio'
   return null
 }
@@ -134,6 +138,7 @@ async function guardar() {
       titulo: form.titulo.trim(),
       descripcion: form.descripcion.trim(),
       categoriaId: Number(form.categoriaId),
+      cantidad: form.cantidad,
       precio: Number(String(form.precio).trim()),
     })
     router.push({ name: 'catalogo', query: { aviso: 'editado' } })
@@ -343,6 +348,14 @@ async function reactivarPublicacion() {
                    :disabled="guardando || esVendido" />
             <p v-if="errores.precio" class="error">{{ errores.precio }}</p>
           </div>
+        </div>
+
+        <div class="campo">
+          <label for="cantidad">Cantidad disponible</label>
+          <input id="cantidad" v-model.number="form.cantidad" type="number" min="1" max="999" step="1" required
+            :disabled="guardando || esVendido" :class="{ mal: errores.cantidad }" :aria-invalid="!!errores.cantidad"
+            :aria-describedby="errores.cantidad ? 'cantidad-error' : undefined" />
+          <p v-if="errores.cantidad" id="cantidad-error" role="alert" class="error">{{ errores.cantidad }}</p>
         </div>
 
         <div class="campo">

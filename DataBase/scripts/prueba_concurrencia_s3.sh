@@ -46,7 +46,7 @@ BEGIN
   INSERT INTO ventas (producto_id, comprador_id, vendedor_id)
   VALUES ($PROD_ID, v_comp, v_vend);
 
-  UPDATE productos SET estado = 'VENDIDO' WHERE id = $PROD_ID;
+  UPDATE productos SET estado = 'VENDIDO', cantidad = 0 WHERE id = $PROD_ID;
 END \$\$;
 COMMIT;
 SQL

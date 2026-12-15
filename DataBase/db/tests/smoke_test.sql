@@ -282,6 +282,14 @@ SELECT pg_temp.afirmar('S2 recuperación: token usado no reutilizable y sesiones
   AND NOT EXISTS (SELECT 1 FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
                    WHERE u.correo = 'smoke.s2@gmail.com' AND NOT s.revocada AND s.fecha_vencimiento > now()));
 
+SELECT pg_temp.debe_fallar('Producto sin existencias disponible',
+  $q$UPDATE productos SET cantidad = 0 WHERE titulo = 'Prod Img Cero'$q$, '23514');
+SELECT pg_temp.debe_fallar('Vendido con existencias',
+  $q$UPDATE productos SET estado = 'VENDIDO' WHERE titulo = 'Prod Img Cero'$q$, '23514');
+SELECT pg_temp.debe_fallar('Existencias superiores al máximo',
+  $q$UPDATE productos SET cantidad = 1000 WHERE titulo = 'Prod Img Cero'$q$, '23514');
+SELECT pg_temp.debe_fallar('Foto de perfil demasiado larga',
+  $q$UPDATE usuarios SET foto_perfil = repeat('a',501) WHERE correo = 'smoke.s2@gmail.com'$q$, '22001');
 ROLLBACK;
 \o
 \echo

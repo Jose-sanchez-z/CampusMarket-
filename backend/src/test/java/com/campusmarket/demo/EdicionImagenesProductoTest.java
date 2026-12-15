@@ -140,7 +140,7 @@ class EdicionImagenesProductoTest {
                   "titulo": "Portátil Lenovo ThinkPad",
                   "descripcion": "16GB RAM y SSD 512GB",
                   "categoriaId": %d,
-                  "precio": 1350000.00
+                  "cantidad": 4, "precio": 1350000.00
                 }
                 """.formatted(categoria.getId());
 
@@ -156,7 +156,8 @@ class EdicionImagenesProductoTest {
                         .content(bodyEdicion))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.titulo").value("Portátil Lenovo ThinkPad"))
-                .andExpect(jsonPath("$.precio").value(1350000.00));
+                .andExpect(jsonPath("$.precio").value(1350000.00))
+                .andExpect(jsonPath("$.cantidad").value(4));
     }
 
     @Test
@@ -240,10 +241,21 @@ class EdicionImagenesProductoTest {
     }
 
     @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"0", "1000", "null"})
+    void rechazaCantidadInvalida(String cantidad) throws Exception {
+        var datos = new MockMultipartFile("producto", "", "application/json", """
+                {"titulo":"Libro","descripcion":"Nuevo","categoriaId":%d,"precio":45000,"cantidad":%s}
+                """.formatted(categoria.getId(), cantidad).getBytes(StandardCharsets.UTF_8));
+        mvc.perform(multipart("/productos").file(datos).file(crearPngValido("a.png")).cookie(login(vendedor.getCorreo())))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.cantidad").exists());
+        assertEquals(1, productos.count());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(ints = {1, 3, 5, 6})
     void publicacionConVariasFotos(int cantidadFotos) throws Exception {
         var datos = new MockMultipartFile("producto", "", "application/json", """
-                {"titulo":"Libro","descripcion":"Nuevo","categoriaId":%d,"precio":45000}
+                {"titulo":"Libro","descripcion":"Nuevo","categoriaId":%d,"cantidad":3,"precio":45000}
                 """.formatted(categoria.getId()).getBytes(StandardCharsets.UTF_8));
         var peticion = multipart("/productos").file(datos);
         for (int i = 0; i < cantidadFotos; i++) peticion.file(crearPngValido(i + ".png"));
@@ -253,7 +265,7 @@ class EdicionImagenesProductoTest {
             assertEquals(1, productos.count());
             assertEquals(0, imagenes.count());
         } else {
-            respuesta.andExpect(status().isCreated()).andExpect(jsonPath("$.imagenes.length()").value(cantidadFotos));
+            respuesta.andExpect(status().isCreated()).andExpect(jsonPath("$.cantidad").value(3)).andExpect(jsonPath("$.imagenes.length()").value(cantidadFotos));
         }
     }
 
@@ -263,7 +275,7 @@ class EdicionImagenesProductoTest {
         long productosAntes = productos.count();
 
         MockMultipartFile datos = new MockMultipartFile("producto", "", "application/json", """
-                {"titulo":"Libro de cálculo","descripcion":"Como nuevo","categoriaId":%d,"precio":45000}
+                {"titulo":"Libro de cálculo","descripcion":"Como nuevo","categoriaId":%d,"cantidad":3,"precio":45000}
                 """.formatted(categoria.getId()).getBytes(StandardCharsets.UTF_8));
         MockMultipartFile archivoInvalido = new MockMultipartFile("archivo", "foto.png", "image/png", new byte[]{1});
 

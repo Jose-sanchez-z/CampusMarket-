@@ -31,6 +31,7 @@ import java.util.concurrent.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** S3-T10 · HU-13: venta atómica y autorización (CA-13-01, CA-13-02). */
@@ -236,8 +237,45 @@ class VentaContratoTest {
 
     // ------------------------------------------------------------ concurrencia
 
-    @Test // CA-13-02
-    void dosSolicitudesSimultaneasTerminanConUnaSolaVenta() throws Exception {
+    private ResultActions venderUnidades(Usuario comprador, int unidades) throws Exception {
+        return vender(producto.getId(), cVendedor,
+                "{\"compradorId\":" + comprador.getId() + ",\"cantidad\":" + unidades + "}");
+    }
+
+    @Test
+    void ventasParcialesConHistorialYCalificacionIndependiente() throws Exception {
+        producto.setCantidad(3);
+        productos.save(producto);
+        vender(producto.getId(), cVendedor, "{\"compradorId\":" + luis.getId() + ",\"cantidad\":1.9}")
+                .andExpect(status().isBadRequest());
+        venderUnidades(luis, 0).andExpect(status().isUnprocessableContent());
+        venderUnidades(luis, 4).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("CANTIDAD_INSUFICIENTE"));
+        venderUnidades(luis, 2).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.cantidad").value(2)).andExpect(jsonPath("$.cantidadRestante").value(1));
+        assertEquals(Producto.ESTADO_DISPONIBLE, estadoDelProducto());
+        venderA(luis).andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("COMPRADOR_YA_COMPRO"));
+        Cookie comprador = login(luis.getCorreo());
+        Long id = ventas.findAll().get(0).getId();
+        mvc.perform(post("/ventas/" + id + "/calificacion").cookie(comprador)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"estrellas\":5,\"comentario\":\"Excelente\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(get("/ventas/mis-compras").cookie(comprador))
+                .andExpect(jsonPath("$[0].cantidad").value(2)).andExpect(jsonPath("$[0].calificada").value(true));
+        mvc.perform(get("/productos/compras").cookie(comprador)).andExpect(jsonPath("$[0].cantidad").value(2));
+        venderA(marta).andExpect(status().isCreated()).andExpect(jsonPath("$.cantidadRestante").value(0));
+        assertEquals(Producto.ESTADO_VENDIDO, estadoDelProducto());
+        mvc.perform(get("/productos/" + producto.getId()).cookie(comprador))
+                .andExpect(jsonPath("$.miVenta.id").value(id)).andExpect(jsonPath("$.miVenta.calificada").value(true));
+        mvc.perform(get("/productos/" + producto.getId()).cookie(login(marta.getCorreo())))
+                .andExpect(jsonPath("$.miVenta.cantidad").value(1)).andExpect(jsonPath("$.miVenta.calificada").value(false));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"1,1", "3,2"})
+    void dosSolicitudesSimultaneasTerminanConUnaSolaVenta(int stock, int unidades) throws Exception {
+        producto.setCantidad(stock);
+        productos.save(producto);
         ExecutorService pool = Executors.newFixedThreadPool(2);
         CountDownLatch listos = new CountDownLatch(2);
         CountDownLatch salida = new CountDownLatch(1);
@@ -248,7 +286,7 @@ class VentaContratoTest {
                 resultados.add(pool.submit(() -> {
                     listos.countDown();
                     salida.await();   // las dos disparan a la vez
-                    return venderA(comprador).andReturn().getResponse().getStatus();
+                    return venderUnidades(comprador, unidades).andReturn().getResponse().getStatus();
                 }));
             }
             listos.await();
@@ -267,6 +305,7 @@ class VentaContratoTest {
             pool.shutdownNow();
         }
         assertEquals(1, ventas.count());
-        assertEquals(Producto.ESTADO_VENDIDO, estadoDelProducto());
+        assertEquals(stock - unidades, productos.findById(producto.getId()).orElseThrow().getCantidad());
+        assertEquals(stock == unidades ? Producto.ESTADO_VENDIDO : Producto.ESTADO_DISPONIBLE, estadoDelProducto());
     }
 }

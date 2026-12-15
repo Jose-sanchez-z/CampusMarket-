@@ -42,7 +42,12 @@ const ESTADOS = {
 }
 
 const idRuta = computed(() => (route.params.id ? Number(route.params.id) : null))
-const producto = computed(() => productos.value.find((p) => p.id === idRuta.value) ?? null)
+// Sin id se elige la primera disponible sin redirigir al terminar la carga.
+// Así una respuesta tardía no interrumpe la navegación hacia otra pantalla.
+const producto = computed(() => {
+  if (idRuta.value !== null) return productos.value.find(p => p.id === idRuta.value) ?? null
+  return productos.value.find(p => p.estado === 'DISPONIBLE') ?? productos.value[0] ?? null
+})
 const noEsTuyo = computed(() => !cargando.value && !errorCarga.value && idRuta.value !== null && !producto.value)
 const esVendido = computed(() => producto.value?.estado === 'VENDIDO')
 const ocupado = computed(() => guardando.value || quitando.value)
@@ -69,19 +74,11 @@ function imagenRota(p) {
 }
 
 // ---- Carga ---------------------------------------------------------------
-/** Sin id en la ruta: abre la primera publicación disponible (o la primera que haya). */
-function elegirPorDefecto() {
-  if (idRuta.value !== null || !productos.value.length) return
-  const primera = productos.value.find((p) => p.estado === 'DISPONIBLE') ?? productos.value[0]
-  router.replace({ name: 'panel-vendedor', params: { id: primera.id } })
-}
-
 async function cargar() {
   cargando.value = true
   errorCarga.value = ''
   try {
     productos.value = await listarMisProductos()
-    elegirPorDefecto()
   } catch (e) {
     if (e.status === 401) return router.push({ path: '/login', query: { redirect: route.fullPath } })
     errorCarga.value = mensajeErrorDescuento(e)
@@ -224,6 +221,7 @@ async function quitar() {
               <span class="codigo">ID #CM-{{ producto.id }}</span>
             </div>
             <h2>{{ producto.titulo }}</h2>
+            <p>Unidades restantes: {{ producto.cantidad }}</p>
             <p class="base">Precio base: <strong>{{ formatearCOP(producto.precio) }}</strong></p>
           </div>
         </article>
@@ -316,6 +314,7 @@ async function quitar() {
                 </span>
                 <span class="item-datos">
                   <strong>{{ p.titulo }}</strong>
+                  <span>Unidades restantes: {{ p.cantidad }}</span>
                   <span class="item-precio">
                     {{ formatearCOP(p.precioFinal ?? p.precio) }}
                     <span v-if="tieneDescuento(p)" class="insignia-desc">-{{ p.descuentoPorcentaje }}%</span>

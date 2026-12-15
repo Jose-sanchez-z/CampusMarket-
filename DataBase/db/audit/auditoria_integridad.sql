@@ -158,7 +158,11 @@ hallazgos(severidad, chequeo, objeto, detalle) AS (
             ,('fk_ventas_producto',             'venta pertenece a un producto (RESTRICT)')
             ,('fk_ventas_comprador',            'venta tiene comprador (RESTRICT)')
             ,('fk_ventas_vendedor',             'venta tiene vendedor (RESTRICT)')
-            ,('uq_ventas_producto',             'una sola venta por producto')
+            ,('uq_ventas_producto_comprador', 'una venta por producto y comprador')
+            ,('ck_productos_cantidad', 'saldo entre 0 y 999')
+            ,('ck_productos_disponible_con_stock', 'disponible con saldo')
+            ,('ck_productos_vendido_sin_stock', 'vendido sin saldo')
+            ,('ck_ventas_cantidad', 'unidades positivas')
             ,('ck_ventas_partes',               'comprador distinto de vendedor')
             ,('fk_calificaciones_venta',        'calificación pertenece a una venta (RESTRICT)')
             ,('uq_calificaciones_venta',        'una calificación por venta')
@@ -188,17 +192,26 @@ hallazgos(severidad, chequeo, objeto, detalle) AS (
    WHERE NOT t.usado AND t.fecha_vencimiento > now()
    GROUP BY t.usuario_id, t.tipo
   HAVING count(*) > 1
-  -- Sprint 2/3 (S3-T14): coherencia producto VENDIDO <=> venta
+  -- Sprint 2/3 (S3-T14): coherencia del saldo y las ventas parciales
   UNION ALL
   SELECT 'ERROR', '11_DATOS_VENDIDO_SIN_VENTA', 'producto ' || p.id, 'Producto VENDIDO sin venta'
     FROM productos p
    WHERE p.estado = 'VENDIDO'
      AND NOT EXISTS (SELECT 1 FROM ventas v WHERE v.producto_id = p.id)
   UNION ALL
-  SELECT 'ERROR', '11_DATOS_VENTA_SIN_VENDIDO', 'venta ' || v.id, 'Venta cuyo producto no está VENDIDO'
-    FROM ventas v
-    JOIN productos p ON p.id = v.producto_id
-   WHERE p.estado <> 'VENDIDO'
+  SELECT 'ERROR', '11_DATOS_STOCK', 'producto ' || id, 'Estado incompatible con las existencias'
+    FROM productos
+   WHERE (estado = 'VENDIDO') <> (cantidad = 0) OR (estado = 'DISPONIBLE' AND cantidad <= 0)
+  UNION ALL
+  -- Para contrastar un saldo inicial conocido sin reposiciones, cargar un objeto JSON
+  -- de id a saldo en campusmarket.stock_inicial durante esta sesión de auditoría.
+  SELECT 'ERROR', '11_DATOS_SALDO', 'producto ' || p.id, 'Existencias + ventas no coinciden con el saldo inicial'
+    FROM productos p
+    JOIN jsonb_each_text(NULLIF(current_setting('campusmarket.stock_inicial', true), '')::jsonb) s
+      ON s.key = p.id::text
+    LEFT JOIN ventas v ON v.producto_id = p.id
+   GROUP BY p.id, s.value
+  HAVING p.cantidad + coalesce(sum(v.cantidad), 0) <> s.value::integer
   UNION ALL
   SELECT 'ERROR', '11_DATOS_DESCUENTO_EN_VENDIDO', 'producto ' || p.id, 'Descuento sobre producto en estado VENDIDO'
     FROM descuentos d

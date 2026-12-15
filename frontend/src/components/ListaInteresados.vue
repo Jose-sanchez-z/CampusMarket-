@@ -8,6 +8,7 @@ import { formatearContacto, infoTipo } from '@/utils/contactos'
 import ConfirmarVentaDialog from './ConfirmarVentaDialog.vue'
 
 const props = defineProps({
+  stock: { type: Number, required: true },
   productoId: { type: [Number, String], required: true },
   esPropietario: { type: Boolean, default: false },
   estado: { type: String, default: '' },
@@ -61,7 +62,8 @@ function alActualizar(info) {
             <li v-for="(c, i) in it.contactos" :key="i">{{ textoContacto(c) }}</li>
           </ul>
         </div>
-        <button type="button" class="btn-vender" @click="seleccionado = { id: it.comprador.id, nombre: it.comprador.nombre }">
+        <span v-if="it.yaCompro">Venta registrada</span>
+        <button v-else type="button" class="btn-vender" @click="seleccionado = { id: it.comprador.id, nombre: it.comprador.nombre }">
           Marcar como vendido
         </button>
       </li>
@@ -71,6 +73,7 @@ function alActualizar(info) {
       v-if="seleccionado"
       :producto-id="productoId"
       :comprador="seleccionado"
+      :stock="stock"
       @cerrar="seleccionado = null"
       @actualizado="alActualizar"
     />

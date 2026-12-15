@@ -1,4 +1,5 @@
 <script setup>
+import { textoStock } from '@/utils/productos'
 // S3-T03 · Vista detalle y acceso a contacto público (HU-10), según
 // "detalle del producto(desktop).png", "detalle de producto(movil).png" y las
 // "variantes de detalle" (desktop y móvil) de Diseno/Sprint3.
@@ -259,6 +260,11 @@ function volver() {
             </p>
           </div>
 
+          <p v-if="producto.estado === 'DISPONIBLE'" role="status">{{ textoStock(producto.cantidad) }}</p>
+          <FormularioCalificacion v-if="producto.miVenta && !producto.esPropietario"
+            id="calificar" tabindex="-1" :mi-venta="producto.miVenta"
+            :estado="producto.estado" @actualizado="alActualizar" />
+
           <!-- Variante 1: producto vendido → publicación cerrada, sin contacto -->
           <template v-if="variante === 'vendido'">
             <div v-if="!producto.miVenta" class="cerrada-aviso" role="status">
@@ -269,14 +275,6 @@ function volver() {
               </div>
             </div>
 
-            <!-- S3-T08 · HU-14: calificación del comprador (slot calificacion). El dueño no califica; la API también lo rechaza (403) -->
-            <FormularioCalificacion
-              id="calificar" tabindex="-1"
-              v-if="producto.miVenta && !producto.esPropietario"
-              :mi-venta="producto.miVenta"
-              :estado="producto.estado"
-              @actualizado="alActualizar"
-            />
             <RouterLink :to="{ name: 'catalogo', query: producto.categoriaId ? { categoria: String(producto.categoriaId) } : {} }" class="btn suave ancho">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z" /></svg>
               Explorar productos similares en el catálogo
@@ -309,6 +307,7 @@ function volver() {
 
             <!-- S3-T07 · HU-12/HU-13: interesados y confirmación de venta (solo el dueño, producto DISPONIBLE) -->
             <ListaInteresados
+              :stock="producto.cantidad"
               :producto-id="producto.id"
               :es-propietario="producto.esPropietario"
               :estado="producto.estado"

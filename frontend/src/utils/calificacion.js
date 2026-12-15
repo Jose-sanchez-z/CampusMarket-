@@ -10,14 +10,14 @@ export const ESTADO_VENDIDO = 'VENDIDO'
 
 /**
  * Qué debe mostrar el componente (CA-14-01):
- *  - 'oculto'      -> producto no VENDIDO o sin miVenta.
+ *  - 'oculto'      -> sin compra confirmada.
  *  - 'yaCalifico'  -> miVenta.calificada es verdadero (contrato: miVenta = {id,fecha,calificada,estrellas,comentario}).
- *  - 'formulario'  -> VENDIDO, miVenta existe y todavía no calificó.
+ *  - 'formulario'  -> miVenta existe y todavía no calificó.
  * S4-T04: antes se leía `yaCalifique`, que el backend nunca envía; una compra ya calificada volvía a
  * mostrar el formulario y el envío terminaba en 409. Se acepta `yaCalifique` solo por compatibilidad.
  */
 export function estadoFormulario({ miVenta, estado }) {
-  if (estado !== ESTADO_VENDIDO || !miVenta) return 'oculto'
+  if (!miVenta || (estado !== ESTADO_VENDIDO && !(miVenta.cantidad > 0))) return 'oculto'
   return miVenta.calificada === true || miVenta.yaCalifique === true ? 'yaCalifico' : 'formulario'
 }
 

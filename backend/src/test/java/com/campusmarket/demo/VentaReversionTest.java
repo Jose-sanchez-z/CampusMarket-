@@ -91,6 +91,7 @@ class VentaReversionTest {
 
         assertEquals(0, ventas.count(), "La venta insertada debe haberse revertido");
         assertEquals(Producto.ESTADO_DISPONIBLE, productos.findById(producto.getId()).orElseThrow().getEstado());
+        assertEquals(1, productos.findById(producto.getId()).orElseThrow().getCantidad());
         assertEquals(1, intereses.count());
     }
 }

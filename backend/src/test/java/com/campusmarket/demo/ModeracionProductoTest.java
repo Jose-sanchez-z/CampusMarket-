@@ -122,7 +122,8 @@ class ModeracionProductoTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.contenido[0].id").value(libro.getId()));
         mvc.perform(get("/admin/productos").cookie(propietario)).andExpect(status().isForbidden());
         mvc.perform(patch(MODERACION, libro.getId()).cookie(administrador).contentType(MediaType.APPLICATION_JSON)
-                        .content(disponible)).andExpect(status().isOk()).andExpect(jsonPath("$.moderado").value(false));
+                        .content(disponible)).andExpect(status().isOk()).andExpect(jsonPath("$.moderado").value(false))
+                .andExpect(jsonPath("$.cantidad").value(1));
         mvc.perform(get("/productos/{id}", libro.getId())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("DISPONIBLE"));
     }

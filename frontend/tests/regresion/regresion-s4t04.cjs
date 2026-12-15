@@ -178,7 +178,7 @@ async function apiSesion(correo, clave = CLAVE) {
 
 async function apiPublicar(cookie, { titulo, precio, categoriaId = 6, descripcion = 'Publicación de prueba de regresión S4-T04.' }) {
   const fd = new FormData()
-  fd.append('producto', new Blob([JSON.stringify({ titulo, descripcion, precio, categoriaId })], { type: 'application/json' }))
+  fd.append('producto', new Blob([JSON.stringify({ titulo, descripcion, precio, categoriaId, cantidad: 1 })], { type: 'application/json' }))
   fd.append('archivo', new Blob([fs.readFileSync(FOTO)], { type: 'image/png' }), 'foto.png')
   const r = await fetch(`${API}/productos`, { method: 'POST', headers: { Cookie: cookie }, body: fd })
   afirmar(r.status === 201, `POST /productos → ${r.status} ${await r.clone().text()}`)

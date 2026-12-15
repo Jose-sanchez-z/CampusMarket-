@@ -8,7 +8,6 @@ import com.campusmarket.demo.sesion.Usuario;
 import com.campusmarket.demo.venta.Venta;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
@@ -51,7 +50,7 @@ class SeguridadAutorizacionNegativoTest extends SeguridadBase {
         MvcResult r = mvc.perform(put("/productos/" + productoDeA.getId()).cookie(cB)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"titulo\":\"HACKEADO\",\"descripcion\":\"x\",\"categoriaId\":" + categoria.getId()
-                        + ",\"precio\":1.00}")).andReturn();
+                        + ",\"cantidad\":1,\"precio\":1.00}")).andReturn();
         assertTrue(esRechazoDeAjeno(estado(r)), "estado " + estado(r));
         Producto p = productos.findById(productoDeA.getId()).orElseThrow();
         assertEquals("Cálculo de A", p.getTitulo());
@@ -136,7 +135,7 @@ class SeguridadAutorizacionNegativoTest extends SeguridadBase {
     void controlPositivo_laDuenaSiPuedeEditarSuProducto() throws Exception {
         mvc.perform(put("/productos/" + productoDeA.getId()).cookie(cA).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"titulo\":\"Nuevo título\",\"descripcion\":\"x\",\"categoriaId\":" + categoria.getId()
-                                + ",\"precio\":10.00}"))
+                                + ",\"cantidad\":1,\"precio\":10.00}"))
                 .andExpect(status().isOk());
     }
 
@@ -166,14 +165,12 @@ class SeguridadAutorizacionNegativoTest extends SeguridadBase {
     }
 
     @Test
-    @Disabled("Pendiente S4-T11: el endpoint GET /admin/productos aún no está en Developers")
     void estudianteNoPuedeListarProductosDeModeracion() throws Exception {
         mvc.perform(get("/admin/productos").cookie(cB)).andExpect(status().isForbidden());
         mvc.perform(get("/admin/productos").cookie(cB).param("estado", "INACTIVO")).andExpect(status().isForbidden());
     }
 
     @Test
-    @Disabled("Pendiente S4-T11: el endpoint PATCH /admin/productos/{id}/estado aún no está en Developers")
     void estudianteNoPuedeModerarProductosNiElPropioDuenio() throws Exception {
         String ruta = "/admin/productos/" + productoDeA.getId() + "/estado";
         String cuerpo = "{\"estado\":\"INACTIVO\",\"motivo\":\"x\"}";
@@ -187,7 +184,6 @@ class SeguridadAutorizacionNegativoTest extends SeguridadBase {
     }
 
     @Test
-    @Disabled("Pendiente S4-T11: requiere moderación para desactivar el producto como ADMIN")
     void duenioNoPuedeReactivarProductoModerado() throws Exception {
         Cookie cAdmin = login(admin());
         mvc.perform(patch("/admin/productos/" + productoDeA.getId() + "/estado").cookie(cAdmin)
