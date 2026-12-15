@@ -1,6 +1,6 @@
 # CampusMarket — Base de datos (E09)
 
-PostgreSQL 13+ · migraciones SQL V1 a V10 con `scripts/deploy.sh`.
+PostgreSQL 13+ · migraciones SQL V1 a V11 con `scripts/deploy.sh`.
 
 ## Levantar todo desde cero (S4-T14)
 
@@ -33,6 +33,8 @@ db/migration/V2__sesiones_id_hash_token.sql     S1-T13  sesiones.id = hash SHA-2
 db/migration/V3__... a V8__...                 catálogo, ventas, moderación, fotos y existencias
 db/migration/V9__reportes.sql                  reportes y gestión de moderación
 db/migration/V10__caducidad_productos.sql      vigencia y avisos
+db/migration/V11__favoritos.sql                listas privadas y publicaciones guardadas
+db/seeds/S5_favoritos.sql                      ejemplos de favoritos después de S1 a S4
 db/seeds/S4_vigencia_reportes.sql              datos de prueba posteriores a S1, S2 y S3
 db/seeds/S1_datos_prueba.sql                    S1-T14  datos de prueba
 db/tests/smoke_test.sql                         S1-T14  restricciones + flujo HU-01..03
@@ -101,3 +103,9 @@ Con PostgreSQL en marcha y las variables de conexión configuradas, ejecuta `bas
 - La reputación se calcula a partir de ventas y calificaciones. Cada venta cuenta una operación.
 
 Aplica las dos migraciones antes de actualizar Render siguiendo [la guía desde V8](docs/GUIA_BD.md#8-actualizar-desde-v8-en-neon). Las semillas de desarrollo S4 requieren V10. Usa un servidor de correo local de pruebas para impedir envíos externos a las cuentas de ejemplo.
+
+## Favoritos
+
+Aplica [V11 antes de actualizar el backend](docs/GUIA_BD.md#9-actualizar-desde-v10-en-neon). Los nombres de listas son únicos por usuario tras recortar espacios e ignorar mayúsculas. Cada usuario puede tener hasta 10 listas con hasta 100 productos distintos en cada una. El servicio comprueba los límites dentro de la transacción con bloqueos de fila.
+
+En PostgreSQL local desechable, `bash scripts/deploy.sh --seed` carga también S5 con listas de activa1 y activa2, incluida una publicación vendida. La primera semilla reemplaza los datos. El conjunto de demostración de `scripts/seed_demo.sql` incluye listas para demo.comprador y demo.tercero.

@@ -4,6 +4,7 @@ import com.campusmarket.demo.sesion.Usuario;
 import com.campusmarket.demo.sesion.UsuarioRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -15,11 +16,13 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
-import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 @Service
 public class RecuperacionService {
 
+    // Los hilos de Spring conservan el cargador de las plantillas dentro del JAR.
+    private final Executor tareas;
     private static final Logger log = LoggerFactory.getLogger(RecuperacionService.class);
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -50,7 +53,9 @@ public class RecuperacionService {
                                PasswordEncoder encoder,
                                RecuperacionMailer mailer,
                                IntentosLimiter limiter,
+                               @Qualifier("applicationTaskExecutor") Executor tareas,
                                @Value("${campusmarket.recuperacion.minutos-vigencia:30}") long minutosVigencia) {
+        this.tareas = tareas;
         this.usuarios = usuarios;
         this.tokens = tokens;
         this.sesiones = sesiones;
@@ -91,7 +96,7 @@ public class RecuperacionService {
 
         // El envío (lento) va fuera del hilo de la petición: así el tiempo de respuesta
         // es parecido exista o no el correo. Nunca se registra el token en logs.
-        CompletableFuture.runAsync(() -> {
+        tareas.execute(() -> {
             try {
                 mailer.enviar(correo, u.getNombre(), token, minutosVigencia);
             } catch (RuntimeException e) {

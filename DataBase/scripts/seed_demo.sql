@@ -6,7 +6,7 @@
 -- Es independiente de db/seeds/S1..S3 (usa correos demo.*@gmail.com), así que
 -- se puede cargar sola o encima de ellas. Es RE-EJECUTABLE: no duplica nada
 -- (ON CONFLICT / NOT EXISTS) y no borra datos de nadie.
--- Requiere las migraciones V1..V6 aplicadas.
+-- Requiere las migraciones V1..V11 aplicadas.
 --
 -- CUENTAS (correo -> clave)
 --   demo.admin@gmail.com       Admin123*   ADMIN activa

@@ -39,6 +39,9 @@ async function acceso(browser, width) {
     await page.locator(login ? '#login-password-ayuda .error-campo' : '#correo-error').waitFor()
     await debajo(login ? '#login-password-ayuda' : '#correo-error')
     await sinDesborde(page)
+    await recuperar.click()
+    assert.equal(await page.locator('#rec-correo').inputValue(), 'activa1@gmail.com')
+    await page.goBack()
     await volver.click()
     await page.waitForURL(web + '/')
     await page.locator('#titulo-bienvenida').waitFor()
@@ -74,6 +77,12 @@ async function favoritos(browser, width) {
   const propia = page.locator('article').filter({ hasText: 'Cálculo de Stewart' })
   await propia.waitFor()
   assert.equal(await propia.locator('[aria-pressed]').count(), 0)
+  // Un fallo del servidor debe revertir el corazón y permitir reintentar.
+  await page.route('**/favoritos/productos', route => route.fulfill({
+    status: 422, json: { codigo: 'LIMITE_FAVORITOS', mensaje: 'Límite de 100 productos' },
+  }), { times: 1 })
+  await boton(tarjeta, 'Guardar en favoritos').click()
+  await page.getByText('Límite de 100 productos').waitFor()
   await boton(tarjeta, 'Guardar en favoritos').click()
   await page.getByText('Guardado en Favoritos', { exact: true }).waitFor()
   assert.equal(new URL(page.url()).pathname, '/catalogo')

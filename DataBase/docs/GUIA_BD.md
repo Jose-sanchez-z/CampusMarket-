@@ -1,6 +1,6 @@
 # Guía de Base de Datos — CampusMarket (E09)
 
-PostgreSQL 16 · pgAdmin 4 · migraciones V1 a V10 con `scripts/deploy.sh`.
+PostgreSQL 16 · pgAdmin 4 · migraciones V1 a V11 con `scripts/deploy.sh`.
 Para Neon con datos existentes en V8, consulta la [sección 8](#8-actualizar-desde-v8-en-neon).
 
 ---
@@ -195,3 +195,35 @@ unset DATABASE_URL ENVIRONMENT
 ### Pruebas locales
 
 En una base desechable y con SMTP local, ejecuta `bash scripts/deploy.sh --seed` y `bash scripts/smoke_test.sh --solo-bd`. S4 agrega otro vendedor calificado, reportes y dos publicaciones caducadas. La semilla S1 vacía los datos. La primera consulta de catálogo puede generar un correo para el balón que está próximo a vencer.
+
+## 9. Actualizar desde V10 en Neon
+
+V11 crea `listas_favoritos` y `favoritos`, sus índices y las referencias hacia usuarios y productos.
+Conserva las tablas anteriores. La aplicación crea la predeterminada al primer uso.
+La actualización se puede hacer mientras el backend V10 sigue atendiendo tráfico.
+La creación de claves externas puede bloquear escrituras brevemente.
+
+1. Haz una rama de respaldo de Neon. Confirma el proyecto, rama, base, usuario y host directo sin pooling. En una copia de esta revisión sin `DataBase/.env`, usa Bash y psql con la URI PostgreSQL directa y `sslmode=require`. Desde la raíz del repositorio ejecuta lo siguiente.
+
+```bash
+cd DataBase
+read -rs -p 'URI directa de Neon: ' DATABASE_URL
+echo
+export DATABASE_URL ENVIRONMENT=prod
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "SELECT current_database(), current_user, to_regclass('public.schema_migrations'); SELECT count(*) FROM productos;"
+bash scripts/deploy.sh --check
+```
+
+2. Si V1 a V10 aparecen como APLICADA y únicamente V11 aparece PENDIENTE, la salida esperada es 2. Si ya están aplicadas las once, omite la aplicación. Ante MODIFICADA, FUERA_ORDEN, otra migración pendiente o un historial ausente, detente y revisa la base con el responsable.
+3. Aplica V11 y comprueba las once huellas. El último control debe devolver 0.
+
+```bash
+bash scripts/deploy.sh && bash scripts/deploy.sh --check
+bash scripts/auditar.sh
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM productos; SELECT count(*) FROM listas_favoritos; SELECT count(*) FROM favoritos;"
+unset DATABASE_URL ENVIRONMENT
+```
+
+4. Antes del primer uso ambas tablas nuevas están vacías. Comprueba que el catálogo y la sesión siguen funcionando. Despliega el backend con `ddl-auto=validate`, prueba `GET /favoritos/listas` con sesión y despliega el frontend. No se requieren variables nuevas. Para volver a la versión anterior conserva las tablas, así se mantienen las listas del usuario.
+
+En producción evita reset, semillas y registro manual de versiones. La sección 8 describe la actualización histórica con la revisión V10 (`4ca079f`). En pruebas, H2 genera las tablas desde las entidades con `create-drop`. Los índices parciales, las expresiones de PostgreSQL y las cascadas se comprueban con PostgreSQL 16 y `bash scripts/smoke_test.sh --solo-bd`.

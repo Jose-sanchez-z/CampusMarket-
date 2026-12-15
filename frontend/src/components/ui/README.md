@@ -54,3 +54,7 @@ import { BaseButton, BaseInput, FormField, BaseAlert, BaseSpinner, BaseCard } fr
 1. Crea `NombreDeLaPieza.vue` en esta carpeta, con estilos `scoped` que solo usen `var(--cm-...)`.
 2. Expórtala en `index.js`.
 3. Agrégala a la tabla de arriba.
+
+### Pie de FormField
+
+El slot opcional `#pie` se muestra debajo del control y de sus errores. Para asociarlo al campo, pasa el identificador del contenido como `ayuda-id` solo mientras esté visible. El componente lo combina con el identificador del error en `aria-describedby`. En registro se usa para el enlace de recuperación tras recibir 409.
