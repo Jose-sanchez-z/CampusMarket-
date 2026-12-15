@@ -59,6 +59,7 @@ function aProducto(p) {
     precioBase: base,
     precio: final,
     descuento: final < base ? Math.round((1 - final / base) * 100) : 0,
+    vendedorId: p.vendedorId,
     vendedor: p.vendedorNombre,
     vendedorReputacion: p.vendedorReputacion,
     imagen: urlImagen(p.imagenPrincipal),

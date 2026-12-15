@@ -1,4 +1,6 @@
 <script setup>
+import { useAuth } from '@/stores/auth'
+import { esPropietario } from '@/utils/productos'
 // S3-T05 · Catálogo con búsqueda, filtros y paginación (HU-09), según los mockups del Sprint 3.
 // Los filtros viven en la dirección: ?busqueda=&categoria=<id>&precioMin=&precioMax=&pagina=<desde 1>
 import { ref, reactive, computed, watch, onMounted } from 'vue'
@@ -10,6 +12,7 @@ import { listarProductos } from '@/services/productosService'
 import { listarCategorias } from '@/services/categoriasService'
 import { avisoCatalogo, sinAviso } from '@/utils/avisosCatalogo'
 
+const { usuario } = useAuth()
 const route = useRoute()
 const router = useRouter()
 
@@ -222,7 +225,7 @@ onMounted(() => {
         <span class="solo-cel">Mostrando {{ productos.length }} producto{{ productos.length === 1 ? '' : 's' }}</span>
       </p>
       <div class="cuadricula">
-        <ProductoCard v-for="p in productos" :key="p.id" :producto="p" @ver="ver" />
+        <ProductoCard v-for="p in productos" :key="p.id" :producto="p" :mostrar-favorito="!esPropietario(p, usuario)" @ver="ver" />
       </div>
       <PaginadorCatalogo
         :pagina="resumen.pagina"

@@ -25,6 +25,7 @@ import {
   haceCuanto,
   mensajeErrorDetalle,
 } from '@/utils/detalleProducto'
+import BotonFavorito from '@/components/BotonFavorito.vue'
 import BotonInteres from '@/components/BotonInteres.vue'
 import ListaInteresados from '@/components/ListaInteresados.vue'
 import FormularioCalificacion from '@/components/FormularioCalificacion.vue'
@@ -374,6 +375,8 @@ function volver() {
           <!-- Comprador: contacto público (CA-10-01) o mensaje alternativo -->
           <template v-else>
             <!-- S3-T07 · HU-12: el botón decide su visibilidad con esPropietario y estado del detalle -->
+            <BotonFavorito v-if="producto.estado === 'DISPONIBLE' && producto.esPropietario === false"
+              :producto-id="producto.id" con-texto />
             <BotonInteres
               v-if="producto.esPropietario === false && typeof producto.yaMostreInteres === 'boolean'"
               :producto-id="producto.id"

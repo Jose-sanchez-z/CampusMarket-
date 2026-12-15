@@ -93,6 +93,12 @@ const routes = [
     meta: { publica: false, layout: 'publico', titulo: 'Categorías' },
   },
   {
+    path: '/favoritos',
+    name: 'favoritos',
+    component: () => import('@/views/FavoritosView.vue'),
+    meta: { publica: false, layout: 'publico', titulo: 'Mis favoritos' },
+  },
+  {
     path: '/productos/nuevo',
     name: 'nuevo-producto',
     component: () => import('@/views/NuevoProductoView.vue'),
