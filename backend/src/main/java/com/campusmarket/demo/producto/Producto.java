@@ -55,12 +55,36 @@ public class Producto {
     @Column(name = "motivo_moderacion", length = 300)
     private String motivoModeracion;
 
+    @Column(name = "fecha_renovacion", nullable = false)
+    private Instant fechaRenovacion = Instant.now();
+    @Column(nullable = false)
+    private boolean caducado;
+    @Column(name = "aviso_caducidad_en")
+    private Instant avisoCaducidadEn;
+
+    public Instant getFechaRenovacion() { return fechaRenovacion; }
+    public boolean isCaducado() { return caducado; }
+    public Instant getAvisoCaducidadEn() { return avisoCaducidadEn; }
+
+    public void registrarMovimiento() {
+        fechaRenovacion = Instant.now();
+        avisoCaducidadEn = null;
+    }
+
+    public void renovar() {
+        estado = ESTADO_DISPONIBLE;
+        caducado = false;
+        registrarMovimiento();
+    }
+
     public boolean isModerado() { return moderado; }
 
     public void moderar(boolean desactivar, String motivo) {
         moderado = desactivar;
         motivoModeracion = desactivar ? motivo : null;
-        estado = desactivar ? ESTADO_INACTIVO : ESTADO_DISPONIBLE;
+        caducado = false;
+        if (desactivar) estado = ESTADO_INACTIVO;
+        else renovar();
     }
 
     @Column(name = "fecha_creacion", nullable = false)

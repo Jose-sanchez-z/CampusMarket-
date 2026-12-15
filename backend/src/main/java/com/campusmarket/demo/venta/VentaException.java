@@ -28,7 +28,7 @@ public class VentaException extends CatalogoException {
 
     /** 409: el producto está INACTIVO. */
     public static VentaException productoNoDisponible() {
-        return new VentaException(HttpStatus.CONFLICT, "PRODUCTO_NO_DISPONIBLE", "El producto no está disponible para la venta");
+        return new VentaException(HttpStatus.CONFLICT, "PRODUCTO_NO_DISPONIBLE", "El producto no está disponible para la venta. Si caducó, renueva la publicación desde el Panel Vendedor.");
     }
 
     /** 422: compradorId ausente o igual al vendedor. */

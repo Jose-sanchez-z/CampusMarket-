@@ -12,7 +12,7 @@ import { textoStock } from '@/utils/productos'
 import { computed, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useAuth } from '@/stores/auth'
-import { obtenerDetalleProducto } from '@/services/productosService'
+import { obtenerDetalleProducto, renovarProducto } from '@/services/productosService'
 import { formatearCOP } from '@/utils/descuentos'
 import ReportarDialogo from '@/components/ReportarDialogo.vue'
 import { BaseButton } from '@/components/ui'
@@ -72,6 +72,7 @@ const ESTADOS = {
   INACTIVO: { texto: 'Publicación retirada', clase: 'retirado' },
 }
 const insigniaEstado = computed(() => {
+  if (producto.value?.caducado) return { texto: 'Publicación caducada', clase: 'retirado' }
   if (producto.value?.estado === 'INACTIVO' && producto.value?.moderado) {
     return { texto: 'Desactivada por moderación', clase: 'retirado' }
   }
@@ -117,6 +118,23 @@ async function refrescar() {
     if (route.params.id !== id) return
     error.value = mensajeErrorDetalle(e)
     estado.value = 'error'
+  }
+}
+
+const renovando = ref(false)
+async function renovar() {
+  if (renovando.value) return
+  const id = route.params.id
+  renovando.value = true
+  try {
+    await renovarProducto(id)
+    if (id === route.params.id) await alActualizar({ mensaje: 'Publicación renovada' })
+  } catch (e) {
+    if (id !== route.params.id) return
+    if (e.status === 401) return irALogin()
+    avisoFlujo.value = e.datos?.mensaje || 'No pudimos renovar esta publicación.'
+  } finally {
+    renovando.value = false
   }
 }
 
@@ -293,7 +311,14 @@ function volver() {
 
           <!-- Variante 2: vista del propietario -->
           <template v-else-if="variante === 'propietario'">
-            <div v-if="producto.moderado" class="cerrada-aviso" role="status">
+            <div v-if="producto.caducado" class="cerrada-aviso">
+              <div>
+                <strong>Publicación caducada</strong>
+                <p>Renueva la publicación para volver a mostrarla en el catálogo.</p>
+                <BaseButton size="sm" :loading="renovando" @click="renovar">Renovar</BaseButton>
+              </div>
+            </div>
+            <div v-else-if="producto.moderado" class="cerrada-aviso" role="status">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
               <div>
                 <strong>Publicación desactivada por moderación</strong>
@@ -330,11 +355,12 @@ function volver() {
             <div class="cerrada-aviso" role="status">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
               <div>
-                <strong>{{ producto.moderado ? 'Publicación desactivada por moderación' : 'Publicación retirada' }}</strong>
+                <strong>{{ insigniaEstado.texto }}</strong>
                 <p>
                   {{
                     producto.moderado
                       ? 'Este artículo fue desactivado por un administrador y no es visible en el catálogo público.'
+                      : producto.caducado ? 'La publicación venció y está fuera del catálogo.'
                       : 'Este artículo fue retirado por su vendedor y no está disponible en el catálogo.'
                   }}
                 </p>

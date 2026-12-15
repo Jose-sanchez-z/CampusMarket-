@@ -61,7 +61,7 @@ public class ProductoService {
             Long id, String titulo, String descripcion, int cantidad, BigDecimal precio, BigDecimal precioFinal,
             Integer descuentoPorcentaje, String estado, boolean moderado, Long categoriaId, String categoriaNombre,
             Long vendedorId, String vendedorNombre, String imagenPrincipal, List<ImagenDto> imagenes,
-            Instant fechaCreacion, ReputacionDto vendedorReputacion
+            Instant fechaCreacion, ReputacionDto vendedorReputacion, boolean caducado, Instant fechaCaducidad
     ) {}
 
     public record ProductoDetalleResponse(
@@ -69,7 +69,8 @@ public class ProductoService {
             Integer descuentoPorcentaje, String estado, boolean moderado, Long categoriaId, String categoriaNombre,
             Long vendedorId, String vendedorNombre, String imagenPrincipal, List<ImagenDto> imagenes,
             Instant fechaCreacion, String vendedorFotoUrl, List<ContactoPublicoDto> contactosPublicos,
-            boolean esPropietario, boolean yaMostreInteres, MiVentaDto miVenta, ReputacionDto vendedorReputacion
+            boolean esPropietario, boolean yaMostreInteres, MiVentaDto miVenta, ReputacionDto vendedorReputacion,
+            boolean caducado, Instant fechaCaducidad
     ) {}
 
     public record CatalogoPaginadoResponse(
@@ -87,6 +88,7 @@ public class ProductoService {
     private final ContactoRepository contactos;
     private final InteresRepository intereses;
     private final VentaRepository ventas;
+    private final CaducidadService caducidad;
     private final ReporteRepository reportes;
     private final CalificacionRepository calificaciones;
 
@@ -95,7 +97,8 @@ public class ProductoService {
                            CategoriaService categoriaService, UsuarioRepository usuarios,
                            ImagenStorageService storage, ContactoRepository contactos,
                            InteresRepository intereses, VentaRepository ventas,
-                           CalificacionRepository calificaciones, ReporteRepository reportes) {
+                           CalificacionRepository calificaciones, ReporteRepository reportes, CaducidadService caducidad) {
+        this.caducidad = caducidad;
         this.reportes = reportes;
         this.productos = productos;
         this.descuentos = descuentos;
@@ -124,7 +127,7 @@ public class ProductoService {
     }
 
     private Producto exigirDuenoOcultandoAjenos(Long productoId, Usuario usuario) {
-        Producto producto = productos.findById(productoId)
+        Producto producto = productos.buscarParaActualizar(productoId)
                 .orElseThrow(() -> new RecursoNoEncontrado("Producto no encontrado"));
         if (usuario == null || !producto.getVendedorId().equals(usuario.getId())) {
             throw new RecursoNoEncontrado("Producto no encontrado");
@@ -179,7 +182,25 @@ public class ProductoService {
         producto.setDescripcion(descLimpia);
         producto.setPrecio(precioValido);
         producto.setCantidad(validarCantidad(cantidad));
-        return enriquecerLista(List.of(productos.save(producto))).get(0);
+        producto.registrarMovimiento();
+        return respuestaPropia(producto);
+    }
+
+    private ProductoResponse respuestaPropia(Producto producto) {
+        return enriquecerLista(List.of(producto), producto.getVendedorId()).get(0);
+    }
+
+    @Transactional
+    public ProductoResponse renovar(Long id, Usuario vendedor) {
+        Producto producto = exigirPropietario(bloquearProducto(id), vendedor);
+        if (producto.isModerado())
+            throw new ReglaNegocio("PRODUCTO_MODERADO", "Solo un administrador puede reactivar esta publicación");
+        if (Producto.ESTADO_VENDIDO.equals(producto.getEstado()))
+            throw new ReglaNegocio("PRODUCTO_YA_VENDIDO", "No se puede renovar un producto vendido");
+        if (!producto.isCaducado() && !Producto.ESTADO_DISPONIBLE.equals(producto.getEstado()))
+            throw new ReglaNegocio("PRODUCTO_RETIRADO", "Reactiva la publicación retirada para volver a ofrecerla");
+        producto.renovar();
+        return respuestaPropia(producto);
     }
     @Transactional
     public ProductoResponse cambiarEstado(Long productoId, Usuario vendedor, String nuevoEstadoRaw) {
@@ -200,9 +221,13 @@ public class ProductoService {
         if (Producto.ESTADO_VENDIDO.equals(producto.getEstado())) {
             throw new ReglaNegocio("PRODUCTO_YA_VENDIDO", "Un producto vendido no puede cambiar de estado");
         }
-        if (Producto.ESTADO_DISPONIBLE.equals(nuevoEstado)) validarCantidad(producto.getCantidad());
-        producto.setEstado(nuevoEstado);
-        return enriquecerLista(List.of(productos.save(producto))).get(0);
+        if (Producto.ESTADO_DISPONIBLE.equals(nuevoEstado)) {
+            validarCantidad(producto.getCantidad());
+            producto.renovar();
+        } else {
+            producto.setEstado(nuevoEstado);
+        }
+        return respuestaPropia(producto);
     }
 
     private Producto bloquearProducto(Long id) {
@@ -261,7 +286,8 @@ public class ProductoService {
                 .map(existente -> { existente.setPorcentaje(porcentaje.shortValue()); return existente; })
                 .orElseGet(() -> new Descuento(productoId, porcentaje.shortValue()));
         descuentos.save(descuento);
-        return enriquecerLista(List.of(producto)).get(0);
+        producto.registrarMovimiento();
+        return respuestaPropia(producto);
     }
 
     @Transactional
@@ -273,6 +299,7 @@ public class ProductoService {
         Descuento descuento = descuentos.findById(productoId)
                 .orElseThrow(() -> new RecursoNoEncontrado("DESCUENTO_NO_ENCONTRADO", "El producto no tiene un descuento activo"));
         descuentos.delete(descuento);
+        producto.registrarMovimiento();
     }
 
     public static BigDecimal calcularPrecioFinal(BigDecimal precioBase, Integer porcentajeDescuento) {
@@ -344,6 +371,7 @@ public class ProductoService {
             throw new ReglaNegocio("RANGO_PRECIO_INVALIDO", "El precio mínimo no puede superar el precio máximo");
         }
 
+        caducidad.alListar();
         Set<Long> activasIds = categorias.findByActivaTrueOrderByNombreAsc().stream()
                 .map(Categoria::getId).collect(Collectors.toSet());
         if (categoriaId != null && !activasIds.contains(categoriaId)) {
@@ -380,7 +408,7 @@ public class ProductoService {
                 ? List.of()
                 : filtradosPrecio.subList(desde, (int) Math.min((long) desde + tamano, totalElementos));
 
-        List<ProductoResponse> contenido = enriquecerLista(sublista, descPorProd);
+        List<ProductoResponse> contenido = enriquecerLista(sublista, descPorProd, null);
         boolean ultima = totalPaginas == 0 || pagina >= totalPaginas - 1;
         return new CatalogoPaginadoResponse(contenido, pagina, tamano, totalElementos, totalPaginas, ultima);
     }
@@ -395,7 +423,8 @@ public class ProductoService {
     @Transactional(readOnly = true)
     public List<ProductoResponse> listarMios(Usuario vendedor) {
         if (vendedor == null) throw new AccesoDenegado("No autenticado");
-        return enriquecerLista(productos.findByVendedorIdOrderByFechaCreacionDescIdDesc(vendedor.getId()));
+        caducidad.alListar();
+        return enriquecerLista(productos.findByVendedorIdOrderByFechaCreacionDescIdDesc(vendedor.getId()), vendedor.getId());
     }
 
     @Transactional(readOnly = true)
@@ -406,7 +435,7 @@ public class ProductoService {
         if (Producto.ESTADO_INACTIVO.equals(p.getEstado()) && !esDuenoOAdmin) {
             throw new RecursoNoEncontrado("Producto no encontrado");
         }
-        return enriquecerLista(List.of(p)).get(0);
+        return enriquecerLista(List.of(p), usuarioActual == null ? null : usuarioActual.getId()).get(0);
     }
 
     /** Detalle completo S3-T12: contactos públicos (solo con sesión) y banderas esPropietario, yaMostreInteres y miVenta. */
@@ -436,19 +465,24 @@ public class ProductoService {
                 base.vendedorId(), base.vendedorNombre(), base.imagenPrincipal(), base.imagenes(),
                 base.fechaCreacion(), usuarios.findById(base.vendedorId()).map(Usuario::getFotoPerfil)
                         .map(ImagenStorageService::urlImagen).orElse(null),
-                contactosPublicos, esPropietario, yaMostreInteres, miVenta, base.vendedorReputacion()
+                contactosPublicos, esPropietario, yaMostreInteres, miVenta, base.vendedorReputacion(),
+                base.caducado(), base.fechaCaducidad()
         );
     }
 
-    public List<ProductoResponse> enriquecerLista(List<Producto> lista) {
+    private List<ProductoResponse> enriquecerLista(List<Producto> lista) {
+        return enriquecerLista(lista, null);
+    }
+
+    private List<ProductoResponse> enriquecerLista(List<Producto> lista, Long usuarioId) {
         if (lista.isEmpty()) return List.of();
         List<Long> prodIds = lista.stream().map(Producto::getId).toList();
         Map<Long, Integer> descPorProd = descuentos.findByProductoIdIn(prodIds).stream()
                 .collect(Collectors.toMap(Descuento::getProductoId, d -> d.getPorcentaje().intValue()));
-        return enriquecerLista(lista, descPorProd);
+        return enriquecerLista(lista, descPorProd, usuarioId);
     }
 
-    private List<ProductoResponse> enriquecerLista(List<Producto> lista, Map<Long, Integer> descPorProd) {
+    private List<ProductoResponse> enriquecerLista(List<Producto> lista, Map<Long, Integer> descPorProd, Long usuarioId) {
         if (lista.isEmpty()) return List.of();
         Set<Long> catIds = lista.stream().map(Producto::getCategoriaId).collect(Collectors.toSet());
         Set<Long> vendIds = lista.stream().map(Producto::getVendedorId).collect(Collectors.toSet());
@@ -462,19 +496,20 @@ public class ProductoService {
                 .collect(Collectors.groupingBy(ImagenProducto::getProductoId,
                         Collectors.mapping(ImagenDto::desde, Collectors.toList())));
         return lista.stream().map(p -> armarRespuesta(
-                p, descPorProd.get(p.getId()),
+                p, p.getVendedorId().equals(usuarioId), descPorProd.get(p.getId()),
                 nombresCat.getOrDefault(p.getCategoriaId(), ""),
                 nombresVend.getOrDefault(p.getVendedorId(), ""),
                 reputaciones.getOrDefault(p.getVendedorId(), ReputacionDto.NUEVO),
                 imgsPorProd.getOrDefault(p.getId(), List.of()))).toList();
     }
 
-    private ProductoResponse armarRespuesta(Producto p, Integer porcentajeDesc, String catNombre, String vendNombre, ReputacionDto reputacion, List<ImagenDto> imgs) {
+    private ProductoResponse armarRespuesta(Producto p, boolean propio, Integer porcentajeDesc, String catNombre, String vendNombre, ReputacionDto reputacion, List<ImagenDto> imgs) {
         String principal = imgs.isEmpty() ? null : imgs.get(0).url();
         BigDecimal precioFinal = calcularPrecioFinal(p.getPrecio(), porcentajeDesc);
         return new ProductoResponse(p.getId(), p.getTitulo(), p.getDescripcion(), p.getCantidad(), p.getPrecio(), precioFinal,
                 porcentajeDesc, p.getEstado(), p.isModerado(), p.getCategoriaId(), catNombre, p.getVendedorId(), vendNombre,
-                principal, imgs, p.getFechaCreacion(), reputacion);
+                principal, imgs, p.getFechaCreacion(), reputacion, p.isCaducado(),
+                propio ? caducidad.vencimiento(p.getFechaRenovacion()) : null);
     }
 
     public static String validarTexto(String valor, String msgVacio, int maxLen, String msgLargo) {

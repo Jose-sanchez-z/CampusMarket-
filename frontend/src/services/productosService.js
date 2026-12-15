@@ -181,3 +181,8 @@ async function detalleSimulado(id) {
         : id === 2 ? [] : [{ id: 3, tipo: 'WHATSAPP', valor: '573001112233' }],
   }
 }
+
+export async function renovarProducto(id) {
+  const { datos } = await peticion(`/productos/${id}/renovar`, { metodo: 'POST' })
+  return datos
+}

@@ -5,6 +5,7 @@ import com.campusmarket.demo.sesion.SesionInterceptor;
 import com.campusmarket.demo.sesion.Usuario;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,7 +17,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class ModeracionProductoController {
     private final ProductoService servicio;
 
-    public ModeracionProductoController(ProductoService servicio) {
+    private final CaducidadService caducidad;
+
+    @PostMapping("/admin/productos/caducidad/ejecutar")
+    public CaducidadService.Resultado ejecutarCaducidad() {
+        return caducidad.ejecutar();
+    }
+
+    public ModeracionProductoController(ProductoService servicio, CaducidadService caducidad) {
+        this.caducidad = caducidad;
         this.servicio = servicio;
     }
 
