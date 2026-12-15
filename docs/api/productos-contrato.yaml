@@ -403,6 +403,7 @@ components:
       type: object
       required: [titulo, descripcion, categoriaId, precio, cantidad]
       properties:
+        condicion: { type: string, nullable: true, enum: [NUEVO, USADO, null], description: El formulario exige una opción al publicar. Omitir el campo o enviar null al editar conserva la condición anterior. }
         cantidad: { type: integer, minimum: 1, maximum: 999, example: 3 }
         titulo:
           type: string
@@ -420,6 +421,7 @@ components:
         moderado: { type: boolean }
         caducado: { type: boolean, description: Inactivo por caducidad y sin moderación. }
         fechaCaducidad: { type: string, format: date-time, nullable: true, description: Plazo desde la última renovación. Solo para el propietario en sus operaciones o detalle. Null en catálogo y moderación. }
+        condicion: { type: string, nullable: true, enum: [NUEVO, USADO, null], description: Null para productos sin condición especificada. }
         cantidad: { type: integer, minimum: 0, maximum: 999 }
         id:
           type: integer

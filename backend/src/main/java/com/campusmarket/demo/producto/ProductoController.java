@@ -18,6 +18,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -44,7 +45,9 @@ public class ProductoController {
             @NotNull(message = "La cantidad es obligatoria")
             @Min(value = 1, message = "La cantidad debe ser al menos 1")
             @Max(value = 999, message = "La cantidad no puede superar 999")
-            @JsonDeserialize(using = CantidadEntera.class) Integer cantidad
+            @JsonDeserialize(using = CantidadEntera.class) Integer cantidad,
+            @Pattern(regexp = "NUEVO|USADO", message = "La condición debe ser NUEVO o USADO")
+            String condicion
     ) {}
 
     public record CambiarEstadoRequest(
@@ -98,7 +101,7 @@ public class ProductoController {
                                                      HttpServletRequest req) {
         Usuario vendedor = (Usuario) req.getAttribute(SesionInterceptor.ATTR_USUARIO);
         ProductoResponse creado = servicio.crearConImagenes(
-                vendedor, body.titulo(), body.descripcion(), body.categoriaId(), body.precio(), body.cantidad(), archivos);
+                vendedor, body.titulo(), body.descripcion(), body.categoriaId(), body.precio(), body.cantidad(), body.condicion(), archivos);
         return ResponseEntity.status(HttpStatus.CREATED).body(creado);
     }
 
@@ -108,7 +111,7 @@ public class ProductoController {
                                    @Valid @RequestBody ProductoRequest body,
                                    HttpServletRequest req) {
         Usuario vendedor = (Usuario) req.getAttribute(SesionInterceptor.ATTR_USUARIO);
-        return servicio.editar(id, vendedor, body.titulo(), body.descripcion(), body.categoriaId(), body.precio(), body.cantidad());
+        return servicio.editar(id, vendedor, body.titulo(), body.descripcion(), body.categoriaId(), body.precio(), body.cantidad(), body.condicion());
     }
 
     @RequiereSesion

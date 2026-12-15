@@ -1,4 +1,4 @@
-// Solo en una base local desechable con V1–V8 y semillas S1–S3.
+// Solo en una base local desechable con V1–V12 y semillas S1–S4.
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const path = require('node:path')
@@ -36,6 +36,7 @@ async function probar(browser, width) {
   await vendedor.fill('#titulo', 'Prueba de existencias ' + Date.now())
   await vendedor.selectOption('#categoria', { index: 1 })
   await vendedor.fill('#precio', '12500')
+  await vendedor.selectOption('#condicion', 'USADO')
   await vendedor.fill('#cantidad', '4')
   await vendedor.fill('#descripcion', 'Dos imágenes, tres unidades')
   await vendedor.setInputFiles('#imagen', [foto, foto])
@@ -46,6 +47,7 @@ async function probar(browser, width) {
   const respuesta = await creado
   assert.equal(respuesta.status(), 201)
   const producto = await respuesta.json()
+  assert.equal(producto.condicion, 'USADO')
   assert.equal(producto.imagenes.length, 2)
   assert.equal(producto.imagenPrincipal, producto.imagenes[0].url)
   const detalle = web + '/productos/' + producto.id
@@ -53,11 +55,14 @@ async function probar(browser, width) {
   await vendedor.goto(detalle + '/editar')
   await vendedor.locator('#cantidad').waitFor()
   assert.equal(await vendedor.inputValue('#cantidad'), '4')
+  assert.equal(await vendedor.inputValue('#condicion'), 'USADO')
+  await vendedor.selectOption('#condicion', 'NUEVO')
   await vendedor.fill('#cantidad', '3')
   await comprobarAncho(vendedor)
   await vendedor.locator('form button[type=submit]').click()
   await vendedor.waitForURL('**/catalogo*')
   await comprador.goto(detalle)
+  await comprador.getByText('Condición: Nuevo', { exact: true }).waitFor()
   await comprador.getByText('Quedan 3 unidades', { exact: true }).waitFor()
   await comprador.getByRole('button', { name: /Estoy interesado/ }).click()
   await comprador.getByText('Ya mostraste interés').waitFor()

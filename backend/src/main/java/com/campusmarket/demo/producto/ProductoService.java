@@ -58,14 +58,14 @@ public class ProductoService {
     public record MiVentaDto(Long id, Instant fecha, int cantidad, boolean calificada, Integer estrellas, String comentario) {}
 
     public record ProductoResponse(
-            Long id, String titulo, String descripcion, int cantidad, BigDecimal precio, BigDecimal precioFinal,
+            Long id, String titulo, String descripcion, int cantidad, String condicion, BigDecimal precio, BigDecimal precioFinal,
             Integer descuentoPorcentaje, String estado, boolean moderado, Long categoriaId, String categoriaNombre,
             Long vendedorId, String vendedorNombre, String imagenPrincipal, List<ImagenDto> imagenes,
             Instant fechaCreacion, ReputacionDto vendedorReputacion, boolean caducado, Instant fechaCaducidad
     ) {}
 
     public record ProductoDetalleResponse(
-            Long id, String titulo, String descripcion, int cantidad, BigDecimal precio, BigDecimal precioFinal,
+            Long id, String titulo, String descripcion, int cantidad, String condicion, BigDecimal precio, BigDecimal precioFinal,
             Integer descuentoPorcentaje, String estado, boolean moderado, Long categoriaId, String categoriaNombre,
             Long vendedorId, String vendedorNombre, String imagenPrincipal, List<ImagenDto> imagenes,
             Instant fechaCreacion, String vendedorFotoUrl, List<ContactoPublicoDto> contactosPublicos,
@@ -143,7 +143,7 @@ public class ProductoService {
     }
     @Transactional
     public ProductoResponse crearConImagenes(Usuario vendedor, String titulo, String descripcion,
-                                           Long categoriaId, BigDecimal precio, Integer cantidad, List<MultipartFile> archivos) {
+                                           Long categoriaId, BigDecimal precio, Integer cantidad, String condicion, List<MultipartFile> archivos) {
         if (archivos == null || archivos.isEmpty() || archivos.get(0).isEmpty()) throw new IllegalArgumentException("La imagen principal es obligatoria");
         validarLimite(archivos.size());
         if (vendedor == null || !"ACTIVA".equals(vendedor.getEstado())) {
@@ -158,13 +158,14 @@ public class ProductoService {
         Producto nuevo = new Producto(
                 vendedor.getId(), categoria.getId(), tituloLimpio, descLimpia, precioValido);
         nuevo.setCantidad(validarCantidad(cantidad));
+        nuevo.setCondicion(condicion);
         Producto guardado = productos.save(nuevo);
         for (MultipartFile archivo : archivos) guardarImagen(guardado.getId(), archivo);
         return obtenerPorId(guardado.getId(), vendedor);
     }
 
     @Transactional
-    public ProductoResponse editar(Long productoId, Usuario vendedor, String titulo, String descripcion, Long categoriaId, BigDecimal precio, Integer cantidad) {
+    public ProductoResponse editar(Long productoId, Usuario vendedor, String titulo, String descripcion, Long categoriaId, BigDecimal precio, Integer cantidad, String condicion) {
         Producto producto = exigirPropietario(bloquearProducto(productoId), vendedor);
         if (Producto.ESTADO_VENDIDO.equals(producto.getEstado())) {
             throw new ReglaNegocio("PRODUCTO_YA_VENDIDO", "No se puede editar un producto marcado como vendido");
@@ -182,6 +183,8 @@ public class ProductoService {
         producto.setDescripcion(descLimpia);
         producto.setPrecio(precioValido);
         producto.setCantidad(validarCantidad(cantidad));
+        // Conservar la condición si un cliente anterior omite el campo.
+        if (condicion != null) producto.setCondicion(condicion);
         producto.registrarMovimiento();
         return respuestaPropia(producto);
     }
@@ -460,7 +463,7 @@ public class ProductoService {
                 }).orElse(null);
 
         return new ProductoDetalleResponse(
-                base.id(), base.titulo(), base.descripcion(), base.cantidad(), base.precio(), base.precioFinal(),
+                base.id(), base.titulo(), base.descripcion(), base.cantidad(), base.condicion(), base.precio(), base.precioFinal(),
                 base.descuentoPorcentaje(), base.estado(), base.moderado(), base.categoriaId(), base.categoriaNombre(),
                 base.vendedorId(), base.vendedorNombre(), base.imagenPrincipal(), base.imagenes(),
                 base.fechaCreacion(), usuarios.findById(base.vendedorId()).map(Usuario::getFotoPerfil)
@@ -506,7 +509,7 @@ public class ProductoService {
     private ProductoResponse armarRespuesta(Producto p, boolean propio, Integer porcentajeDesc, String catNombre, String vendNombre, ReputacionDto reputacion, List<ImagenDto> imgs) {
         String principal = imgs.isEmpty() ? null : imgs.get(0).url();
         BigDecimal precioFinal = calcularPrecioFinal(p.getPrecio(), porcentajeDesc);
-        return new ProductoResponse(p.getId(), p.getTitulo(), p.getDescripcion(), p.getCantidad(), p.getPrecio(), precioFinal,
+        return new ProductoResponse(p.getId(), p.getTitulo(), p.getDescripcion(), p.getCantidad(), p.getCondicion(), p.getPrecio(), precioFinal,
                 porcentajeDesc, p.getEstado(), p.isModerado(), p.getCategoriaId(), catNombre, p.getVendedorId(), vendNombre,
                 principal, imgs, p.getFechaCreacion(), reputacion, p.isCaducado(),
                 propio ? caducidad.vencimiento(p.getFechaRenovacion()) : null);

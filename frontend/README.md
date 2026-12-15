@@ -97,7 +97,7 @@ La creación envía una parte JSON `producto` y entre una y cinco partes `archiv
 
 `src/components/AvatarUsuario.vue` recibe `nombre`, `url` y `tamano`. Muestra las iniciales si falta la foto o falla su carga. El menú autenticado vive en `PublicLayout.vue`. La portada usa `BarraPrincipal.vue`.
 
-Para probar en una base **local desechable** con V1–V11 y semillas S1–S4, inicia el backend y Vite, instala Playwright con Chromium y ejecuta `node tests/regresion/fotos-perfil-cantidad.cjs`. Acepta `WEB_URL` y `CHROMIUM`. Cambia la foto de la cuenta de prueba y crea publicaciones, ventas y calificaciones en 390 y 1280 px.
+Para probar en una base **local desechable** con V1–V12 y semillas S1–S4, inicia el backend y Vite, instala Playwright con Chromium y ejecuta `node tests/regresion/fotos-perfil-cantidad.cjs`. Acepta `WEB_URL` y `CHROMIUM`. Cambia la foto de la cuenta de prueba y crea publicaciones, ventas y calificaciones en 390 y 1280 px.
 
 ## Reputación, reportes y caducidad
 
@@ -105,7 +105,7 @@ Para probar en una base **local desechable** con V1–V11 y semillas S1–S4, in
 
 En el detalle de otra persona, un estudiante puede abrir `ReportarDialogo.vue`. El enlace Reportes con el número de pendientes es exclusivo de ADMIN y lleva a `/admin/reportes`. Allí se revisan los reportes por estado y se puede desactivar la publicación. El panel del vendedor permite reiniciar el plazo de cada artículo disponible o caducado. El detalle propio también permite renovar un artículo caducado.
 
-Con la API real, Chromium, Playwright y una base local desechable V11 recién sembrada con S1–S4, ejecuta `node tests/regresion/reputacion-reportes-caducidad.cjs`. Acepta WEB_URL y CHROMIUM. Prueba a 390 y 1280 px, modifica los reportes y renueva dos publicaciones. Vuelve a preparar los datos antes de repetir la prueba. Usa SMTP de prueba para los avisos de vencimiento.
+Con la API real, Chromium, Playwright y una base local desechable V12 recién sembrada con S1–S4, ejecuta `node tests/regresion/reputacion-reportes-caducidad.cjs`. Acepta WEB_URL y CHROMIUM. Prueba a 390 y 1280 px, modifica los reportes y renueva dos publicaciones. Vuelve a preparar los datos antes de repetir la prueba. Usa SMTP de prueba para los avisos de vencimiento.
 
 ## Favoritos y acceso
 
@@ -116,7 +116,7 @@ La ruta privada `/favoritos` abre la lista Favoritos. El parámetro `?lista=ID` 
 - `stores/favoritos.js` consulta los identificadores al iniciar o restaurar la sesión, revierte cambios fallidos y limpia la memoria al salir. El servicio usa la cookie de sesión con la [API de favoritos](../docs/api/favoritos-contrato.yaml).
 - `VolverInicio.vue` siempre lleva a la portada desde login y registro. El correo duplicado permite recuperar la contraseña debajo del campo de correo. En login el enlace sigue debajo de la contraseña y de sus avisos.
 
-Para probar en una base desechable con V11, semillas S1 a S5 recién cargadas, SMTP de prueba, backend y Vite en ejecución, instala Playwright y Chromium y ejecuta desde frontend lo siguiente.
+Para probar en una base desechable con V12, semillas S1 a S5 recién cargadas, SMTP de prueba, backend y Vite en ejecución, instala Playwright y Chromium y ejecuta desde frontend lo siguiente.
 
 ```bash
 npm test

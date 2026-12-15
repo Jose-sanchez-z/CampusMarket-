@@ -1,5 +1,5 @@
 <script setup>
-import { cantidadValida } from '@/utils/productos'
+import { cantidadValida, condicionesProducto } from '@/utils/productos'
 import { computed, ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { listarCategorias, crearProducto } from '@/services/productosApi'
@@ -7,7 +7,7 @@ import { MAX_IMAGENES_POR_PRODUCTO, validarImagen, TIPOS_IMAGEN_PERMITIDOS } fro
 
 const router = useRouter()
 
-const form = reactive({ titulo: '', descripcion: '', categoriaId: '', precio: '', cantidad: 1 })
+const form = reactive({ titulo: '', descripcion: '', categoriaId: '', precio: '', cantidad: 1, condicion: '' })
 const fotos = ref([])
 const vistaImagen = computed(() => fotos.value[0]?.url)
 const selectorImagen = ref(null)
@@ -71,11 +71,12 @@ function alSoltarImagen(evento) {
 }
 
 function validar() {
-  for (const campo of ['titulo', 'descripcion', 'categoriaId', 'precio', 'cantidad']) delete errores[campo]
+  for (const campo of ['titulo', 'descripcion', 'categoriaId', 'precio', 'cantidad', 'condicion']) delete errores[campo]
   if (!form.titulo.trim()) errores.titulo = 'El título no puede estar vacío ni tener solo espacios.'
   else if (form.titulo.trim().length > 150) errores.titulo = 'El título no puede superar 150 caracteres.'
   if (!form.descripcion.trim()) errores.descripcion = 'La descripción no puede estar vacía ni tener solo espacios.'
   if (!form.categoriaId) errores.categoriaId = 'Selecciona una categoría.'
+  if (!form.condicion) errores.condicion = 'Indica si el producto es nuevo o usado.'
   if (!cantidadValida(form.cantidad)) errores.cantidad = 'Ingresa una cantidad entera entre 1 y 999.'
   const precio = String(form.precio).trim()
   if (!precio) errores.precio = 'El precio es obligatorio.'
@@ -109,6 +110,7 @@ async function publicar() {
       descripcion: form.descripcion.trim(),
       categoriaId: Number(form.categoriaId),
       cantidad: form.cantidad,
+      condicion: form.condicion || null,
       precio: Number(String(form.precio).trim()),
     }, fotos.value.map(foto => foto.archivo))
     router.push({ path: '/catalogo', query: { publicado: '1' } })
@@ -168,6 +170,17 @@ async function publicar() {
                  :disabled="enviando" placeholder="$ Ej. 85000" />
           <p v-if="errores.precio" class="error">{{ errores.precio }}</p>
         </div>
+      </div>
+
+      <div class="campo">
+        <label for="condicion">Condición del producto <span class="rq">*</span></label>
+        <select id="condicion" v-model="form.condicion" :disabled="enviando" required
+                :class="{ mal: errores.condicion }" :aria-invalid="!!errores.condicion"
+                :aria-describedby="errores.condicion ? 'condicion-error' : undefined" @change="delete errores.condicion">
+          <option value="" disabled>Selecciona una opción</option>
+          <option v-for="(texto, clave) in condicionesProducto" :key="clave" :value="clave">{{ texto }}</option>
+        </select>
+        <p v-if="errores.condicion" id="condicion-error" class="error" role="alert">{{ errores.condicion }}</p>
       </div>
 
       <div class="campo">
@@ -234,6 +247,7 @@ async function publicar() {
         <div class="previa-datos">
           <p v-if="categoriaPrevia" class="previa-categoria">{{ categoriaPrevia }}</p>
           <h3>{{ form.titulo.trim() || 'Título de tu producto' }}</h3>
+          <small v-if="form.condicion">{{ condicionesProducto[form.condicion] }}</small>
           <p class="previa-precio">$ {{ precioPrevio }} COP</p>
         </div>
       </div>

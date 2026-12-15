@@ -36,6 +36,12 @@ public class Producto {
     @Column(nullable = false)
     private int cantidad = 1;
 
+    @Column(length = 5)
+    private String condicion;
+
+    public String getCondicion() { return condicion; }
+    public void setCondicion(String condicion) { this.condicion = condicion; }
+
     public int getCantidad() { return cantidad; }
     public void setCantidad(int cantidad) { this.cantidad = cantidad; }
 

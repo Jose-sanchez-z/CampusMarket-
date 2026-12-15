@@ -19,3 +19,5 @@ export function textoStock(cantidad) {
 export function cantidadValida(valor, maximo = 999) {
   return Number.isInteger(valor) && valor >= 1 && valor <= maximo
 }
+
+export const condicionesProducto = { NUEVO: 'Nuevo', USADO: 'Usado' }

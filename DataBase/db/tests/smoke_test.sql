@@ -317,6 +317,12 @@ SELECT pg_temp.debe_fallar('Favorito repetido',
 DELETE FROM listas_favoritos WHERE usuario_id=(SELECT id FROM usuarios WHERE correo='smoke.s2@gmail.com');
 SELECT pg_temp.afirmar('Eliminar una lista borra sus favoritos',
   NOT EXISTS (SELECT 1 FROM favoritos f JOIN productos p ON p.id=f.producto_id WHERE p.titulo='Prod Img Cero'));
+SELECT pg_temp.afirmar('Condición sin especificar para clientes anteriores',
+  EXISTS (SELECT 1 FROM productos WHERE titulo='Prod Img Cero' AND condicion IS NULL));
+UPDATE productos SET condicion='NUEVO' WHERE titulo='Prod Img Cero';
+UPDATE productos SET condicion='USADO' WHERE titulo='Prod Img Cero';
+SELECT pg_temp.debe_fallar('Condición desconocida',
+  $q$UPDATE productos SET condicion='OTRO' WHERE titulo='Prod Img Cero'$q$, '23514');
 ROLLBACK;
 \o
 \echo
