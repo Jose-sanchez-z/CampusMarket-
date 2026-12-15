@@ -8,6 +8,7 @@ import com.campusmarket.demo.perfil.Contacto;
 import com.campusmarket.demo.perfil.ContactoRepository;
 import com.campusmarket.demo.producto.ImagenStorageService.ArchivoGuardado;
 import com.campusmarket.demo.sesion.Usuario;
+import com.campusmarket.demo.reporte.ReporteRepository;
 import com.campusmarket.demo.sesion.UsuarioRepository;
 import com.campusmarket.demo.venta.Calificacion;
 import com.campusmarket.demo.venta.CalificacionRepository;
@@ -86,6 +87,7 @@ public class ProductoService {
     private final ContactoRepository contactos;
     private final InteresRepository intereses;
     private final VentaRepository ventas;
+    private final ReporteRepository reportes;
     private final CalificacionRepository calificaciones;
 
     public ProductoService(ProductoRepository productos, DescuentoRepository descuentos,
@@ -93,7 +95,8 @@ public class ProductoService {
                            CategoriaService categoriaService, UsuarioRepository usuarios,
                            ImagenStorageService storage, ContactoRepository contactos,
                            InteresRepository intereses, VentaRepository ventas,
-                           CalificacionRepository calificaciones) {
+                           CalificacionRepository calificaciones, ReporteRepository reportes) {
+        this.reportes = reportes;
         this.productos = productos;
         this.descuentos = descuentos;
         this.imagenes = imagenes;
@@ -208,7 +211,7 @@ public class ProductoService {
     }
 
     @Transactional
-    public ProductoResponse moderar(Long id, String estado, String motivo) {
+    public ProductoResponse moderar(Long id, String estado, String motivo, Long adminId) {
         boolean desactivar = Producto.ESTADO_INACTIVO.equals(estado);
         if (!desactivar && !Producto.ESTADO_DISPONIBLE.equals(estado)) {
             throw new ReglaNegocio("ESTADO_INVALIDO", "Usa INACTIVO o DISPONIBLE");
@@ -225,6 +228,7 @@ public class ProductoService {
         }
         if (!desactivar) validarCantidad(producto.getCantidad());
         producto.moderar(desactivar, motivo);
+        if (desactivar) reportes.atenderPorModeracion(id, adminId, Instant.now());
         return enriquecerLista(List.of(producto)).get(0);
     }
 

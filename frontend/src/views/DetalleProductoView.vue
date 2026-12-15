@@ -14,6 +14,8 @@ import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useAuth } from '@/stores/auth'
 import { obtenerDetalleProducto } from '@/services/productosService'
 import { formatearCOP } from '@/utils/descuentos'
+import ReportarDialogo from '@/components/ReportarDialogo.vue'
+import { BaseButton } from '@/components/ui'
 import AvatarUsuario from '@/components/AvatarUsuario.vue'
 import {
   contactosParaVista,
@@ -29,7 +31,14 @@ import FormularioCalificacion from '@/components/FormularioCalificacion.vue'
 
 const route = useRoute()
 const router = useRouter()
-const { esAdmin } = useAuth()
+const { esAdmin, estaAutenticado } = useAuth()
+const reportando = ref(false)
+const mensajeReporte = ref('')
+const irALogin = () => router.push({ path: '/login', query: { redirect: route.fullPath } })
+watch(() => route.params.id, () => {
+  reportando.value = false
+  mensajeReporte.value = ''
+})
 
 const estado = ref('cargando') // cargando | listo | no-encontrado | error
 const error = ref('')
@@ -372,6 +381,14 @@ function volver() {
 
           <hr />
 
+          <template v-if="producto.estado === 'DISPONIBLE' && producto.esPropietario === false && !esAdmin">
+            <p v-if="mensajeReporte" role="status">{{ mensajeReporte }}</p>
+            <BaseButton v-else size="xs" variant="secondary" @click="estaAutenticado ? reportando = true : irALogin()">
+              Reportar publicación
+            </BaseButton>
+            <ReportarDialogo v-if="reportando" :producto-id="producto.id" @cerrar="reportando = false"
+                             @login="irALogin" @enviado="mensajeReporte = $event" />
+          </template>
           <section class="descripcion">
             <h2>Descripción<span class="solo-pc"> del artículo</span></h2>
             <p>{{ producto.descripcion || 'El vendedor no agregó una descripción.' }}</p>

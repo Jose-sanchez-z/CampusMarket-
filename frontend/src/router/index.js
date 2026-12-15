@@ -136,6 +136,12 @@ const routes = [
     meta: { publica: false, layout: 'publico', rolRequerido: 'ADMIN', titulo: 'Moderación' },
   },
   {
+    path: '/admin/reportes',
+    name: 'admin-reportes',
+    component: () => import('@/views/AdminReportesView.vue'),
+    meta: { publica: false, layout: 'publico', rolRequerido: 'ADMIN', titulo: 'Reportes' },
+  },
+  {
     path: '/:pathMatch(.*)*',
     redirect: { name: 'bienvenida' },
   },
